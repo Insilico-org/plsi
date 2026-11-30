@@ -56,7 +56,8 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Supplements and stacks | Biohacker (`biohacker/stack`) |
 | A wearable, a device to buy or connect, Apple Health | Wearables (`wearables/import`, `wearables/google-health`, `wearables/apple-health`, `wearables/devices`) |
 | Set up or repair Open Wearables, its sign-in, its key or its connector | Wearables (`wearables/open-wearables`) |
-| A report or manuscript draft from research notes | Writer (`writer/prose`) |
+| A report or manuscript draft from research notes | Writer (`writer/prose`) and Visualizer (`visualizer/figures`) for its figures, then Challenger (`challenger/review`) |
+| Figures for a paper, or restyle them for a journal | Visualizer (`visualizer/figures`) |
 | Is my plan working | Reviewer (`reviewer/review`) |
 | Delete a person | Memory Hole (`memoryhole/forget`) |
 | Change my role ("I'm a researcher now") | `plsi.md`, Change role: the new section is created whole |

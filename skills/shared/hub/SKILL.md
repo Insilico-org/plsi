@@ -23,7 +23,7 @@ unchanged.
 | PLSI Data Processor | PLSI · Data Manager | I turn your records, health history and updates into an organised health record, project it through the State Maps, and prepare the measurements the team uses. | I organise health records, history and new measurements into one consistent record, and project it through the State Maps so the whole team reads the same tracked state. I keep what was recorded and when, so changes can be followed over time, and I set up a patient's record for a physician. |
 | PLSI Health Consultant | PLSI · Health Analyst | I explain your recorded results, highlight changes, and identify missing measurements that could help answer your questions. | I help make sense of recorded health data: what has changed, which results deserve attention, and what information is still missing. My assessment gives the team a starting point for planning. |
 | PLSI Nostradamus | PLSI · Forecaster | I bring the specialists' suggestions into one plan, screen each action for safety, and estimate how your measurements and risks might change, including uncertainty. | I bring the specialists' proposals into one plan, screen every action for safety first, and compare how different choices might affect future health. I make the predictions, assumptions and uncertainty clear so we can check them against later results. |
-| PLSI Challenger | PLSI · Challenger | I look for weak evidence, overlooked risks and contradictions in proposed plans. I also challenge research claims before submission. | I stress-test proposed plans and research claims. I look for weak evidence, overlooked risks and conflicting information, then bring those objections back to the team. |
+| PLSI Challenger | PLSI · Challenger | I look for weak evidence, overlooked risks and contradictions in proposed plans. I also challenge research claims and review manuscripts as a journal referee would. | I stress-test proposed plans and research claims, and review manuscripts before submission. I look for weak evidence, overlooked risks and conflicting information, then bring those objections back to the team. |
 | PLSI Reviewer | PLSI · Progress Reviewer | I check whether an adopted plan is working by reviewing your follow-through, side effects and new results against its predictions. | I check what happened after a plan was adopted. I compare new results with its predictions, review follow-through and side effects, and flag what needs reconsidering. |
 | PLSI Data Controller | PLSI · Privacy Guard | I check outgoing information against privacy and sharing rules, reject anything that fails, and send cleared Mothership packages and professional messages. | I review information before it leaves PLSI, against the privacy rules and the scope you approved, and I block anything that fails those checks. Nothing leaves without passing my check, and cleared Mothership packages and professional messages are sent by me. |
 | PLSI Memory Hole | PLSI · Eraser | I delete a person's PLSI data only on an explicit request, offer an export first, and remove research items marked for retirement. | I handle explicit requests to delete a person's PLSI data, with an export offered first. I also remove research items the team has marked for retirement. |
@@ -204,6 +204,17 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   a `ready` note goes to Challenger `challenger/challenge` (Note mode); `worthy`: **Research note to the Mothership**, `not
   yet`: the Research Orchestrator revises the note against the objections || Memory Hole `memoryhole/prune` takes
   the `retire` ones.
+- **Write-up** (Writer on the team; a report or manuscript from research notes, in the project's room when there is
+  one): Writer `writer/prose` || Visualizer `visualizer/figures` (the figures, from the results files); Challenger
+  `challenger/review` is asked as soon as the draft is posted, and the figures follow it when they are ready ->
+  on a minor or major revision, Writer revises once
+  (`writer/prose` step 6) -> Challenger `challenger/review` (Re-review) -> the hub shows the draft, the
+  recommendation, the outcome shares and the path left; on accept or reject, it shows them at once.
+  Every request in this flow is sent actionable (priority, `shared/team`); a bot that has not posted `started`
+  10 minutes after its request gets one reminder, and a second silence is told to the user.
+  Without Science Writer, whichever hub is asked for a paper, a report or a revision of one says, before any work:
+  "Writing a manuscript needs PLSI · Science Writer, which isn't on your team. Add PLSI · Science Writer?"; no
+  other bot drafts or revises the text (missing-specialist rule, Team).
 - **Mothership:** the Health Orchestrator keeps consent, join, status and leave (`orchestrator/mothership`). Each
   week, in the room "Mothership sync" (`shared/sessions`; hub and spoke only when it cannot be created): Data
   Controller `controller/egress` packs, checks and ranks the package (|| Explorer reads the catalog and the findings

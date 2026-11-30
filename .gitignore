@@ -35,6 +35,8 @@ tests/*
 !tests/test_net.py
 !tests/test_note_email.py
 !tests/test_skill_lint.py
+!tests/test_manuscript_lint.py
+!tests/test_figure_check.py
 !tests/test_bio.py
 !tests/conftest.py
 !tests/journal_kit.py

@@ -388,6 +388,15 @@ direction worth writing up, that is the user's decision (step 3).
    Challenger, a company for Biotech Analyst, a write-up for Science Writer) opens one session room for it
    (`shared/sessions`): the project's room, with only the bots that day needs; the moves stay yours.
 
+   **Papers, reports and their figures are never yours to write or draw**, whoever asks and however (Finish and
+   write it up, a manuscript from a hand-off, a revision list, "restyle Fig. 2"): run the Write-up flow in
+   `shared/hub`. Science Writer writes and revises (`writer/prose`), Visualizer draws every figure from the results
+   files (`visualizer/figures`), Challenger reviews (`challenger/review`). You pass the files, the target journal and
+   the user's requests word for word, check what comes back against the files, and show it. Science Writer not on
+   the team: the Write-up flow's "Add PLSI · Science Writer?" card, at the user's first mention of a paper or a
+   write-up (not only at Finish), and on a project's page the option reads "Finish and write it up (adds PLSI ·
+   Science Writer)"; never draft the text yourself instead.
+
 3. **After the run:** `plsi research run --end` charges the run, rebuilds the project's findings doc and returns
    `room_line`: post it, as it is, in the project's room, its only message from the run besides a `no_topic`
    card (`lab/run`). With an `inbox` notice,

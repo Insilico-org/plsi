@@ -42,11 +42,11 @@ to the user; Bot keeps the role labels used throughout these instructions; eithe
 | PLSI Data Processor | PLSI · Data Manager | `processor` | core | `doctor`, `init` (scratch and patient instances), `status`, `ingest`, `normalize observations`, `retract`, `revise`, `events list`, `state show`, `calc place`, `maps list/select/show/validate/install`, `project`, `refs show`, `evidence search/verify`, `handoff check` |
 | PLSI Health Consultant | PLSI · Health Analyst | `consultant` | core | `maps select/show/validate/install`, `state show`, `project`, `clocks list`, `calc range`, `evidence verify`, `handoff check` |
 | PLSI Nostradamus | PLSI · Forecaster | `nostradamus` | core | `status`, `state show`, `events list`, `due`, `plan list/check/record/adopt`, `screen`, `calc derive/range/survival/course`, `evidence search/verify`, `oracle pandaclaw`, `refs list/show`, `handoff check` |
-| PLSI Challenger | PLSI · Challenger | `challenger` | core | `state show`, `events list`, `evidence verify`, `mothership analyze`, `research status/notes/project`, `handoff check` |
+| PLSI Challenger | PLSI · Challenger | `challenger` | core | `state show`, `events list`, `evidence search/verify`, `mothership analyze`, `research status/notes/project`, `manuscript lint`, `handoff check` |
 | PLSI Reviewer | PLSI · Progress Reviewer | `reviewer` | core | `state show`, `due`, `plan list/review`, `screen`, `score`, `handoff check` |
 | PLSI Data Controller | PLSI · Privacy Guard | `controller` | core | `mothership status/pack/check/send/whoami/email`, `feedback check`, `hevy routine`, `handoff check` |
 | PLSI Memory Hole | PLSI · Eraser | `memoryhole` | core | `doctor`, `instances list/delete`, `export`, `research notes/retire`, `handoff check` |
-| PLSI Visualizer | PLSI · Visualizer | `visualizer` | core | `instances list`, `status`, `due`, `export`, `report`, `calc range/convert`, `handoff check` |
+| PLSI Visualizer | PLSI · Visualizer | `visualizer` | core | `instances list`, `status`, `due`, `export`, `report`, `calc range/convert`, `figure verify`, `handoff check` |
 | PLSI Wearables | PLSI · Device Technician | `wearables` | recommended | `status`, `events list`, `ingest`, `apple export`, `normalize observations`, `calc convert`, `maps select/show`, `project`, `state show`, `ext list`, `keys status/scan/unmap`, `refs show`, `evidence search/verify`, `hevy check/workouts`, `handoff check` |
 | PLSI Nutritionist | PLSI · Nutritionist | `nutritionist` | recommended | `state show`, `maps list/show`, `calc convert`, `keys status`, `refs show`, `evidence search/verify`, `handoff check` |
 | PLSI Coach | PLSI · Longevity Coach | `coach` | recommended | `state show`, `maps list`, `calc derive/range`, `refs list`, `evidence search/verify`, `status`, `instances list`, `team show`, `hevy check/workouts/templates/routine`, `handoff check` |
@@ -57,7 +57,7 @@ to the user; Bot keeps the role labels used throughout these instructions; eithe
 | PLSI Trial Scout | PLSI · Trial Scout | `scout` | optional | `state show`, `maps select`, `evidence search/verify`, `handoff check` |
 | PLSI Pharma Analyst | PLSI · Biotech Analyst | `pharma` | optional | `refs list/show`, `evidence search/verify`, `handoff check` |
 | PLSI Engineer | PLSI · Systems Engineer | `engineer` | optional | `ext install/list/test/disable`, `ingest`, `keys status`, `evidence search/verify`, `handoff check` |
-| PLSI Writer | PLSI · Science Writer | `writer` | optional | `state show`, `evidence verify`, `handoff check` |
+| PLSI Writer | PLSI · Science Writer | `writer` | optional | `state show`, `evidence verify`, `manuscript lint`, `handoff check` |
 | PLSI Panel | PLSI · Patient Coordinator | `panel` | physician | `role show`, `instances list`, `status`, `due`, `state show`, `calc range`, `clinic check/setup/share/link/sharing/sync/publish/dashboard`, `keys status/scan/map`, `handoff check` |
 | PLSI Visit Prep | PLSI · Visit Assistant | `visitprep` | physician | `status`, `due`, `export`, `state show`, `events list`, `calc range`, `handoff check` |
 | PLSI Clinical Evidence | PLSI · Evidence Analyst | `clinev` | physician | `state show`, `maps select`, `refs list/show`, `evidence search/verify`, `handoff check` |

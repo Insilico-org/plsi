@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-__all__ = ["ActionCategory", "PlanState", "CLOSED_PLAN_STATES", "PlanDecision", "SkillRule", "GateId"]
+__all__ = ["ActionCategory", "PlanState", "CLOSED_PLAN_STATES", "PlanDecision", "SkillRule", "ManuscriptRule", "FigureRule", "GateId"]
 
 
 class ActionCategory(StrEnum):
@@ -44,6 +44,28 @@ class SkillRule(StrEnum):
     FRONTMATTER = "frontmatter"  # a page opens with --- name, description ---
     NAME_MATCHES_FOLDER = "name_matches_folder"  # name: is the skill's folder name
     DESCRIPTION_OPENING = "description_opening"  # "Use as <Bot> ..." (own page) or "Use when ..." (shared)
+
+
+class ManuscriptRule(StrEnum):
+    """`plsi manuscript lint`: the `rule` of a manuscript hit (plsi.manuscript_lint)."""
+
+    GLUED_NUMBER = "glued_number"  # a number stuck to a word ("cohorts5", "183genes")
+    INTERNAL_CODE = "internal_code"  # hashes, request or diary ids, gate/amendment/row codes, field names, commands, paths
+    TIMESTAMP = "timestamp"  # clock times, ISO date-times, time zones in the text
+    LINK = "link"  # a hyperlinked citation in the text, or a link that is not doi.org
+    RECORD_WORD = "record_word"  # research-record or lab wording ("frozen", "precomputed", "backup", "nominee")
+    REPEATED = "repeated"  # the same parenthetical five or more times
+    STRUCTURE = "structure"  # abstract over the limit, headings in the Discussion, main text or Discussion too long
+
+
+class FigureRule(StrEnum):
+    """`plsi figure verify`: the `rule` of a plotted-data violation (plsi.figure_check)."""
+
+    KEY_UNIQUE = "key_unique"  # one source row per key
+    NOT_IN_SOURCE = "not_in_source"  # a plotted row whose key the source does not have
+    VALUE_DIFFERS = "value_differs"  # a plotted value that is not the source value
+    LABEL_NUMBER = "label_number"  # a number drawn as text that is not a source value of its row
+    NOT_PLOTTED = "not_plotted"  # with --complete: a source row the panel left out
 
 
 class GateId(StrEnum):

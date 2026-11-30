@@ -110,6 +110,8 @@ reviews what arrives, so pass only what a careful reviewer would accept. No pers
      handling); every number as in the results file; "all reported" only when it is; one reason per left-out step;
      no "not medical advice" lines. A wrong number, a missing dataset paper, an unreported fitted result or a cohort
      fact the paper contradicts is `major`; wording is `minor`.
+   - **Referee read:** the full text as `challenger/review` step 2 reads a manuscript (design, statistics, claims
+     vs evidence, reproducibility, limitations); a problem that leaves a conclusion unsupported is `major`.
    - **Links:** a `supersedes` names a note of this project that it really replaces, and a `contradicts` names one
      whose opposite finding the note weighs in its Against or text; a link that does not hold is `major`.
    - **Worth:** it adds something: not a restatement of one paper's abstract or of a sibling note in this project

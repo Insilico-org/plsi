@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import gzip
 import math
 from pathlib import Path
 
@@ -17,11 +18,15 @@ def _path(path: str | Path) -> Path:
 
 
 def rows(path: str | Path, required: tuple[str, ...]) -> list[dict[str, str]]:
-    """Every row of a CSV (or TSV, by extension or tab in the header) as {column: text}; refuses missing columns."""
+    """Every row of a CSV or TSV (gzipped too; TSV by extension or a tab in the header) as {column: text};
+    refuses missing columns."""
     p = _path(path)
-    text = p.read_text(encoding="utf-8").lstrip("﻿")
+    raw = p.read_bytes()
+    zipped = p.suffix.lower() == ".gz"
+    text = (gzip.decompress(raw) if zipped else raw).decode("utf-8").lstrip("﻿")
     first = text.split("\n", 1)[0]
-    delimiter = "\t" if p.suffix.lower() in {".tsv", ".tab"} or "\t" in first else ","
+    suffix = Path(p.stem).suffix if zipped else p.suffix
+    delimiter = "\t" if suffix.lower() in {".tsv", ".tab"} or "\t" in first else ","
     reader = csv.DictReader(text.splitlines(), delimiter=delimiter)
     header = [h.strip() for h in reader.fieldnames or []]
     if missing := [c for c in required if c not in header]:
