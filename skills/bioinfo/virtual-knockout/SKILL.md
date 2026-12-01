@@ -30,8 +30,9 @@ In the folder's R script: `install.packages("scTenifoldKnk")` (2.0.0 or later; t
 
 - Remove mitochondrial and ribosomal genes, or their co-expression modules dominate the network.
 - **Memory grows with the square of the gene count** (published: about 0.5 GB at 1,000 genes, 8.6 GB at 5,000).
-  Check free memory first (`free -g`) and keep the genes to what fits, the most variable or best detected by a
-  frozen rule, with the knocked-out gene kept in. A run that may pass 10 minutes goes under `nohup` with a log.
+  Check free memory first (`plsi box guard --ram <GB>`) and keep the genes to what fits, the most variable or best
+  detected by a frozen rule, with the knocked-out gene kept in. A run that may pass 10 minutes goes under `nohup` with
+  a log.
 - Keep `dr_direction = TRUE` for the predicted direction of each response. `transcriptomeWide = TRUE` knocks out
   every gene in turn and costs far more; only when the plan asks for it.
 

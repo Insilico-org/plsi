@@ -13,8 +13,8 @@ conditions is between **donors**, and n is the number of donors.
 Before an aim about a rare population or a feature the chemistry may not capture, freeze a pilot as its own step,
 blind to condition: the expected yield of the population, the call rate of the feature (TCR V genes on 3' data,
 for example), and the bar each must reach. A failed pilot ends the aim (`not_supported`, the rule named), and the
-plan's fallback applies. Check memory before loading: the two largest samples' peak RAM against what is free; too
-large for this computer is a hand-off (`bioinfo/datasets`, Fits this computer).
+plan's fallback applies. Check memory before loading: the two largest samples' peak RAM (`plsi box guard --ram
+<GB>`); too large for this computer is a hand-off (`bioinfo/datasets`, Fits this computer).
 
 ## Quality control
 

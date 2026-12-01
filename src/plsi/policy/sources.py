@@ -1,4 +1,5 @@
-"""Live multi-source evidence search: run each source's fetcher and log every id it resolved.
+"""Live multi-source evidence search: run each source's fetcher and log every id it resolved. A fetcher returns one
+page of hits and the source's own total (None when the source gives none).
 
 Base URLs come from plsi.references; HTTP only via plsi.net; every relayed string is ExternalText.
 """
@@ -20,6 +21,7 @@ from plsi.policy.records import (ID_PATTERNS, Result, _esummary, _ncbi_params, _
 from plsi.vocab import SearchSource, SourceKind
 
 MAX_RESULTS = 50
+Page = tuple[list[Result], int | None]
 
 
 def _text(value: Any, origin: str) -> dict[str, Any]:
@@ -40,12 +42,20 @@ def _result(kind: SourceKind, ident: str, title: Any, origin: str, *, year: str 
     return out
 
 
-def _pubmed(query: str, limit: int) -> list[Result]:
+def _total(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _pubmed(query: str, limit: int) -> Page:
     base = references.api_base("ncbi_eutils")
     found = net.get_json(f"{base}/esearch.fcgi", _ncbi_params(db="pubmed", term=query, retmode="json", retmax=limit, sort="relevance"))
     ids = found.get("esearchresult", {}).get("idlist", [])[:limit]
+    total = _total(found.get("esearchresult", {}).get("count"))
     if not ids:
-        return []
+        return [], total
     summary = _esummary(ids)
     out = []
     for pmid in ids:
@@ -53,10 +63,10 @@ def _pubmed(query: str, limit: int) -> list[Result]:
         if _titled(item):
             out.append(_result(SourceKind.PMID, pmid, item["title"], "pubmed",
                                year=str(item.get("pubdate", ""))[:4], pub_types=item.get("pubtype")))
-    return out
+    return out, total
 
 
-def _europepmc(query: str, limit: int) -> list[Result]:
+def _europepmc(query: str, limit: int) -> Page:
     data = net.get_json(f"{references.api_base('europepmc')}/search",
                         {"query": query, "format": "json", "pageSize": limit, "resultType": "core"})
     out = []
@@ -67,44 +77,45 @@ def _europepmc(query: str, limit: int) -> list[Result]:
             types = item.get("pubTypeList", {}).get("pubType") or None
             out.append(_result(kind, id_, item.get("title"), "europepmc",
                                year=item.get("pubYear"), pub_types=types, abstract=item.get("abstractText")))
-    return out
+    return out, _total(data.get("hitCount"))
 
 
-def _ctgov(query: str, limit: int) -> list[Result]:
-    data = ctgov.studies({"query.term": query, "pageSize": limit, "fields": "NCTId,BriefTitle,OverallStatus,Phase,StartDate"})
+def _ctgov(query: str, limit: int) -> Page:
+    data = ctgov.studies({"query.term": query, "pageSize": limit, "countTotal": "true",
+                          "fields": "NCTId,BriefTitle,OverallStatus,Phase,StartDate"})
     out = []
     for study in (ctgov.record(raw) for raw in data.get("studies", [])[:limit]):
         if re.match(ID_PATTERNS[SourceKind.NCT], nct := study["nct"]):
             out.append(_result(SourceKind.NCT, nct, study["title"], "ctgov",
                                year=(study["started"] or "")[:4], pub_types=[p for p in [*study["phases"], study["status"]] if p]))
-    return out
+    return out, _total(data.get("totalCount"))
 
 
-def _openfda(query: str, limit: int) -> list[Result]:
+def _openfda(query: str, limit: int) -> Page:
     q = query.replace('"', "")
     search = " ".join(f'openfda.{f}:"{q}"' for f in ("generic_name", "brand_name", "substance_name"))
-    out = []
-    for label in label_query(search, limit).get("results", [])[:limit]:
+    out, data = [], label_query(search, limit)
+    for label in data.get("results", [])[:limit]:
         set_id = label.get("set_id", "")
         names = label.get("openfda", {})
         if re.match(ID_PATTERNS[SourceKind.LABEL], set_id):
             title = "; ".join(names.get("brand_name", []) + names.get("generic_name", [])) or set_id
             out.append(_result(SourceKind.LABEL, set_id, title, "openfda",
                                year=str(label.get("effective_time", ""))[:4], pub_types=names.get("product_type")))
-    return out
+    return out, _total(data.get("meta", {}).get("results", {}).get("total"))
 
 
-def _evipedia(query: str, limit: int) -> list[Result]:
+def _evipedia(query: str, limit: int) -> Page:
     data = net.get_json(f"{references.api_base('evipedia_mcp')}/search", {"q": query})
     out = []
     for item in data.get("results", [])[:limit]:
         slug = urllib.parse.urlsplit(item.get("url", "")).path.strip("/").removesuffix(".md")
         if re.match(ID_PATTERNS[SourceKind.EVIPEDIA], slug):
             out.append(_result(SourceKind.EVIPEDIA, slug, item.get("topic"), "evipedia"))
-    return out
+    return out, None
 
 
-SOURCES: dict[SearchSource, Callable[[str, int], list[Result]]] = {
+SOURCES: dict[SearchSource, Callable[[str, int], Page]] = {
     SearchSource.PUBMED: _pubmed,
     SearchSource.EUROPEPMC: _europepmc,
     SearchSource.CTGOV: _ctgov,
@@ -128,19 +139,22 @@ def _search_extension(source: str, query: str, limit: int) -> list[dict[str, Any
 
 
 def search(source: str, query: str, limit: int = 10) -> dict[str, Any]:
-    """`plsi evidence search` (network). Logs a Verification for every id it resolved, not ok when retracted."""
+    """`plsi evidence search` (network). Logs a Verification for every id it resolved, not ok when retracted.
+    `count` is the hits returned, `total` the source's own count of matches, `more` whether hits were left out."""
     if not 1 <= limit <= MAX_RESULTS:
         raise ValidationError(f"limit must be between 1 and {MAX_RESULTS}")
     if source.startswith("ext:"):
-        results, note = _search_extension(source, query, limit), "extension results are leads; run plsi evidence verify on each ref before citing"
+        results, total = _search_extension(source, query, limit), None
+        note = "extension results are leads; run plsi evidence verify on each ref before citing"
     else:
         if source not in {s.value for s in SearchSource}:
             raise ValidationError(f"unknown source {source!r}", hint=f"one of {', '.join(SearchSource)} or ext:<extension id>")
-        results, note = SOURCES[SearchSource(source)](query, limit), None
+        (results, total), note = SOURCES[SearchSource(source)](query, limit), None
         for r in results:
             ok = not _retracted([t["text"] for t in r.get("pub_types", [])])
             _log(SourceKind(r["ref"]["kind"]), r["ref"]["id"], Found(ok, r["title"]["text"]), r["ref"].get("url"))
-    out: dict[str, Any] = {"source": source, "query": query, "count": len(results), "results": results}
+    out: dict[str, Any] = {"source": source, "query": query, "count": len(results), "total": total,
+                           "more": total is not None and total > len(results), "results": results}
     if note:
         out["note"] = note
     return out

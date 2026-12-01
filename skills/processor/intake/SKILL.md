@@ -32,6 +32,8 @@ record is not created yet` (`shared/team`, People and instances); PLSI sends it 
    python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" report.pdf
    ```
 
+   A PDF without a text layer (a scan): read its pages as images; pages you cannot read: ONE `question` asking
+   for clear photos of them, and record the rest meanwhile.
 2. Extract every item into `obs.json`, a list of ObservationInput (`contracts/ObservationInput.schema.json`). One value per item; keep the unit as printed; `value_comparator` for censored results such as `<0.5`.
    A medication or supplement whose source states a dose: keep the wording in `dose` (it never leaves the computer)
    and, when it names one amount per dose, also fill `dose_quantity` (a number > 0) and `dose_unit` (a UCUM symbol:
@@ -283,7 +285,8 @@ plsi retract --instance <instance> --event <evt_id> --file reason.json --replace
 ```
 
 Omit `--replacement` to withdraw without a replacement. Many events, one reason (a repeated import): one question
-and `--events-file ids.txt` (one id per line) instead of `--event`; one bad id writes nothing. Then step 5.
+and `--events-file ids.txt` (one id per line) instead of `--event`; one bad id writes nothing. Run it with
+`--dry-run` first: its `would_retract` list goes in the question. Then step 5.
 
 **A new version of a document** (a lab re-issued a report, a clinic table was shared again: `revised: true` from the
 clinic sync, or the user says so): extract the **whole** new version as usual, then let `revise` compare it with

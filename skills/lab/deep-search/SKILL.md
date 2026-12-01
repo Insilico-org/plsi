@@ -15,6 +15,8 @@ returning nothing means.
   whether an empty API result is the field or the query.
 - **The toolbelt** gives verifiable identifiers and publication types. Only `europepmc` returns abstracts;
   `pubmed` for publication types and hit counts, `ctgov` trials, `openfda` labels, `evipedia` evidence reviews.
+  A search returns one page: `count` hits of the source's `total` matches. With `more`, say you read the first
+  `count` by relevance, never that `count` is how many exist.
 - **`plsi research discover --about "<subject>"`** reads PubTator relation annotations and returns, for each
   entity linked to the subject, how many papers stand behind the link. It tells a settled question
   (`well_studied`) from an open one (`candidates`, each with its PMIDs as seeds) before you spend a cycle.

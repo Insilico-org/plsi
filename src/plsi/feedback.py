@@ -17,6 +17,7 @@ from plsi.vocab import FeedbackMark, FeedbackStage, MothershipMessage
 ADDRESS = "longevity_mothership_feedback"
 MARKS = (*FeedbackStage, *FeedbackMark)
 SUBJECT = "PLSI feedback:"
+IDLE_GAP_MIN = 60  # a longer gap between two marks is a pause: only this much of it counts as time on the stage
 LABELS = {"install": "Install and environment", "team": "Identity, persona and core team", "choices": "Setup choices",
           "interview": "Onboarding interview", "specialists": "Specialists", "connectors": "Evipedia connector",
           "instance": "Your record", "routines": "Check-in, digest and routines", "mothership": "Longevity Mothership",
@@ -50,16 +51,26 @@ def _run() -> list[dict[str, Any]]:
 
 
 def timeline() -> dict[str, Any]:
-    """`feedback timeline`: minutes per stage of the last setup run; the open stage is not counted."""
-    marks, seconds = _run(), {}
+    """`feedback timeline`: minutes per stage of the last setup run; the open stage is not counted. A gap between two
+    marks longer than IDLE_GAP_MIN counts as IDLE_GAP_MIN, the rest as `paused` minutes."""
+    marks, minutes, paused = _run(), {}, {}
     for a, b in zip(marks, marks[1:]):
         if a["stage"] != FeedbackMark.DONE:
-            span = (parse_time(b["at"]) - parse_time(a["at"])).total_seconds()
-            seconds[a["stage"]] = seconds.get(a["stage"], 0) + max(span, 0)
-    stages = [{"stage": s, "minutes": min(round(seconds[s] / 60), gate.MAX_MINUTES), "measured": True}
-              for s in FeedbackStage if s in seconds]
+            span = max((parse_time(b["at"]) - parse_time(a["at"])).total_seconds() / 60, 0)
+            minutes[a["stage"]] = minutes.get(a["stage"], 0) + min(span, IDLE_GAP_MIN)
+            if span > IDLE_GAP_MIN:
+                paused[a["stage"]] = round(paused.get(a["stage"], 0) + span - IDLE_GAP_MIN)
+    stages = [{"stage": s, "minutes": min(round(minutes[s]), gate.MAX_MINUTES), "measured": True}
+              for s in FeedbackStage if s in minutes]
     return {"started_at": marks[0]["at"] if marks else None, "done": bool(marks) and marks[-1]["stage"] == FeedbackMark.DONE,
-            "open": marks[-1]["stage"] if marks and marks[-1]["stage"] != FeedbackMark.DONE else None, "stages": stages}
+            "open": marks[-1]["stage"] if marks and marks[-1]["stage"] != FeedbackMark.DONE else None, "stages": stages,
+            "paused": paused}
+
+
+def _sent_before(stages: list[dict[str, Any]]) -> bool:
+    """Whether an earlier report already carried these measured times (a finished setup run's times never change)."""
+    return bool(stages) and any(files.load_json(f).get("stages", [])[:len(stages)] == stages
+                                for f in _folder().glob("usage-report_*.json"))
 
 
 def _markdown(doc: dict[str, Any], day: str | None = None) -> str:
@@ -100,14 +111,15 @@ def check(file: str) -> dict[str, Any]:
 
 
 def report(file: str) -> dict[str, Any]:
-    """`feedback report`: the draft plus measured times -> .json and .md copies stamped to the second (a later report
-    never overwrites an earlier one) and the email."""
+    """`feedback report`: the draft plus measured times (left out once an earlier report sent them) -> .json and .md
+    copies stamped to the second (a later report never overwrites an earlier one) and the email."""
     draft = files.load_json(file)
     if not isinstance(draft, dict) or not set(draft) <= {"frustrations", "suggestions", "stages"}:
         raise ValidationError("the draft holds frustrations, suggestions and optional estimated stages only",
                               code="BAD_DRAFT")
     measured = timeline()["stages"]
-    timed = {e["stage"] for e in measured}
+    timed = {e["stage"] for e in measured}  # before the sent-before drop, so an estimate never resends a timed stage
+    measured = [] if _sent_before(measured) else measured
     estimated = [{**e, "measured": False} if isinstance(e, dict) else e for e in draft.get("stages") or []
                  if not (isinstance(e, dict) and e.get("stage") in timed)]
     doc = {"kind": MothershipMessage.FEEDBACK.value, "schema_version": SCHEMA_VERSION, "plsi_version": __version__, "role": role.show()["role"],

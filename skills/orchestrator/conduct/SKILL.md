@@ -260,8 +260,9 @@ remind the user once. No nudges on a thread with an open red-flag row. Otherwise
 - A `red_flag:` line in any reply, or an emergency in the user's words: run `orchestrator/urgent` before verify or
   chain.
 - Standing approvals (persona.md, Consent) are listed when the user asks.
-- The user drops or changes the request: first stop your own pending actions at once (an open browser, a queued
-  script or command), then send each bot with an open row one `request` on the thread ("Stop: thread
-  <id> cancelled; reply with a `result` of what was done"), mark the remaining rows `failed` (cancelled by user) and
-  file late replies without chaining.
+- The user drops, pauses or changes the request ("stop", "pause the team", "hold on"): first stop your own pending
+  actions at once (an open browser, a queued script or command), then send each bot with an open row one `request`
+  on the thread ("Stop: thread <id> cancelled; reply with a `result` of what was done"), mark the remaining rows
+  `failed` (cancelled by user) and file late replies without chaining. A pause also starts no new row and pauses
+  the routines the user names until they say to go on; say in one line what stopped.
 - A bot that messages the user directly is corrected once with a `request` on skill `shared/team` (rule 2).

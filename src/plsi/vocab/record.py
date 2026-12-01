@@ -24,6 +24,7 @@ __all__ = [
     "MatchKind",
     "Direction",
     "HevySetType",
+    "MealBasis",
 ]
 
 
@@ -86,6 +87,13 @@ class TimeBasis(StrEnum):
     DOCUMENT = "document"
     USER_STATED = "user_stated"
     ASSUMED = "assumed"
+
+
+class MealBasis(StrEnum):
+    """`plsi meals`: where a meal's nutrient values come from. Only reported values reach the record."""
+
+    REPORTED = "reported"  # the user, a package label or a food app gave them
+    ESTIMATED = "estimated"  # Nutritionist's estimate from the description: advice only
 
 
 class Sex(StrEnum):

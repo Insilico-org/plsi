@@ -315,7 +315,8 @@ direction worth writing up, that is the user's decision (step 3).
      ```
 
      `--kind` and `--because` are required, and a `personal_data` or `personal_case` topic must point at data that
-     resolves.
+     resolves. A topic the user asks to research later is created now with `--new`, then `--switch` back to the
+     topic that was active (the new one stays parked); never kept only in chat.
 
    - **How thorough** (`--depth`). The share says how much research may spend; depth says how good an answer has
      to be before the topic is finished. Take it from the user's words and **never ask a second card for it**:
@@ -337,15 +338,16 @@ direction worth writing up, that is the user's decision (step 3).
    Then the two routines, on yourself, each created (or updated) ENABLED, never twice (`plsi.md` step 15), each
    with exactly these instructions (a routine keeps the text it was saved with):
 
-   - **"PLSI research run"**: a **webhook** trigger and no schedule. "Read this account's weekly usage `U`. Run
-     `plsi research run --start --usage <U> --kick '<this run's JSON body as it came, or nothing>'` and do what
-     its `then` says: a stop ends the run with nothing posted; otherwise work the project it names with `lab/run`,
-     then run `plsi research run --end --run <the run id --start gave> --usage <U>` (read again), post its
-     `room_line` in that project's room (`room`; with none, find the room "<project title> · Project", save it with
-     `plsi research project --room <destination> --project <id>` and post there) and its `inbox` notice, if any, in
-     your own chat (Daily research step 8)."
-   - **"PLSI research watchdog"**: every hour. "Read `U`. Run `plsi research watchdog --usage <U>` and do what its
-     `then` says. A reply with `in_place` is a run: do it as "PLSI research run" does after its `--start`."
+   - **"PLSI research run"**: a **webhook** trigger and no schedule. "Read this account's weekly usage `U`
+     (`CheckSubscriptionUsage`). Run `plsi research run --start --usage <U> --kick '<this run's JSON body as it
+     came, or nothing>'` and do what its `then` says: a stop ends the run with nothing posted; otherwise work the
+     project it names with `lab/run`, then run `plsi research run --end --run <the run id --start gave> --usage
+     <U>` (read again), post its `room_line` in that project's room (`room`; with none, find the room "<project
+     title> · Project", save it with `plsi research project --room <destination> --project <id>` and post there)
+     and its `inbox` notice, if any, in your own chat (Daily research step 8)."
+   - **"PLSI research watchdog"**: every hour. "Read `U` (`CheckSubscriptionUsage`). Run `plsi research watchdog
+     --usage <U>` and do what its `then` says. A reply with `in_place` is a run: do it as "PLSI research run" does
+     after its `--start`."
 
    Then ask ONCE, in one message, for the webhook of "PLSI research run": "So research can start its next run by
    itself, please open the routine PLSI research run on your desktop, copy its "POST to" address and its "key",

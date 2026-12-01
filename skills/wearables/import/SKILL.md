@@ -83,8 +83,9 @@ the user for an export file while one is connected. A pull refused for an expire
    A monthly mean outside 3-11 h, or a jump of more than 2 h between months, means the parsing is wrong: fix it or
    ask, never record it.
 
-   Record **closed months only**: a month still under way is not recorded until it ends. One row per metric and
-   month, only with at least **15** nights (sleep, HRV SDNN or RMSSD) or **15** days (resting heart rate, steps, exercise minutes, active days); fewer:
+   Record **closed months only**: a month still under way is not recorded until it ends. Daily device files that
+   keep arriving meanwhile are kept, and the `result` says once that they become that month's mean when it ends.
+   One row per metric and month, only with at least **15** nights (sleep, HRV SDNN or RMSSD) or **15** days (resting heart rate, steps, exercise minutes, active days); fewer:
    skip it, never invent a mean. `effective_at` = the month's last day; `original_text` e.g. `Sleep duration
    (calendar-month mean of 30 nights, 2026-09)`. A month already recorded comes back as `duplicate`.
 

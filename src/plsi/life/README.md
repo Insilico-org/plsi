@@ -14,6 +14,7 @@ instance. Commands are listed in `src/plsi/commands.py` (`plsi init`, `ingest`, 
 | `revise` | `plsi revise`: a new version of one source document against what it said before |
 | `normalize` | unit spellings to UCUM, LOINC candidates (NLM Clinical Tables), RxNorm ingredients (`plsi.rxnav`) |
 | `apple` | an Apple Health export ZIP -> daily CSV rows |
+| `meals` | `plsi meals`: the meal log (add, list, edit, delete) and a closed month's reported intake as a `diet` CSV |
 
 Rules:
 

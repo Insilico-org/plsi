@@ -142,7 +142,7 @@ Not possible yet, plainly:
 | [`plsi.clinic`](src/plsi/clinic/README.md) | the physician's clinic: patient Drive folders, sync, publishing, the panel dashboard |
 | [`plsi.journal`](src/plsi/journal/README.md) | the wet-lab journal: entries, derived results, plasmids, bench calculators, the journal page |
 | `plsi.vocab` | every enum |
-| `plsi` (top-level modules) | the CLI and command table (`cli`, `commands`, `cmdspec`), the team and role, reports, export, feedback, references, keys, HTTP (`net`), distributions (`distributions`), extensions, the skill-page check (`skill_lint`, `plsi skills lint`), the manuscript check (`manuscript_lint`, `plsi manuscript lint`), the figure data check (`figure_check`, `plsi figure verify`) |
+| `plsi` (top-level modules) | the CLI and command table (`cli`, `commands`, `cmdspec`), the team and role, reports, export, feedback, references, keys, HTTP (`net`), distributions (`distributions`), extensions, the skill-page check (`skill_lint`, `plsi skills lint`), the manuscript check (`manuscript_lint`, `plsi manuscript lint`), the figure data check (`figure_check`, `plsi figure verify`), this computer's disk, memory and caches (`box`, `plsi box show/clean/guard`) |
 
 Rules: `plsi.policy` never imports `plsi.life` and reads the world only through `plsi.map`; `plsi.life` never imports `plsi.map` or `plsi.policy`. The three layers keep a fully local deployment possible.
 

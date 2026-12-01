@@ -26,9 +26,11 @@ scripts/    every analysis script, numbered in run order
 data/raw/   downloads, never edited      data/meta/  sources.csv, eligibility.csv
 results/    tables (CSV), steps/ (one page per step), steps.jsonl
 figures/    PDF + SVG + 300-dpi PNG      logs/       one log per long job
+scratch/    intermediates a script rebuilds, git-ignored
 ```
 
 One environment per analysis (a `uv` venv; R packages into the folder's own library), never PLSI's own install;
+package caches stay in their shared default places, never a pip, uv or conda cache inside the folder;
 `results/versions.txt` holds R `sessionInfo()`, `pip freeze` and the OS, written at the freeze and at the end.
 Commit after every step, the message naming the step.
 
@@ -69,6 +71,11 @@ only after the hub's next request.
 The request names the step. Before anything else, in one shell call: `plsi bio verify --dir <folder>`. Drift is a
 stop: `result` `blocked: the frozen plan changed` with the files it names.
 
+**The code is the brief** (`shared/team` rule 16). A script reads every list, threshold, model, cohort, filter and
+tool from `protocol.json`, never a retyped copy. Before a step's first run, check its scripts against it; a
+difference fails the step, `result` `blocked: the code differs from the brief` with the script line and the rule,
+and the fix is an amendment (section 3).
+
 1. Run the step's scripts as frozen. A job that may pass 10 minutes runs as `nohup <cmd> > logs/<step>.log 2>&1 &`;
    send `in progress: <step>` once and check the log on the next turn, never waiting on it in the foreground.
 2. Compute the step's decisive numbers with its `plsi bio` command where one exists (the method page names it):
@@ -102,6 +109,14 @@ stop: `result` `blocked: the frozen plan changed` with the files it names.
 4. `result`: the step page (`results/steps/<step>.md`) and its figures (the `figures` the command returns) in
    `files`, and its `chat` text in `summary`, unchanged.
 
+**A job too heavy for this computer** (more memory or disk than it has, `bioinfo/datasets`, Fits this computer)
+is handed off, never cut down to fit. Write `handoff/<step>/`: the frozen scripts in run order and the exact command,
+each input with its URL and sha256, the environment (`results/versions.txt`, the R and Python package versions), the
+outputs expected by name, and the memory, disk and hours estimated, with a `README.md` saying all of it. Run its dry
+run on two small samples here, then return `hold` with "needs a larger machine" and the folder in `files`. Returned
+outputs go in `results/` only once their sha256 are listed and the dry-run samples' rows match the returned ones;
+the step page says where the job ran.
+
 **Stop rules and decisions.** A frozen stop rule that fires (a limit broken, a feasibility pilot failed) ends the
 step `not_supported` or `inconclusive` with the rule named, and the `result` asks in `questions` what the plan
 says comes next (drop the aim, the frozen fallback, close). A choice the plan did not settle goes in `questions`
@@ -126,6 +141,8 @@ check (an unstable order, a broken null) is not sent as a file, even when asked:
 - **A needed change**: write it in `protocol/amendments.md` (date, what, why, which data were already open), then
   `plsi bio freeze` again (code refuses a second freeze with no new amendment). A change made after the affected
   data were opened marks every later step `"post_hoc": true`, and a post-hoc step never supports.
+- **Nothing swapped or added without asking** (`shared/team` rule 16): the user's yes to another tool, dataset or
+  decision rule is an amendment (above), frozen before it runs.
 - Never relax a threshold, swap a cohort or redefine a score to rescue a result. A negative or inconclusive step is
   reported as plainly as a positive one.
 
@@ -136,6 +153,8 @@ intervals, what would falsify the main result, the three biggest limitations and
 (cells, conditions, readouts, the result expected if it holds and if it does not, sample size), with `files`: the
 step pages, the key `results/*.csv`, the figures, `protocol/` and `results/versions.txt`. The Research Orchestrator
 writes the note from them (`lab/research` step 4) and sends it to Challenger.
+
+Then empty `scratch/` and add `plsi box show --path <folder>` to the `result`: the folder's size by part.
 
 In that list and anywhere you summarise: a diagnostic run (a random null beside a matched one, a post-hoc
 sensitivity) belongs to the step it explains and is never its own verdict in a tally; numbers to 3 significant
@@ -153,5 +172,8 @@ figures (p-values as 1.2e-36); paths relative to the analysis folder.
   threshold or cohort after the freeze.
 - Downloads: HTTPS only, the size and integrity checked, the URL, size, date and licence written in
   `data/meta/sources.csv`. Never invent a sample label, covariate, number or reference: missing means missing.
+- Heavy jobs: one at a time. Before one that may need more than 2 GB of memory or 5 GB of disk, `plsi box guard
+  --ram <GB> --disk <GB>` with your estimate; `NO_ROOM` is a wait for the running job or a hand-off (`bioinfo/datasets`,
+  Fits this computer), never the same job again. A step ends with its processes: nothing left running.
 - Figures: labelled axes with units, n per group, a colour-blind-safe palette; open every PNG and check for
   overlapping or clipped text before it goes in `files`.

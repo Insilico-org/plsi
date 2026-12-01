@@ -53,6 +53,7 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Exercise, smoking, alcohol and other substances; the next workout | Coach (`coach/exercise`, `coach/substances`) |
 | Connect Hevy, what I trained in Hevy | Wearables (`wearables/hevy`) |
 | Diet, what I eat, a food log | Nutritionist (`nutritionist/diet`, `nutritionist/food-log`) |
+| Log, correct or delete a meal | Nutritionist (`nutritionist/meals`) |
 | Supplements and stacks | Biohacker (`biohacker/stack`) |
 | A wearable, a device to buy or connect, Apple Health | Wearables (`wearables/import`, `wearables/google-health`, `wearables/apple-health`, `wearables/devices`) |
 | Set up or repair Open Wearables, its sign-in, its key or its connector | Wearables (`wearables/open-wearables`) |

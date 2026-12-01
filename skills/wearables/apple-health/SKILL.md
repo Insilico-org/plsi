@@ -36,9 +36,9 @@ steps 3-6.
    "Not now": say so in the `result` and stop until PLSI asks again.
 
 3. **Check freshness.** One `get_daily_metrics` call for 1 day. `data_freshness` older than a day, or no day with
-   data: call `request_sync` once (it sends the user a phone notification) and name in the `result` that the user
-   should open P.R.O. once; read again after that. `fields_absent` means an empty series for that window, not a
-   broken link.
+   data: call `request_sync` once (it sends the user a phone notification), wait about three minutes and read again;
+   still stale: name in the `result` that the user should open P.R.O. once, and read again after that.
+   `fields_absent` means an empty series for that window, not a broken link.
 
 4. **Pull.** `get_daily_metrics` for the range in the request (first connect: 90 days; later: from the first day
    not yet recorded) and `get_workouts` for the same range. Read only what an installed map uses (`plsi maps show

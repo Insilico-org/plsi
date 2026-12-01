@@ -47,7 +47,8 @@ join and no token. Data Controller clears it before the user sees the send card 
    plsi feedback report --file <work>/feedback-draft.json
    ```
 
-   `report` adds the timed setup stages, checks the message and writes `usage-report_<YYYYMMDD-HHMMSS>.md` (the
+   `report` adds the timed setup stages (once: a later report leaves out times already sent; `paused` minutes in the
+   timeline were a break, never time spent), checks the message and writes `usage-report_<YYYYMMDD-HHMMSS>.md` (the
    user's copy) and `.json` (the message). `GATE_FAILED`: rewrite the named entries and run it again.
 
 2. **Clear.** A `request` to Data Controller (`controller/egress`) with the `.json` in `files` and "feedback report"

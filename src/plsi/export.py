@@ -1,5 +1,6 @@
 """`plsi export`: everything one instance holds, as the bots exchange it - the deidentified subject, active
-observations, the published state documents, screenings, plans with their status, prediction scores and calibration -
+observations, the published state documents, screenings, plans with their status, prediction scores, calibration and
+the meal log -
 as one JSON bundle or as CSV tables. Writes only under the output folder; the log is never touched. `plsi status`:
 the instance overview."""
 
@@ -14,6 +15,7 @@ from typing import Any
 from plsi import files, paths
 from plsi.clock import now, ts_filename
 from plsi.errors import PlsiError
+from plsi.life import meals
 from plsi.life.store import EventStore, event_counts
 from plsi.map import mapper
 from plsi.policy.fold import plans
@@ -51,7 +53,8 @@ def _bundle(instance: str) -> dict[str, Any]:
     return {"kind": "plsi_export", "schema_version": 1, "exported_at": now().isoformat(), "instance": instance,
             "subject": store.subject.dump(), "observations": _events(store, EventType.OBSERVATION), "states": states,
             "screenings": _events(store, EventType.SCREENING), "plans": plan_docs,
-            "scores": _events(store, EventType.PREDICTION_SCORE), "calibration": calibration(instance)}
+            "scores": _events(store, EventType.PREDICTION_SCORE), "calibration": calibration(instance),
+            "meals": meals.show(instance)["meals"]}
 
 
 def _flat(row: dict[str, Any], prefix: str = "") -> dict[str, Any]:
@@ -82,14 +85,15 @@ def _csv(rows: list[dict[str, Any]]) -> str:
 
 
 def _tables(doc: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    """The bundle as tables: one row per observation, state coordinate, gap, plan, prediction, screening, score."""
+    """The bundle as tables: one row per observation, state coordinate, gap, plan, prediction, screening, score, meal."""
     coords = [{"map_id": s["map_id"], "state_hash": s["state_hash"], "as_of": s["as_of"], "coordinate": cid, **v}
               for s in doc["states"] for cid, v in s["coordinates"].items()]
     gaps = [{"map_id": s["map_id"], **g} for s in doc["states"] for g in s.get("gaps", [])]
     predictions = [{"plan_id": p["id"], **pred} for p in doc["plans"] for pred in p.get("predictions", [])]
     plan_rows = [{k: v for k, v in p.items() if k != "predictions"} for p in doc["plans"]]
     return {"subject": [doc["subject"]], "observations": doc["observations"], "coordinates": coords, "gaps": gaps,
-            "plans": plan_rows, "predictions": predictions, "screenings": doc["screenings"], "scores": doc["scores"]}
+            "plans": plan_rows, "predictions": predictions, "screenings": doc["screenings"], "scores": doc["scores"],
+            "meals": doc["meals"]}
 
 
 def export(instance: str, fmt: str = "json", out: str | None = None) -> dict[str, Any]:

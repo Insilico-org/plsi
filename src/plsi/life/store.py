@@ -62,11 +62,13 @@ class EventStore:
         with lock(self.dir):
             return self.append_locked(self.events(active=False), items)
 
-    def retract(self, targets: list[str], reason: str, replacement: tuple[BaseModel, str] | None = None) -> list[dict[str, str]]:
+    def retract(self, targets: list[str], reason: str, replacement: tuple[BaseModel, str] | None = None,
+                dry_run: bool = False) -> list[dict[str, str]]:
         """Retract every id in `targets` with one read of the log and one append, all under ONE lock (so two
         processes cannot retract the same event twice). replacement: (Observation, dedupe_key) appended first, for
-        a single target; its id goes into replacement_event_id. Every id is checked before anything is written.
-        -> [{target_event_id, retraction_event_id, replacement_event_id?}] in the order given."""
+        a single target; its id goes into replacement_event_id. Every id is checked before anything is written;
+        dry_run stops there. -> [{target_event_id, retraction_event_id, replacement_event_id?}] in the order given
+        ([{target_event_id, type}] for a dry run)."""
         if len(set(targets)) != len(targets):
             raise ValidationError("an event id is listed twice", code="DUPLICATE_TARGET")
         if replacement is not None and len(targets) != 1:
@@ -84,6 +86,8 @@ class EventStore:
                                           code="CANNOT_RETRACT_RETRACTION")
                 if event_id in gone:
                     raise ValidationError(f"event {event_id} is already retracted", code="ALREADY_RETRACTED")
+            if dry_run:
+                return [{"target_event_id": t, "type": str(by_id[t].type)} for t in targets]
             if replacement is not None:  # never deduped: it may equal the target
                 (new_id_, _), = self.append_locked(events, [NewEvent(EventType.OBSERVATION, replacement[0], dedupe_key=replacement[1])])
                 payload = Retraction(target_event_id=targets[0], reason=reason, replacement_event_id=new_id_)

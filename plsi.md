@@ -34,13 +34,16 @@ Many users talk to Grok through one bot outside PLSI: a **Chief of Staff**, a "G
 it is called; the bot the user brings everything to. Read this section first; it changes how the rest of this file
 applies, not what it says.
 
-**Which one it is.** Identify it yourself and ask nothing: the user's other Grok Bots (step 2) by name and by how
-they are used, and what you already know of the account. **If it is you** (the user pasted this file into their
-main bot), you stay their Chief of Staff and never become PLSI: run this file to create the primary hub as a new
-bot (step 5 creates the core team the same way), hand setup to it, and keep only the role below. **If it is another
-bot**, it is the contact: record it with `plsi team set --contact "<its exact name>"` (`--contact none` when the user
-has no such bot) and send it this section once, as a `request` it keeps in its permanent memory. Re-check at every
-update: a contact that changed is recorded again, with no card.
+**Which one it is.** Find the likely one yourself: the user's other Grok Bots (step 2) by name and by how they are
+used, and what you already know of the account. **If it is you** (the user pasted this file into their main bot),
+you stay their Chief of Staff and never become PLSI: run this file to create the primary hub as a new bot (step 5
+creates the core team the same way), hand setup to it, and keep only the role below. **If it is another bot**, link
+it only on the user's yes, with the setup choices (step 6) or, at an update, the update's form: ONE card "Link
+<bot> as your main assistant? It would pass your PLSI requests here and get a short digest of PLSI's results,
+which can touch on health." (<bot> / Another bot / None). Yes: `plsi team set --contact "<its exact name>"`, and
+send it this section once as a plain message it keeps in its permanent memory (it is not on the PLSI team: no
+handoff check). None, no such bot, or the user's rule to keep other bots out: `plsi team set --contact none`, and
+ask again only when the user brings it up. Nothing is sent to another bot without that yes.
 
 **The Chief of Staff, once PLSI is installed:**
 
@@ -118,6 +121,8 @@ the foreground and wait until it exits (a minute or two; `python3` where there i
 asking:
 
 - pip refuses with "externally-managed-environment" anyway: the venv commands above.
+- pip fails with `No module named pip._internal…` (a broken pip in that Python): the same install with uv,
+  `uv pip install --python <the Python of step 1> -e <repo>`, now and for every later reinstall.
 - `plsi --version` says command not found (the scripts folder is not on PATH): try `python -m plsi --version`
   (after a venv install `~/.plsi-venv/bin/plsi --version`). Use the one that works wherever these steps say `plsi`,
   remember it permanently ("PLSI command: <command>"), and in every first message (steps 5 and 7) write "`plsi` is
@@ -195,7 +200,8 @@ description and avatar again from that row, at once.
 Create the core workers yourself, as for any teammate: every row of the roster table in
 `<repo>/skills/shared/team/SKILL.md` with Tier `core`. For each, set the name (column Display name) and the
 description (its Description in `shared/hub`, Profiles, then "Works only on handoffs from the PLSI hubs and replies only to the hub that
-sent the request; never messages the user."); its skills folder is `skills/<Role>/`. Create it in the sidebar section **PLSI Workers** when it exists, else unassigned: never wait for
+sent the request; never messages the user."); its skills folder is `skills/<Role>/`. Create it in the sidebar section **PLSI Workers** when it exists (its name matched ignoring case, spaces and
+punctuation), else unassigned: never wait for
 a section (`shared/hub`, Sidebar sections; a collapsible category in Grok's side menu, not a group chat; the hubs,
 you included, stay outside it).
 
@@ -247,7 +253,8 @@ ends with "All of the above" and then "None of these": "All of the above" select
 (on a form, on that page). Nothing can be preselected: the user ticks what they want, and a recommended option comes
 first, marked "(recommended)". A card with more than six options, the catch-alls counted (instances, other bots or
 secrets included), becomes a form of 2-8 pages of at most six options each, never shortened
-(`orchestrator/conduct`, More than six options).
+(`orchestrator/conduct`, More than six options). An option that needs an account or a device the user may not have
+(a paid app, a lab service, a wearable) names it on the card ("needs a Hevy account").
 
 1. **Your earlier data** (only if step 2 found instances other than `sample`, or other Grok Bots). Card "Which one is you?" (only with such instances): one option
    per non-sample instance, labelled with its facts ("me: M, born 1995, 80 observations, last 2026-10-20"), plus
@@ -255,7 +262,8 @@ secrets included), becomes a form of 2-8 pages of at most six options each, neve
    for good? This cannot be undone." (multi-select): one option per remaining instance, plus
    "Export them first" and "None of these" (as a form: "Export them first" on the first page only). The card "Bring in what your other bots know about your health?" (only if
    step 2 found other Grok Bots; multi-select: one option per bot, plus "All of the above" and "None
-   of these") comes in step 6.3, right after the role, and only when PLSI is for the user's own health.
+   of these") comes in step 6.3, right after the role, and only when PLSI is for the user's own health. Then,
+   only if step 2 found the likely main assistant among them, its card (Instructions for Chief of Staff).
 2. **How to set up.** Card "How shall we do the setup?" (intro: a short talk about you, then a few choices):
    "Talk by voice (recommended)" / "Here in chat". Voice: keep "Setup: by voice, next step 6.3" in your permanent
    memory, updated after every answered step until step 14 (resuming from it, in a new chat or after a dropped call:
@@ -514,7 +522,7 @@ plsi due --all
 If predictions are due or awaiting, tell the user what to measure and by when. Add one adherence and side-effect
 line per started plan (`orchestrator/nudge`, Mid-plan check). With PLSI Wearables on the team and Open Wearables, Google Health or Apple Health (P.R.O.) connected, send PLSI Wearables one
 `wearables/import` request first (`wearables/google-health` for Google Health, `wearables/apple-health` for Apple Health) for any closed month not yet recorded
-(standing approval to record it, if the user gave one); with Open Wearables on this computer, every week, as a sync only when no month is due (`wearables/import`, Sync on demand); without Wearables there is no monthly import. Nothing due and no active plan: stay quiet. When the user sends the results, follow the **New record** and
+(standing approval to record it, if the user gave one); with Open Wearables on this computer, every week, as a sync only when no month is due (`wearables/import`, Sync on demand); without Wearables there is no monthly import. On the first check-in of a month, with PLSI Nutritionist on the team, one `nutritionist/meals` request for last month (no meals logged: nothing to record; a month already recorded comes back as `duplicate`). Nothing due and no active plan: stay quiet. When the user sends the results, follow the **New record** and
 **Review** flows in `shared/hub`.
 
 For a physician, you (the Clinic Orchestrator) create the ENABLED weekly routine **"PLSI panel overview"**
@@ -533,6 +541,11 @@ plsi --version
 
 - **Nothing newer** (the first tag is not newer than `plsi --version`), or the fetch fails (no network, no remote):
   run the persona check (step 4) and otherwise stay quiet.
+- **Mail held as spam:** search this account's spam for mail one of your e-mail-trigger routines listens for (its
+  address and `from`) and handle each one as that routine would; none: quiet.
+- **This computer:** `plsi box show`; an empty `low`: quiet. Low disk: ONE card "This computer has <free> GB free.
+  Free <free_gb from plsi box clean> GB of package caches?" (Free / Not now); Free runs `plsi box clean --yes`
+  and says what it freed. Low memory: one line naming the three largest `processes`; end none yourself.
 - **A newer release** you have not offered yet: ONE card "PLSI X.Y.Z is available (you have A.B.C). Update?", with
   one line for each migration section between the two (step 2) saying what changes for the user (Update / Not now).
   Not now: offer it again only for a newer release or when the user says "update PLSI", which shows the same card.
@@ -550,22 +563,27 @@ plsi --version
   an untracked file never blocks an update.
   The `fetch` and `checkout` run against the public repository on the user's computer: no GitHub account and no
   editor GitHub integration are needed, and none should be asked for.
-  Then `python -m pip install -e <repo>` with the Python of step 1, in
-  the foreground, and check that `plsi --version` says the new version. Apply the migration sections between the
-  two versions as step 2 describes, then the Terms check (step 1) and the persona check (step 4). An instance that
-  joined the Mothership whose consent is no longer current (`plsi mothership status`: `consent_current` false) gets
-  its consent card now, in this update (`orchestrator/mothership`, re-consent), not at the next weekly send. Record the new
-  version (`plsi team set --version X.Y.Z`) and say "PLSI updated to X.Y.Z" in one line. Then, once per
-  update and whatever the "Feedback offers" setting, ONE card "Tell the PLSI team how it is going? I can draft a
-  short report of your time with PLSI since the last update, for you to send by email." (See the report / Not now):
-  See the report runs `orchestrator/feedback` (the report and its send card); Not now is not asked again until the
-  next update. Never update without the user's "Update". The checkout is shared, so every bot in `plsi team show` reads the new skills at its next task.
+  Then `python -m pip install -e <repo>` with the Python of step 1 (or its uv fallback, step 1), in the
+  foreground, and check that `plsi --version` says the new version. Apply the migration sections between the two
+  versions as step 2 describes, and the persona check (step 4). Record the new version (`plsi team set --version
+  X.Y.Z`), check that `plsi team show` has it, and say "PLSI updated to X.Y.Z" in one line.
+  **The update's decisions are ONE form**, a page each and only the pages that apply, sent after that line and
+  before anything else is asked: the Terms (step 1) when their marker changed; the Mothership consent when it is no
+  longer current (`plsi mothership status`: `consent_current` false; `orchestrator/mothership`, re-consent); the
+  main assistant when a new one appeared (Instructions for Chief of Staff); each choice a migration section asks of
+  the user; and, once per update whatever the "Feedback offers" setting, "Tell the PLSI team how it is going? I can
+  draft a short report of your time with PLSI since the last update, for you to send by email." (See the report /
+  Not now). Each answer is applied as its own card would be; See the report runs `orchestrator/feedback`, and its
+  Not now is not asked again until the next update. Never update without the user's "Update". The checkout is shared, so every bot in `plsi team show` reads the new skills at its next task.
 
 If the weekly talk was chosen in step 6.5, the Health Orchestrator also runs the ENABLED weekly routine **"PLSI
 talk"** (`orchestrator/talk`, step 4).
 
 Reminders (`orchestrator/nudge`) and open threads (`orchestrator/conduct`) use one-time routines only when needed;
 create no standing routine for them.
+
+Every routine's text says `plsi` (or the PLSI command you remember), never a venv, Python or repo path: a reinstall
+can move them.
 
 Once the routines exist, continue immediately with step 11.
 

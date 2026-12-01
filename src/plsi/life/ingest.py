@@ -216,10 +216,10 @@ def ingest(
 
 
 def retract(instance: str, file: str, event_id: str | None = None, events_file: str | None = None,
-            replacement: str | None = None) -> dict[str, Any]:
+            replacement: str | None = None, dry_run: bool = False) -> dict[str, Any]:
     """Append a Retraction of `event_id`, or of every id in `events_file` (one per line; blank lines and # comments
     skipped), with the reason from RetractionInput in `file`. One read of the log and one append under one lock,
-    however many ids: all are checked first, and one bad id writes nothing.
+    however many ids: all are checked first, and one bad id writes nothing; dry_run checks and writes nothing.
 
     replacement: ONE ObservationInput JSON (with --event only), appended first; its id goes into
     replacement_event_id. Retraction events cannot be retracted; a retracted target raises ALREADY_RETRACTED.
@@ -241,7 +241,9 @@ def retract(instance: str, file: str, event_id: str | None = None, events_file: 
     if replacement is not None:
         obs = to_observation(parse(ObservationInput, load_json(replacement), "replacement observation"))
         new = (obs, dedupe_key(obs))
-    done = EventStore(instance).retract(targets, reason, new)
+    done = EventStore(instance).retract(targets, reason, new, dry_run=dry_run)
+    if dry_run:
+        return {"dry_run": True, "count": len(done), "would_retract": done}
     if events_file is None:
         return done[0]
     return {"count": len(done), "retracted": done}

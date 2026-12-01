@@ -42,8 +42,8 @@ read each candidate's series page and its sample characteristics, not its title.
 
 ## Fits this computer
 
-Before including a large set, check it against the box: free RAM and disk (`free -g`, `df -h`), the download size
-(HTTP `HEAD`), and the peak memory of loading its two largest samples. Download over HTTPS. A set that
+Before including a large set, check it against the box: memory available and disk free (`plsi box show`), the
+download size (HTTP `HEAD`), and the peak memory of loading its two largest samples. Download over HTTPS. A set that
 cannot run here is `hold` with "needs a larger machine"; the `result` says so and offers a frozen script the
 operator can run elsewhere, with a dry run on two small samples here.
 

@@ -17,8 +17,8 @@ run's rise over the moves it saved.
 
 ## The loop
 
-1. **Read the meter**: `U`, the share of this week's limit used on this Grok account. Only this account's meter
-   counts; on-demand spending is never headroom. Then start the run:
+1. **Read the meter**: `U`, the share of this week's limit used on this Grok account (`CheckSubscriptionUsage`).
+   Only this account's meter counts; on-demand spending is never headroom. Then start the run:
 
    ```bash
    plsi research run --start --usage <U> --kick '<the run's JSON body as it came, or nothing>'

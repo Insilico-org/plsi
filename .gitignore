@@ -37,6 +37,7 @@ tests/*
 !tests/test_skill_lint.py
 !tests/test_manuscript_lint.py
 !tests/test_figure_check.py
+!tests/test_box.py
 !tests/test_bio.py
 !tests/conftest.py
 !tests/journal_kit.py
@@ -46,6 +47,10 @@ tests/*
 !tests/test_journal_store.py
 !tests/test_journal_import.py
 !tests/test_evidence_authors.py
+!tests/test_evidence_totals.py
+!tests/test_retract_dry_run.py
+!tests/test_feedback_timing.py
+!tests/test_meals.py
 !tests/fixtures/
 tests/fixtures/*
 !tests/fixtures/mh_caution/

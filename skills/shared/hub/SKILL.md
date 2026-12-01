@@ -64,8 +64,9 @@ unchanged.
 
 ## Chief of Staff
 
-The user's single point of contact outside PLSI is `contact` in `plsi team show`; who it is and what it does with
-PLSI is `plsi.md`, Instructions for Chief of Staff. Each hub's part, when a contact is set:
+The user's single point of contact outside PLSI is `contact` in `plsi team show`, set only on the user's yes; who
+it is and what it does with PLSI is `plsi.md`, Instructions for Chief of Staff. It is not on the PLSI team: messages
+to it are plain messages, never handoffs. Each hub's part, when a contact is set:
 
 - **Copy notable outputs to it**, one message each, opening with "PLSI · <hub>:" and naming the chat (and project
   room or group chat) where the full output is: a routine's result (the longevity digest, a research report or
@@ -192,6 +193,8 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   (one record `question`) ->
   `sleep_activity`. Open Wearables not set up, or its key refused: Wearables `wearables/open-wearables` -> the
   `wearables/import` request again. Nutritionist `nutritionist/food-log` -> Data Processor `processor/intake` (body weight).
+  A meal said in chat: Nutritionist `nutritionist/meals`; a closed month of meals (the check-in) -> Data Processor
+  `processor/intake` (`diet`).
 - **Physicians:** PLSI keeps the care team (`orchestrator/physicians`); Navigator finds physicians; Visualizer draws
   the clinician brief; a message to a physician -> Data Controller `controller/egress` -> PLSI shows the cleared text
   on one card and sends it only after approval.
@@ -380,7 +383,11 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
 - **New score or importer:** Data Processor `processor/add-score` (formula maps) or Engineer `engineer/extend`
   (code extensions) -> Health Consultant `consultant/assess` for the new coordinate.
 - **Routines** run on the hub that owns them; workers never run routines (a routine's output appears in that hub's
-  own chat with the user):
+  own chat with the user). Mail wakes a bot only through a routine with an e-mail trigger on its Grok address (the
+  `+tag` and `from` its flow names), which costs nothing while no mail comes; never create a routine that reads an
+  inbox on a schedule. Mail held as spam wakes no trigger: the update check looks for it (`plsi.md`). Mail to a
+  connected Gmail account wakes nothing: the user forwards what PLSI must act on to the Grok address with a Gmail
+  filter.
   - Health Orchestrator: the check-in ("PLSI check-in", `plsi due --all`; hands off only when something is due),
     reminders (`orchestrator/nudge`), the weekly talk, the digest (with Explorer: each run sends an
     `explorer/digest` `request`; on the primary hub when there is no Health Orchestrator), the weekly

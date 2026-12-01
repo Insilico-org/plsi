@@ -53,7 +53,8 @@ step 6.1 already holds and what the user already said, and follow up once where 
    my research" ends the interview here, with nothing to send to Data Processor.
 2. **Age, sex, country and ethnicity:** birth year (or age), sex, the country they live in and their ethnic
    background (European, African, Middle Eastern, South Asian, East Asian, Southeast Asian, Latin American, other,
-   or prefer not to answer); "rather not say" is fine for each. Say that ethnicity picks the ranges that fit them
+   or prefer not to answer; a write-in is kept as the listed group it names, else other); "rather not say" is fine
+   for each. Say that ethnicity picks the ranges that fit them
    and, if they join the Longevity Mothership, is shared as that group.
 3. **Health now:** conditions, problems or symptoms, recent tests and when.
 4. **Medications and supplements:** names and doses as they say them; allergies.
