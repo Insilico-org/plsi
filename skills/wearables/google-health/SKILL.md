@@ -6,7 +6,7 @@ description: Use as PLSI Wearables when PLSI asks to connect Google Health or pu
 # PLSI Google Health
 
 Google Health is pulled with **Google Health API OAuth only** (`plsi refs show google_health`): never an invented
-Apple Health web API (Apple Health comes through the P.R.O. app, `wearables/apple-health`), never scraping a vendor
+Apple Health web API (Apple Health comes through the Grok Bot iPhone app, `wearables/apple-health`), never scraping a vendor
 dashboard. The daily rows then go through `wearables/import` steps 3-6.
 
 ## When to use
@@ -14,7 +14,7 @@ dashboard. The daily rows then go through `wearables/import` steps 3-6.
 - A `request` to connect Google Health, or to import a range from it (the first connect, or PLSI's check-in asking
   for a closed month not yet recorded).
 - Not when Open Wearables is connected and already links Google Health: read it there (`wearables/import`), never
-  pull the same source twice. With Apple Health (P.R.O.) also connected, `wearables/import` keeps one app per
+  pull the same source twice. With Apple Health also connected, `wearables/import` keeps one app per
   metric.
 
 ## Steps
@@ -38,10 +38,15 @@ dashboard. The daily rows then go through `wearables/import` steps 3-6.
    ```
 
    No client: ONE `question` with the setup steps, read from the docs at run time (the `google_health` reference url):
-   a Google Cloud project owned by the user; enable the Health API; the OAuth consent screen (in **Testing** mode
-   the refresh token expires after about **7 days**, so they re-consent until the app is published); an OAuth client
+   a Google Cloud project owned by the user; enable the Health API; the OAuth consent screen, then **Publish app**
+   to In production at once (in **Testing** mode the refresh token expires after about **7 days**; an unverified
+   app in production works for the user's own account after Google's "unverified app" warning); an OAuth client
    (Desktop, or Web with redirect `http://127.0.0.1:<port>/`); only the **read-only** scopes for the metrics the maps
-   use (with PLSI Nutritionist on the team, also the read-only nutrition scopes). Then they add `GOOGLE_HEALTH_CLIENT_ID` and `GOOGLE_HEALTH_CLIENT_SECRET` with Grok's secure secret card.
+   use (with PLSI Nutritionist on the team, also the read-only nutrition scopes). Each step links its page in the
+   Google Cloud **console** (console.cloud.google.com/...), never a Cloud documentation page. Then they add
+   `GOOGLE_HEALTH_CLIENT_ID` and `GOOGLE_HEALTH_CLIENT_SECRET` with Grok's secure secret card: the same message says
+   where it is (the key icon of the chat box, or the card PLSI sends) and that a secret pasted in chat is never used
+   and must be made again.
    The client JSON never goes in chat, a handoff or the repo. "Help with setup" or "do it for me": the same steps,
    one at a time; a sign-in in the bot's browser only as `shared/team` rule 13 allows.
 
@@ -50,7 +55,9 @@ dashboard. The daily rows then go through `wearables/import` steps 3-6.
    the reference notes) and shows the refresh token only on its own browser page: never printed, logged, written
    to a file or put in a handoff. Then ONE `question`: "Open <authorize URL> in the browser on this computer, sign
    in to Google there (never in chat), approve, and add the token the page shows as `GOOGLE_HEALTH_REFRESH_TOKEN`
-   with the secret card." Say once that Testing mode needs this again in about 7 days. Once the variable is set,
+   with the secret card." Still in Testing mode: say once that this is needed again in about 7 days unless they
+   publish the app. A token issued in Testing keeps expiring after publishing: authorize once more after the
+   switch, and say so. Once the variable is set,
    verify the account with one cheap call (the user profile endpoint the docs name) before any bulk pull.
 
 4. **Pull history.** One script under `<PLSI_HOME>/work/<thread>/` reads the three variables with `plsi.keys.get` (environment or `.env`),

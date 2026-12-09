@@ -70,7 +70,7 @@ enough (`plsi refs show google_health`); for a full FatSecret diary use FatSecre
    recorded without a coordinate that fits. Body weight in the diary goes to `cardiometabolic` `weight`, one row
    per reading, in the canonical CSV (`effective_at,text,value,unit`) under the work folder; units via
    `plsi calc convert --map cardiometabolic --coordinate weight --value <v> --unit <u>`. Return its path for PLSI to
-   hand to the PLSI Data Processor (`processor/intake`, CSV). Energy and nutrient intake go into the meal log as
+   hand to the PLSI Data Processor (`processor/imports`, Canonical CSV). Energy and nutrient intake go into the meal log as
    one entry per diary day (`what`: "<app> diary, day total", the day's `diet` nutrients, `basis: reported`), all
    days in one `plsi meals add --instance <instance> --file <list.json>`; then for each closed month,
    `plsi meals month` (`nutritionist/meals`, A month for the record), whose CSVs go to the Data Processor too.

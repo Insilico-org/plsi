@@ -24,11 +24,11 @@ google_health:
     scopes and paths not checked by PLSI: read them from the docs at run time. Read by wearables/google-health and
     nutritionist/food-log only.
 pro_app:
-  title: P.R.O. (iPhone app that serves Apple Health to AI assistants as an MCP server)
+  title: P.R.O. (iPhone app that serves Apple Health to AI assistants as an MCP server; the fallback when Grok Bot's own iPhone connection to Apple Health cannot be used)
   url: https://proapp.uk/mcp-connect
   api_base: https://mcp.proapp.uk
   notes: >-
-    Apple Health has no API for Grok; the free P.R.O. iPhone app reads it and serves it at https://mcp.proapp.uk (OAuth;
+    Apple Health has no web API; Grok Bot's iPhone app connects it directly (wearables/apple-health). The free P.R.O. iPhone app reads it and serves it at https://mcp.proapp.uk (OAuth;
     in Grok a custom connector, named user-P.R.O.). The user pairs it with a one-time 6-character code from P.R.O.
     Settings -> MCP Connect (valid 10 minutes) and picks the shared categories there. Tools:
     get_daily_metrics (up to 90 days: steps, distance, active energy, flights, average and resting heart rate, HRV,

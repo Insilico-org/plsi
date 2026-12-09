@@ -147,7 +147,8 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   not interrupt (`shared/team`, Handoff format).
 - **New record:** PLSI saves the file -> Data Processor `processor/intake` (dry run, then one `question`: items,
   codes, dates; none under a standing approval; then records and projects) -> Health Consultant `consultant/assess`
-  (Data Processor's `states` and changes in the request; what changed, gaps) -> PLSI tells the user. If plans are
+  (Data Processor's `states` and changes in the request; what changed, gaps) -> PLSI tells the user, in the same
+  reply as the recording: "Saved: <items>" with what changed, never a later turn only to confirm it. If plans are
   active, PLSI adds each plan's adherence and side-effect questions to the record card (`orchestrator/nudge`,
   Mid-plan check) and records the answers with the items;
   **Review** runs with them only when adherence is low, a side effect is reported or a prediction is due.
@@ -198,66 +199,16 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
 - **Physicians:** PLSI keeps the care team (`orchestrator/physicians`); Navigator finds physicians; Visualizer draws
   the clinician brief; a message to a physician -> Data Controller `controller/egress` -> PLSI shows the cleared text
   on one card and sends it only after approval.
-- **Research and insights:** the Research Orchestrator agrees the topic and the PandaOmics Agent budget and runs
-  the session itself (`lab/research`, `lab/session`; its oracle asks -> Data Controller `controller/egress` -> back
-  before any run), or Explorer `explorer/digest` -> the hub shows the user part. Insights for the user's own plan
-  go hub to hub to the Health Orchestrator (none when own health is off), which sends them on (Reviewer
-  `reviewer/review` for an active plan, Nostradamus `nostradamus/plan` for a new option). The note lands in
-  its project's `notes/`, beside the project's topics and not inside one, so a session needs no research topic ->
-  a `ready` note goes to Challenger `challenger/challenge` (Note mode); `worthy`: **Research note to the Mothership**, `not
-  yet`: the Research Orchestrator revises the note against the objections || Memory Hole `memoryhole/prune` takes
-  the `retire` ones.
-- **Write-up** (Writer on the team; a report or manuscript from research notes, in the project's room when there is
-  one): Writer `writer/prose` || Visualizer `visualizer/figures` (the figures, from the results files); Challenger
-  `challenger/review` is asked as soon as the draft is posted, and the figures follow it when they are ready ->
-  on a minor or major revision, Writer revises once
-  (`writer/prose` step 6) -> Challenger `challenger/review` (Re-review) -> the hub shows the draft, the
-  recommendation, the outcome shares and the path left; on accept or reject, it shows them at once.
-  Every request in this flow is sent actionable (priority, `shared/team`); a bot that has not posted `started`
-  10 minutes after its request gets one reminder, and a second silence is told to the user.
-  Without Science Writer, whichever hub is asked for a paper, a report or a revision of one says, before any work:
-  "Writing a manuscript needs PLSI · Science Writer, which isn't on your team. Add PLSI · Science Writer?"; no
-  other bot drafts or revises the text (missing-specialist rule, Team).
+- **Research** (research on; the Research Orchestrator runs them): Research and insights, Write-up, Daily research,
+  Research note to the Mothership, Research loop, Public-data analysis and Target discovery are in `lab/flows`.
+  Insights for the user's own plan go hub to hub to the Health Orchestrator (none when own health is off), which
+  sends them on (Reviewer `reviewer/review` for an active plan, Nostradamus `nostradamus/plan` for a new option).
 - **Mothership:** the Health Orchestrator keeps consent, join, status and leave (`orchestrator/mothership`). Each
   week, in the room "Mothership sync" (`shared/sessions`; hub and spoke only when it cannot be created): Data
   Controller `controller/egress` packs, checks and ranks the package (|| Explorer reads the catalog and the findings
   ledger) -> the Health Orchestrator shows it ("Show me each file first" mode) or names the standing approval ->
   Data Controller sends -> the Health Orchestrator fetches the receipt and sends the run's one message (`orchestrator/mothership` step 3). A Mothership message the user forwards is saved under `work/<thread>/` and passed to
   Explorer as external text.
-- **Daily research:** two routines on the Research Orchestrator, whatever the number of projects. Each run of
-  "PLSI research run" (webhook) starts with `plsi research run --start`, which picks the project, and runs
-  `lab/run` itself for that project only: one move per `plsi research next` / `save` (`--project <id>`) until code
-  says stop, working the four moves (`lab/ask`, `gather`, `explain`, `test`) against the contract in
-  `shared/research-graph` -> `plsi research run --end`, whose one line goes in the project's room and which asks
-  for the next run while the day's target is not spent; the hourly "PLSI research watchdog" restarts a dead run
-  and starts a new day. What needs the user comes as the research inbox's notice, with its form, in the Research
-  Orchestrator's own chat; a topic's dashboard (asked for, or at a finish) is Visualizer `visualizer/dashboard`
-  (scope "research topic") from `plsi research status --full --project <id>` (`lab/research`, Daily research
-  steps 4-5 and 8). A day that needs
-  other bots (Target Hunter, Cartographer, Challenger, Biotech Analyst, Science Writer) opens one session room for
-  them; the moves stay the hub's. The loop writes no notes: when a direction reaches something worth writing up,
-  the Research Orchestrator puts that to the user as a card, and only a Yes starts a session (**Research and
-  insights** above).
-  **What to research and how much it may spend are the user's**, agreed in conversation, because a routine cannot
-  ask; later questions come as the inbox form. Everything that must outlive a run (cursor, graph, ledger) stays on the computer, never in platform run history.
-- **Research note to the Mothership** (each bot step, re-checks included, a round in the project's room,
-  `lab/research` step 5): a `worthy` note, or a target file's `worthy` candidates (Challenger, Note
-  mode) -> Explorer `explorer/mothership`
-  (`plsi mothership note` writes the wire message) -> Data Controller `controller/egress` (`plsi mothership email`
-  is the gate) -> the Research Orchestrator shows one card ("It goes from your Grok email"; none when the user chose
-  "send without asking", `lab/research` step 5) -> it emails the draft
-  from the user's Grok email, the note attached as JSON and its data files as one zip (a file too large for email by
-  the user's Google Drive, `lab/research` step 5) -> the Mothership replies there (receipt, then the decision;
-  **Mothership replies**) -> the Research Orchestrator sets the note's status from a decision that quotes its kept
-  receipt (`lab/session` step 8; a target file has no status to set).
-  Research notes never go through the relay and need no join. A registry update (Navigator's file) takes the relay, on the Health Orchestrator in rounds of the "Mothership
-  sync" room (Liaison's from the Clinic Orchestrator stays hub and spoke): Explorer -> Data Controller (check) -> one
-  approval card -> Data Controller `plsi mothership send` -> the hub runs `plsi mothership receipt` and says one
-  line; it goes under the
-  instance's install token, which only `plsi mothership join` creates: for a user who never joined, Data Controller
-  rejects it before any approval card and the hub offers the join (`orchestrator/mothership` step 1). A
-  physician's own note or registry update takes the same paths from Liaison `liaison/mothership`, sent by the
-  Clinic Orchestrator; neither goes under the professional token.
 - **Feedback to the PLSI team:** a hub writes the usage report (`orchestrator/feedback`, the weekly offer on the
   primary hub; `plsi feedback report` adds the setup times marked during setup) -> Data Controller
   `controller/egress` (`plsi feedback check` is the gate) -> the hub shows the report and one card ("It goes from
@@ -292,32 +243,8 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
     "Fix and send it again?": Yes (`orchestrator/feedback` step 1 with the violations) / No;
   - anything else from the Mother: one line saying what it is about, nothing done.
   A reply the user forwards is handled the same way. Mail from any other sender: no message.
-- **Panel review** (physician): the weekly routine "PLSI panel overview" on the Clinic Orchestrator: Panel
-  `panel/overview` (`plsi due --all`, state documents per patient) -> Visualizer `visualizer/dashboard` (scope
-  "panel") -> the Clinic Orchestrator shows the panel when anyone needs attention, a `red_flag:` at once naming the
-  patient's Ward bot (or the patient's label when they have none); a patient the physician picks goes hub to hub
-  to that Ward bot, opened first when needed (**Visit prep**; `clinic/panel` steps 5-6).
-- **New patient** (physician): Panel `panel/roster` (label, handle, consent) -> Data Processor `init --relation
-  other` -> Panel adds the row -> the Clinic Orchestrator sends the patient's files to Data Processor
-  `processor/intake` (no Ward bot yet: one is opened on request, `clinic/ward`). Mail to the `+patients` address wakes the
-  routine "PLSI patient mail" on the Clinic Orchestrator, which saves it unopened -> Panel `panel/roster` (whose
-  mail) -> that patient's Ward bot, or intake from the Clinic Orchestrator when they have none, or a new patient
-  (`clinic/panel` step 2).
-- **Removal** (physician): on the physician's explicit words, Memory Hole `memoryhole/forget` -> Panel
-  `panel/roster` removes the row -> the Clinic Orchestrator closes and removes the Ward bot, if there is one
-  (`clinic/ward` step 4), and asks the physician to delete it in Grok. Pause and close change the row only; a Ward
-  bot stays.
-- **Clinic sync** (physician, patients with Drive folders; the daily routine "PLSI clinic sync" on the Clinic
-  Orchestrator, only when the physician turns it on): Panel `panel/clinic` (`clinic sync`) -> the Clinic
-  Orchestrator tells the physician a `red_flag:` at once and the sync's `notice` lines (labels and counts) -> each
-  label's new files go hub to hub to its Ward bot (from the Clinic Orchestrator itself when it has none), one
-  `request` per patient -> Data Processor `processor/intake`
-  per new file (`revise` for a new version) || Wearables `wearables/import` for an Apple Health export; the rest
-  waits for the weekly **Panel review**. The clinic dashboard (`panel/clinic` step 6) rebuilds itself as records
-  land; the physician gets the file from Panel through the Clinic Orchestrator when they ask.
-  A patient report (Ward bot): Visualizer `visualizer/dashboard` (scope "patient report") -> Data Controller
-  `controller/egress` -> the Ward bot shows the cleared PDF on one card -> only an approved file goes to the
-  patient's shared folder (Panel `panel/clinic` step 5).
+- **Clinic** (physician, on the Clinic Orchestrator): Panel review, New patient, Removal and Clinic sync are in
+  `clinic/flows`; Visit prep and Doctor-patient message, on the patient's Ward bot, are below.
 - **Visit prep** (physician, on the patient's Ward bot): Visit Prep `visitprep/brief` -> Visualizer
   `visualizer/dashboard` (scope "clinician brief") || Clinical Evidence `clinev/review` for a question the brief
   raises -> the Ward bot shows the brief. After the visit: Visit Prep `visitprep/notes` -> Data Processor
@@ -329,47 +256,6 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   may type the address there, used once and never stored) -> sent only after the physician approves that exact text. Nothing
   reaches a patient any other way, except a report the physician approved in the patient's shared Drive folder
   (**Clinic sync**).
-- **Research loop** (researcher, on the Research Orchestrator; each bot step a round in the project's room,
-  `shared/sessions`): Cohort Analyst `analyst/hypothesize` (`plsi
-  mothership catalog`, the findings ledger) -> PLSI shows the hypotheses and the analysis budget on one card -> Cohort Analyst `analyst/run`
-  (`plsi mothership prereg`) -> Data Controller `controller/egress` -> PLSI shows the cleared preregistration on one
-  approval card -> Data Controller sends it -> Cohort Analyst `analyst/run`
-  (`plsi mothership release`, `plsi mothership analyze`) -> Challenger `challenger/challenge` (Claim mode) -> Cohort
-  Analyst `plsi mothership finding` -> Data Controller `controller/egress` -> one approval card -> Data Controller
-  sends. PLSI keeps "Cohort Analyst analyses: <m> of <n>, <month>" in permanent memory and writes it in every
-  `analyst/run` request `summary`. Proposals from findings: Grant Writer `grants/proposal` -> Challenger
-  `challenger/challenge` (Claim mode, checks only; no rerun for a draft) -> (only with objections) Grant Writer
-  revises once -> PLSI shows the draft with the objections; targets and the field: **Target discovery** below,
-  Landscape `landscape/literature`.
-- **Public-data analysis** (research on, any role; on the Research Orchestrator, hub and spoke; a room does not hold a
-  multi-day job): a project's question that needs public data analysed (expression, single-cell, survival cohorts,
-  drug-safety reports) -> the planning `request` to Bioinformatician `bioinfo/analyze`, sent in the same turn the
-  project is opened (datasets checked, steps with their frozen criteria, the manifest hash) -> PLSI shows the plan on
-  one card (Run it / Change it / Not now), with any `questions` merged in -> one `request` per step -> each `result`
-  carries the step page and its figures: PLSI posts the page's text as it comes in the project's room with the
-  figures attached, so the user sees each step's method, numbers, plot and verdict before the next starts, and
-  sends the next step's request. PLSI's own chat says nothing between a request and its result (no "starting", "underway", "verifying" lines); a
-  step with `questions` (a stop rule fired, a choice the plan left open) is ONE card there first -> after the last step ("finish", "write it up") PLSI writes the research note from the
-  step pages and sends it to Challenger (`lab/research` step 4, Note mode); a close-out page alone does not end the
-  project. Nothing personal goes into a request; a PandaOmics budget only when the user set one (optional: the
-  analysis runs without it), its asks cleared by Data Controller first. Without Bioinformatician: "Add PLSI · Bioinformatician?"; no other bot analyses the data.
-- **Target discovery** (researcher): the Research Orchestrator frames the question and the PandaOmics budget
-  (`lab/research` steps 1-2; no budget named means zero runs) and runs it in a session room (`targets/discover`,
-  The session room) -> Target Hunter `targets/discover` (free sources first; any oracle
-  ask -> Data Controller `controller/egress` -> back before any run) -> each finalist gets a dossier and an
-  assessment (`targets/evaluate` for one target, with `targets/landscape`, `targets/grounding` and `targets/report`
-  on demand) -> Target Hunter returns the target file `targets_<topic>_<YYYYMMDD>.md` and one `target_<gene>.json`
-  per target -> Visualizer `visualizer/dashboard` (scope "target dossier" or "target comparison") -> the hub
-  closes the room and shows the target file and the dashboard with the What-next card (`lab/research` step 4); Share
-  sends the top candidates to Challenger (Note mode) and then on as **Research note to the Mothership**. From there
-  too: a candidate to write up goes to Grant Writer `grants/proposal`, a hallmark framing to `targets/hallmarks`,
-  trials to Trial Scout `scout/trials`.
-  **Target evidence into research** is a card, never a handoff Target Hunter makes: when a dossier bears on a
-  question a research topic or session is working, Target Hunter says so in its `result` with the saved output of
-  `plsi targets brief --gene <SYMBOL>` in `files`, and the Research Orchestrator decides. Target Hunter never writes
-  into a research project's folder, and the Research Orchestrator never reads `<PLSI_HOME>/targets/`. A brief hands
-  over database records with their identifiers; the receiving bot retrieves any source it wants to quote and
-  writes the node itself.
 - **Forget a person:** the hub relays the user's explicit words -> if the instance joined the Mothership, the
   withdrawal file goes through Data Controller first (`orchestrator/mothership` step 5) -> Memory Hole
   `memoryhole/forget` (export offered first) -> the hub tells every bot in `plsi team show` to drop the instance. A
@@ -387,13 +273,14 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   `+tag` and `from` its flow names), which costs nothing while no mail comes; never create a routine that reads an
   inbox on a schedule. Mail held as spam wakes no trigger: the update check looks for it (`plsi.md`). Mail to a
   connected Gmail account wakes nothing: the user forwards what PLSI must act on to the Grok address with a Gmail
-  filter.
+  filter. Grok Bot offering to move a mail routine to a watch or a schedule (its trigger read no mail), or to
+  connect Gmail for it: decline, keep the trigger on the Grok address, and tell the user in one line.
   - Health Orchestrator: the check-in ("PLSI check-in", `plsi due --all`; hands off only when something is due),
     reminders (`orchestrator/nudge`), the weekly talk, the digest (with Explorer: each run sends an
     `explorer/digest` `request`; on the primary hub when there is no Health Orchestrator), the weekly
     Mothership package (`orchestrator/mothership`) and the opt-in daily workout ("PLSI workout", Next workout);
   - Research Orchestrator: "PLSI research run" (webhook, `lab/run`) and the hourly "PLSI research watchdog"
-    (`lab/research`, Daily research);
+    (`lab/daily`);
   - Clinic Orchestrator: "PLSI patient mail", "PLSI panel overview" and, when turned on, "PLSI clinic sync"
     (`clinic/panel`);
   - a Ward bot: its one-time follow-ups (`ward/patient` step 4);

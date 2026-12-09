@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 from plsi.cmdspec import FILE, A, Cmd, V
-from plsi.vocab.bio import FreezeStage, NullModel, PoolModel
+from plsi.vocab.bio import FreezeStage, NullModel, PoolModel, ScoreDirection, Similarity
 
 DIR = A("--dir", required=True, help="the analysis folder (holds protocol/, scripts/, results/)")
 ALPHA = A("--alpha", type=float, help="significance level (default 0.05)")
 FIGURE = A("--figure", help="draw the standard figure to this .png (the .svg and .pdf beside it)")
+
+_CROSS = (A("--contrasts", required=True, help="the contrast table (accepted rows are compared)"),
+          A("--profiles", required=True, help="wide table: feature, then one column per contrast_id"),
+          A("--metric", required=True, choices=V(Similarity), help="frozen similarity metric"),
+          A("--permutations", type=int, required=True), A("--bootstrap", type=int, required=True, help="study bootstrap draws"),
+          A("--seed", type=int, required=True),
+          A("--drop", help="features removed from every profile (circularity, a dominant family), one per line"))
 
 COMMANDS: dict[str, Cmd] = {
     "bio freeze": Cmd("plsi.bio.protocol:freeze",
@@ -71,6 +78,37 @@ COMMANDS: dict[str, Cmd] = {
                          ALPHA, FIGURE),
                         "a virtual knockout's diffRegulation table (scTenifoldKnk): perturbed genes, up and down, and "
                         "whether the knocked-out gene tops its own list"),
+    "bio contrasts": Cmd("plsi.bio.compendium:contrasts",
+                         (FILE, A("--min-per-arm", dest="min_per_arm", type=int, required=True, help="frozen minimum samples per arm"),
+                          A("--min-studies", dest="min_studies", type=int, required=True, help="frozen minimum studies per group"),
+                          A("--samples", help="every sample id in the materialised data, one per line")),
+                         "check the contrast table (contrast_id, study_id, group, case, control, control_group, status, "
+                         "reason) before any effect is computed: reused samples, thin arms, groups in too few studies"),
+    "bio similarity": Cmd("plsi.bio.agreement:similarity", _CROSS + (A("--min-studies", dest="min_studies", type=int,
+                          required=True, help="frozen minimum studies per group"), ALPHA),
+                          "do groups of contrasts agree? D (same- minus cross-group similarity) over cross-study pairs "
+                          "with no shared control, free and within-study nulls, study bootstrap, pairwise BH, the core"),
+    "bio reference": Cmd("plsi.bio.reference:reference",
+                         _CROSS + (A("--reference", dest="ref", required=True, help="the reference profile (feature, value)"),
+                                   A("--win-share", dest="win_share", type=float, required=True,
+                                     help="frozen share of bootstrap draws a group must be closest in"),
+                                   A("--halves", help="split halves of the reference (split, feature, a, b)")),
+                         "each group's similarity to a reference: feature-permutation null, closest-group share, and with "
+                         "--halves the reference's reliability, each group's ceiling and the disattenuated value"),
+    "bio score-validity": Cmd("plsi.bio.validity:score_validity",
+                              (FILE, A("--direction", required=True, choices=V(ScoreDirection),
+                                       help="frozen: which end means more likely positive"),
+                               A("--bootstrap", type=int, required=True, help="draws resampling the frozen stratum"),
+                               A("--seed", type=int, required=True),
+                               A("--secondary", help="the secondary ground-truth set, same columns")),
+                              "test a model-derived score on experimental ground truth (id, score, label, stratum): "
+                              "AUROC, stratum-bootstrap interval, within-stratum AUROC and the frozen verdict"),
+    "bio campaign check": Cmd("plsi.bio.campaign:check",
+                              (A("--charter", required=True, help="the job's charter.json (stop rules, follow-ons)"),
+                               A("--status", required=True, help="this check-in's status values as JSON"),
+                               A("--follow-on", dest="follow_on", help="a next action: refused unless the charter marks it go")),
+                              "a long job's check-in: the charter's stop rules against the status; a follow-on only "
+                              "when marked go"),
     "bio order-check": Cmd("plsi.bio.cells:order_check", (FILE, FIGURE),
                            "do two pseudotime orderings (columns a, b) of the same cells agree?"),
 }

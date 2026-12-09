@@ -55,6 +55,7 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Diet, what I eat, a food log | Nutritionist (`nutritionist/diet`, `nutritionist/food-log`) |
 | Log, correct or delete a meal | Nutritionist (`nutritionist/meals`) |
 | Supplements and stacks | Biohacker (`biohacker/stack`) |
+| Run an analysis on my server, cluster or GPU over SSH | Bioinformatician (`bioinfo/remote`) |
 | A wearable, a device to buy or connect, Apple Health | Wearables (`wearables/import`, `wearables/google-health`, `wearables/apple-health`, `wearables/devices`) |
 | Set up or repair Open Wearables, its sign-in, its key or its connector | Wearables (`wearables/open-wearables`) |
 | A report or manuscript draft from research notes | Writer (`writer/prose`) and Visualizer (`visualizer/figures`) for its figures, then Challenger (`challenger/review`) |

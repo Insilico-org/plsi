@@ -44,7 +44,9 @@ the authors in plain scientific language.
      the conclusion survives the sensitivity analyses; known biology of the top results (normal-tissue expression,
      essentiality, prior functional work); feature selection or tuning outside cross-validation (a classifier
      whose genes were chosen on the cohorts it is then tested on); independence claimed from prior work that used
-     the same datasets. A problem here that changes a conclusion is major.
+     the same datasets. For each prioritised candidate, look in the results tables for any analysis pointing the other
+     way and check that the text reports it; a candidate the analysis plan named as a control or reference marker is
+     a recovery of known biology, never new. A problem here that changes a conclusion is major.
    - **Statistics:** the right test for the data, effect sizes with intervals and not p alone, multiple testing,
      a threshold or filter chosen after seeing the data, replication in an independent cohort, and sensitivity
      analyses that are reported in full. Reporting: each threshold with its basis, effect units, covariates,
@@ -60,7 +62,8 @@ the authors in plain scientific language.
    - **Sources and accuracy:** the Sources and Accuracy checks of `challenger/challenge` Note mode, with its
      `blocking` and `major` findings as major comments, on every entry of the reference list too: an article or
      preprint entry with no PMID or DOI to verify is major (an agency page or a label is not); a cited preprint
-     whose journal version `europepmc` finds is minor.
+     whose journal version `europepmc` finds is minor. A dataset, method, tool or resource used without its
+     reference is major.
    - **Reproducibility:** accessions, software and versions, parameters and filters (main or Supplementary
      Methods), and a data and code availability statement naming a deposit or the plan for one. A missing deposit
      is met by that statement, not by a limitation paragraph.
@@ -69,7 +72,9 @@ the authors in plain scientific language.
      numbers in text, tables and figures agree, and a disagreement is fixed in the table or figure, never by a
      sentence about it. A figure that cannot be opened is a `Checks not done` line. Each figure comes with its
      plotted tables and a passing data check per panel (`visualizer/figures` step 3); a panel without one, or with a
-     number that is not in its source, is major.
+     number that is not in its source, is major. Open every sheet of the supplementary workbook: counts,
+     categories and values agree with the main text and tables, columns have plain names, and no sheet holds a
+     score or ranking the text does not use; a disagreement is major.
    - **Limitations:** the ones a careful reader would raise are stated by the authors; a missing one is a comment.
    - **Presentation:** argument order, terms and acronyms defined once and used consistently, no promotional
      words, length within the journal's limit (none named: main text within 5,000 words, Discussion no longer than

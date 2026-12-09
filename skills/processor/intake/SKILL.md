@@ -166,65 +166,10 @@ If the date is uncertain, add "When was this measured?" to the step's `question`
 | This month | today minus 15 days | `user_stated` |
 | Not sure | today | `assumed` (never scored, never a baseline) |
 
-### FHIR bundle
+### Structured files
 
-```bash
-plsi ingest --instance <instance> --fhir bundle.json --dry-run
-plsi ingest --instance <instance> --fhir bundle.json
-```
-
-The bundle's Patient birth year and sex fill an empty instance; to replace existing values, put it in the step's `question` handoff first, then add `--update`. Items rejected with `IDENTIFIER_IN_TEXT` contained a name or identifier; re-enter them by hand without it. Confirm and return as in steps 4-5 (also for CSV and methylation).
-
-### PLSI export
-
-A JSON with `"kind": "plsi_export"` (a patient's shared PLSI data): write its `observations` to `obs.json`, dropping
-`event_id`, `recorded_at` and `unit_original` from each, then steps 4-5 (`ingest --file obs.json --dry-run` as
-usual). Its plans, scores and states are not imported.
-
-### Canonical CSV
-
-Header `effective_at,text,value,unit[,code_system,code,specimen,kind,fasting,dose_quantity,dose_unit]`; other columns are dropped (`data.dropped_columns`).
-There is **no `dose` (wording) or `clinical_status` column**; `dose_quantity` and `dose_unit` go together. For `kind=lifestyle`, put only the stable habit name in `text`
-(e.g. `Smoking`, not `Smoking 10 cigarettes a day`). Quantity, stop/resolve, and status changes belong in
-ObservationInput JSON via `--file` (or chat extraction), using `dose` / `clinical_status` / `effective_end` as in
-Lifestyle above — not in CSV `text`.
-
-```bash
-plsi ingest --instance <instance> --csv results.csv --dry-run
-plsi ingest --instance <instance> --csv results.csv
-```
-
-### Clinic tables
-
-A CSV or spreadsheet from a doctor, clinic or lab, in its own layout (one row per test, or one column per test and
-one row per visit; labels in its own words, abbreviations or another language). Rewrite it as the canonical CSV
-above, or as `obs.json` when it has doses, statuses or reference ranges:
-- one row per result: date, the label as printed, the value and unit as printed (never convert; the map converts);
-  a range column goes to `ref_low`/`ref_high` and an H/L column to `flag`, never into `text`; the same result printed
-  twice (same test, date and value) is one row;
-- only the patient in the request: a column naming patients (an id, a name, a record number) that holds more than
-  one person means only that patient's rows, and only when the column clearly says which, else ask; the column's
-  values never go into any item;
-- no unit printed for a test reported in more than one common unit (mmol/L or mg/dL): ask once per test, never
-  guess the unit from the size of the value;
-- a result in words ("positive", "trace", "see note") is `value_text`, never a number; an empty cell or "n/a" is no
-  row;
-- dates as printed: a day-month order you cannot tell from the file (03/04) goes in the step's ONE `question`, once
-  for the whole file;
-- a label that could mean two tests (glucose in serum or by meter, fasting or not) needs the specimen, fasting,
-  method or body-site column (step 3 picks the code that carries it), else the question; a lab's or physician's own shorthand ("metx") is coded only once the physician confirmed
-  it, and the confirmed meaning stays in your permanent memory per source;
-- then step 3 (codes) and steps 4-5 as usual; with `origin.document`, a later version of the same file goes through
-  `revise` below.
-
-### Methylation betas
-
-Needs the clocks extra (`plsi doctor` shows `extras.clocks`). First column CpG id, one column per sample.
-
-```bash
-plsi ingest --instance <instance> --methylation betas.csv --sample <column> --effective-at 2026-09-14 --dry-run
-plsi ingest --instance <instance> --methylation betas.csv --sample <column> --effective-at 2026-09-14
-```
+A FHIR bundle, a PLSI export, a canonical CSV, a clinic's own table or methylation betas: read `processor/imports`,
+then return here for steps 3-5, Correct or retract and Rules.
 
 ### Lifestyle (ongoing vs past)
 

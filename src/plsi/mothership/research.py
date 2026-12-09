@@ -95,15 +95,16 @@ def note(instance: str, file: str) -> dict[str, Any]:
 
 def _project_access(project: str, emails: list[str], action: ProjectAction, instance: str | None) -> dict[str, Any]:
     """The email the project owner sends the Mother to grant (invite) or withdraw (revoke) collaborators' Drive
-    writer on projects/<project>/. The body is the JSON the Mother's PROJECT_INVITE gate reads — the wire header plus
-    {project_id, emails, action}; nothing is sent, and only the owner's own address (DMARC pass) can act, so the
-    Mother verifies the sender."""
+    writer on projects/<project>/. The body is one plsi block alone (a line ```plsi, the message, a line ```), the only
+    part of an email body the Mother reads, holding the JSON its PROJECT_INVITE gate reads — the wire header plus
+    {project_id, emails, action}; bare JSON is refused (NO_PROJECT_INVITE). Nothing is sent, and only the owner's own
+    address (DMARC pass) can act, so the Mother verifies the sender."""
     if not (isinstance(project, str) and scan.UUID_LOWER.fullmatch(project)):  # as a note's project.id (bad_project)
         raise ValidationError(f"not a project id: {project!r}", code="BAD_PROJECT",
                               hint="the project's id from plsi research project")
     clean = mine.clean_emails(emails)
     message = header(MothershipMessage.PROJECT_INVITE) | {"project_id": project, "emails": clean, "action": action.value}
-    out = {"to": mail_address(RESEARCH_REFERENCE, "research address", "NO_RESEARCH_ADDRESS"), "subject": PROJECT_SUBJECT, "body": json.dumps(message, ensure_ascii=False, indent=1),
+    out = {"to": mail_address(RESEARCH_REFERENCE, "research address", "NO_RESEARCH_ADDRESS"), "subject": PROJECT_SUBJECT, "body": "```plsi\n" + json.dumps(message, ensure_ascii=False, indent=1) + "\n```",
            "project_id": project, "emails": len(clean)}
     if instance:  # remembered for `mothership mine`; it counts once `mothership sent --draft <draft>` records it went
         out["draft"] = mine.access_drafted(instance, project, clean, action.value)

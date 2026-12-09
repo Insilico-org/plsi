@@ -37,7 +37,9 @@ none named: Nature and Cell guidelines, below). The Insilico house style of `vis
    `--complete` when the panel draws every row of the source (a volcano, a heatmap); `--columns plotted=source` when a
    column was renamed. Any refusal is fixed in the script, never by editing the plotted table. A schematic's numbers
    (counts in boxes) are a plotted table too, keyed by the box, against the results file that holds each count.
-4. **Draw** in the journal style below, save, open the PNG and look at the pixels: the Check before sending list of
+4. **Draw** in the journal style below. A costly render (3D, many panels, a long computation) first as a low-resolution
+   draft to settle the layout and the cost; spatial relationships in one scene, not split across panels; labels and
+   annotations added after seeing the render; check nothing is clipped. Save, open the PNG and look at the pixels: the Check before sending list of
    `visualizer/charts`, plus the journal checks below. Fix and redraw.
 5. Return to PLSI in one `result`: per figure the PDF, SVG and PNG, the script, the plotted tables, the `figure
    verify` result of every panel, and `credits.md`; one line per figure on what changed from the earlier version.
@@ -53,12 +55,19 @@ none named: Nature and Cell guidelines, below). The Insilico house style of `vis
 - **Colour:** a colour-blind-safe palette (Okabe-Ito) with one meaning per colour across all figures (tumor, normal,
   the shortlist); never red against green; grey for context.
 - **Words:** no figure title and no footnote inside the image (both belong in the legend); axis labels in plain
-  words with units; the same spelling and terms as the text; abbreviations defined in the legend.
+  words with units; the same spelling and terms as the text; abbreviations defined in the legend. No internal
+  codes, column names or test names on axes, keys or labels: the readable name, or a code with its key in the
+  legend.
 - **Layout:** panels on a grid with aligned axes; no empty bands; a shared legend once per figure; small multiples
   share their axis and its labels (cohort or gene names once, on the left), each panel wide enough for its labels;
-  labels that would overlap become a numbered key. Main figures show the paper's primary arm; a secondary or
+  labels that would overlap become a numbered key. Callout numbers, keys and annotation boxes sit inside the
+  plot area, never on an axis or over data points; each colour in a figure matches its legend. Main figures show
+  the paper's primary arm; a secondary or
   descriptive arm (another subtype, a descriptive cohort) goes to a supplementary figure. Axes within the valid
-  range (an AUC from 0.5 or 0 to 1, never past 1).
+  range (an AUC from 0.5 or 0 to 1, never past 1). A figure with one panel has no panel letter. A panel whose
+  points all sit at one value (every FDR at 1) shows nothing: plot the effect sizes instead.
+- **Final check:** look at every PNG at final size: no label, word or point overlapping, clipped, truncated or
+  touching the edge.
 - **Files:** vector PDF and SVG with text kept as text, and a 300 dpi PNG (600 dpi for line art).
 
 ## Schematics and icons
@@ -82,7 +91,7 @@ none named: Nature and Cell guidelines, below). The Insilico house style of `vis
 - Plan a schematic on an explicit millimetre grid (column bounds, element positions, two type sizes) and keep it
   across revisions, so a fix to one element does not move the others.
 - Before sending a schematic, look at the PNG at final size: no outlined boxes, no arrow or line crossing text or a
-  count, no label wrapped onto more than two lines, nothing overlapping or touching the edge, the funnel narrows at
+  count, no label wrapped onto more than two lines, the funnel narrows at
   each step, every icon readable and in one style, the counts found first, and the story readable without the
   legend; its numbers pass `plsi figure verify` like any panel.
 - `credits.md` lists every icon: library, icon name, author, licence and link; the CC BY ones go into the legend as

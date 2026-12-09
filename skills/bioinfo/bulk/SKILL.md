@@ -59,6 +59,14 @@ Frozen in advance, reported after the primary result: with and without the covar
 leave-one-cohort-out pool, a deconvolution-adjusted model, the cohort subset with the cleanest labels. A
 sensitivity that changes the verdict is reported beside it, never instead of it.
 
+## Many contrasts
+
+Hundreds of contrasts run as a batch: one script per contrast (limma-voom for counts, limma-trend for log arrays
+or normalised values, the method chosen by `data_type` in the protocol), a `.done` file per finished contrast so a
+stopped run resumes where it was, runnable here or on a remote machine (`bioinfo/remote`). Each contrast keeps
+only a feature table, its enrichment table, the design and the log, small enough to copy back. The contrast table
+and its checks come first (`bioinfo/contrasts`).
+
 ## Checks before the step closes
 
 - One gene with a known direction behaves as expected (the contrast is not reversed).

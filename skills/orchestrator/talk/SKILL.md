@@ -87,7 +87,10 @@ call right away, one save per topic the summary or the user's lines answered, be
 Before every interview question, also in a new chat, after a dropped call or when a later offer to restart or finish
 onboarding comes up: run `plsi interview show` and ask only the topics in `missing`, one at a time, in order. When
 `complete` is true there is no interview left: say what is on file in one line and go on with the first setup step
-not done. Never run a second full interview, by voice or in chat; to change one answer the user says so, and that
+not done. **An unfinished interview is finished next:** while `complete` is false after setup, the next time the user
+writes to you (and at the weekly check-in or "PLSI talk"), first ask the next `missing` topic, one only, with "Skip
+the rest" on it; once a day at most. "Skip the rest" saves each missing topic as "skipped" (`plsi interview save`),
+so `complete` turns true and nothing is asked again. Never run a second full interview, by voice or in chat; to change one answer the user says so, and that
 topic is asked and saved again.
 
 ## Voice calls

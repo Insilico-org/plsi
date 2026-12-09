@@ -135,7 +135,7 @@ done only when you have collected and verified the reply.
    a short question and its options. A Grok card holds ONE question (single- or multi-select): fold a decision point
    into one question whose options carry the combined choice ("Record all 9" / "Edit" / "Cancel"), and resolve
    everything a bot can decide before asking. A Grok **form** (2-8 pages, one question per page, up to 6 options a
-   page, none preselected) is sent only as the research inbox returns it (`lab/research`, Daily research step 8);
+   page, none preselected) is sent only as the research inbox returns it (`lab/daily` step 8);
    it counts as one open card, and a page left unanswered changes nothing. Several open questions (habits, limits, baselines) go in ONE plain
    chat message, numbered, answered in one reply; never one card each. Never ask the user to type a keyword
    ("unknown", "skip", "n/a"): their own words count ("I can't find it on the label" means not known), and a fixed
@@ -218,6 +218,7 @@ against the thread; a standing approval removes its card. Write the budget in th
 | Life arrow | record the story · "Work on <risk>?" | 2 |
 | Exploration | missing area, radius or budget, only when not in the user's request · pick · approve the cleared registry update (only with one) | 2-3 |
 | Research | topic and PandaOmics Agent budget, each only when not in the user's request · what next · send (on Share) | 4 |
+| Public-data analysis | pick a design (`bioinfo/design`) · run the plan · the follow-ons of an unwatched job, only with one (`bioinfo/campaign`); a stage review's `blocks` finding goes back to Bioinformatician, not to the user | 2-3 |
 | Research loop | pick hypothesis and analysis budget · approve the cleared preregistration · approve the cleared finding | 3 |
 | Wearables and food logs | prerequisites, OAuth client setup and authorize (each only on first connect or an expired token) · record | 1-4 |
 | New score or importer | none: PLSI reports the new value | 0 |
@@ -225,6 +226,10 @@ against the thread; a standing approval removes its card. Write the budget in th
 | Visit prep | none: PLSI shows the brief (the visit notes after it are a New record) | 0 |
 | Forget, Mothership send, physician message, doctor-patient message | confirm (for a doctor-patient message, the cleared text) | 1 |
 | Feedback report | the offer (not when the user asked) · send | 1-2 |
+
+**Read every card before you send it**: names, numbers, dates and a send card's subject and recipients spelled
+right, and a send card says whether sending is optional and whether what goes holds health data ("a usage report,
+no health data; sending is up to you"). A card you must reissue for a slip costs the thread one more card.
 
 A bot's extra `question` beyond the budget is merged into the thread's next card, never asked on its own; ask it at
 once only when the step cannot go on without it, and write why in the ledger row. Red flags and scope

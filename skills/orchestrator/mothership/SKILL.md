@@ -27,6 +27,9 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    keep the code for the last page. It works once and lasts 24 hours." Copy the title and the intro below unchanged
    on page 1: no other title, no paraphrase, one bullet per line, never merged into a paragraph.
 
+   The link, the attachment and all three pages are that ONE message: never a question before it ("do you want to
+   join?", "what would you share?"), never the link or the code as a message of its own. The user answers once.
+
    Title: **What should PLSI share with the Longevity Mothership?**
 
    Intro:
@@ -46,14 +49,15 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
      Feedback on PLSI (no health data). "Not now" is never on this page: it is not a kind.
    - **Page 2, "How should I send it?":** single-select: Show me each file first / Send each week without asking /
      Not now: don't join.
-   - **Page 3, "Your enrollment code"** (first join only): a text field labelled "Enrollment code from the join
-     page (not your professional access token)", and the option "Skip: join later".
+   - **Page 3, "Your enrollment code"** (first join only): a text field labelled "Enrollment code: press Get
+     enrollment code on the join page linked above; it is shown there, never emailed, and lasts 24 hours (not your
+     professional access token)", and the option "Skip: join later". Never name another lifetime.
 
    Read the answers in that order. "Feedback on PLSI": remember "Feedback offers: on" (`orchestrator/feedback`);
    picked alone, say in one line that PLSI will offer usage reports and stop, whatever pages 2 and 3 say. "Not now:
    don't join" on page 2, or no data kind picked: say "You can join later" and stop, whatever page 1 says. On a re-consent (`CONSENT_OUTDATED`: what is shared
    changed) the form is page 1 only, and the send mode already chosen stays. A wording-only change
-   (`CONSENT_REWORDED`) never gets the form: step 3.
+   (`consent_reworded: true` in status) never gets the form or a card: step 3.
 
 2. **Enrollment code** (first join only). The code comes on page 3 of the join form; wait for the form, and do not
    go on until it is answered. Skip: say "You can join any time: say 'join the Mothership'" and stop. The code goes
@@ -73,7 +77,9 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    paste it here." with ONE card "Your enrollment code": a text field for the code and "Skip: join later". Failing again: say "You can join any time: say 'join the Mothership'"
    and stop. `--send` stores the mode with the enrollment (`ask` for Show me each file first, `weekly` for Send each
    week without asking), so Data Controller reads it in `plsi mothership status`; with "Send each week without asking", the user's join is the
-   standing approval to send each week. Create an ENABLED weekly routine **"PLSI Mothership"** (step 3). The first
+   standing approval to send each week. Create an ENABLED weekly routine **"PLSI Mothership"** (step 3) and, at
+   the same time, the session room "Mothership sync" (`shared/sessions`), so the first weekly run finds it; its
+   drag line goes in the join's confirmation, not in a weekly run. The first
    sync runs once the onboarding talk is recorded (setup step 14), not at the first routine run.
 
 3. **Send** (the weekly routine, the first sync after onboarding, or the user asks "send now"). The weekly run is
@@ -87,16 +93,10 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 
    (`receipt` only when `receipts_pending` is not 0; a `done` one is not said, a `refused` one goes in the result
    line). Not enrolled: stop. A `CONSENT_OUTDATED` error means what is shared changed: show the new text with step
-   1's card once, and send nothing until the user answers. `CONSENT_REWORDED` (also `consent_reworded: true` in
-   status) means only the wording changed: ONE card "PLSI's consent text was updated; what you share is unchanged.
-   Accept?" (Accept / Not now) with `mothership/consent.md` attached. Accept: at once, with the new marker and no
-   `--kind` (the kinds stay):
-
-   ```bash
-   plsi mothership join --instance <instance> --consent-version <marker>
-   ```
-
-   and go on with this run's send. Not now: send nothing; the next weekly run shows the card once more. A send card of an earlier run still unanswered: this run does
+   1's card once, and send nothing until the user answers. `consent_reworded: true` in status means only the wording
+   changed: the send goes on as consented (packing and the send mode are unchanged), with no card. Once per new
+   marker, the run's result line adds "PLSI's consent text was reworded; what you share is unchanged" with
+   `mothership/consent.md` attached, and remember "Consent wording <marker> noted". A send card of an earlier run still unanswered: this run does
    nothing more (that card stays the one open card, `orchestrator/conduct`); an answer on it goes on as below.
 
    Every bot-to-bot step of the send runs in the session room **"Mothership sync"** (`shared/sessions`): you, Data
@@ -135,7 +135,7 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    stored: 3 states, 6 life events."; still `pending`: "Sent to the Longevity Mothership: 3 states, 6 life events;
    not confirmed yet, I'll check at the next sync."; `refused`: which rule failed (code and rules, never values).
    Explorer's Digest, when it has one, goes in that same message as up to 3 bullets (alone when nothing was sent);
-   its plan insights go on without a line (`shared/hub`, Research and insights). Nothing sent, nothing refused and
+   its plan insights go on without a line (`shared/hub`, Research). Nothing sent, nothing refused and
    no Digest: stay silent. `RELAY_REFUSED` or a network error: nothing was logged; say so in that one line and let
    the next run try again. `RATE_LIMITED`: see the rule below.
 

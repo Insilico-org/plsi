@@ -5,7 +5,7 @@ kind: plsi_map
 schema_version: 1
 id: cardiometabolic
 title: Cardiometabolic markers
-map_version: 1.3.2
+map_version: 1.3.3
 claim_level: instantiated
 summary: Lipids, apolipoproteins, glycaemia, insulin resistance (HOMA-IR), blood pressure, adiposity and hs-CRP.
 tags: [cardiometabolic, lipids, glycaemia, blood_pressure]
@@ -312,6 +312,13 @@ coordinates:
   label: Waist circumference
   kind: measured
   unit: cm
+  conversions:
+  - from_unit: in
+    factor: 2.54
+    source: *id003
+  - from_unit: '[in_i]'
+    factor: 2.54
+    source: *id003
   accepts:
     codes:
     - {system: loinc, code: 8280-0, display: Waist Circumference at umbilicus by Tape measure}

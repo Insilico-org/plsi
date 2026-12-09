@@ -112,7 +112,7 @@ Send the file or say the value in the hub's chat; the bot in the right column re
 | Lab reports, discharge letters (PDF or photo), values typed in chat | read and coded, shown on one Record card first | Data Processor (`processor/intake`) | |
 | Lab or clinic tables (CSV, spreadsheet), a FHIR bundle, another PLSI's export | `plsi ingest --csv` / `--fhir` / `--file` | Data Processor | a FHIR bundle only as a file you download yourself |
 | Methylation betas (CSV, CpG id per row) | `plsi ingest --methylation`, then the clocks | Data Processor | needs the clocks extra (`plsi clocks install`) |
-| Apple Health, live | the P.R.O. iPhone app as a Grok connector | Wearables (`wearables/apple-health`) | about 90 days; no weight, blood pressure or VO2max; data passes through the app's servers |
+| Apple Health, live | the Grok Bot iPhone app (Connect apps -> iPhone -> Apple Health); fallback the P.R.O. app as a Grok connector | Wearables (`wearables/apple-health`) | read only; metrics and history as the connection gives them, the rest from the export. P.R.O.: about 90 days, no weight, blood pressure or VO2max, data passes through its servers |
 | Apple Health, full history | the Health app's export zip, `plsi apple export` | Wearables (`wearables/import`) | |
 | Google Health | the user's own Google OAuth client, read-only | Wearables (`wearables/google-health`) | often only about 90 days |
 | Open Wearables (Polar, Oura, Whoop, Garmin, Suunto, Strava, Ultrahuman, ...) | a server the user runs, elsewhere or on this computer | Wearables (`wearables/open-wearables`, `wearables/import`) | on this computer only providers the server fetches; Withings, Samsung Health and Health Connect need an always-on server elsewhere |
@@ -126,7 +126,7 @@ Not possible yet, plainly:
 - **No insurer or patient-portal connection.** PLSI cannot sign in to an insurer or a portal; a FHIR file or PDF the
   user downloads from one can be sent like any other.
 - **Garmin only through Open Wearables**, on a server the user runs; there is no direct Garmin connection.
-- **No direct Apple Health API.** Only the P.R.O. app or the export zip.
+- **Apple Health only on the iPhone:** Grok Bot's iPhone connection (or P.R.O.) and the export zip; no web API.
 
 ## Packages
 
@@ -175,7 +175,7 @@ its layer or any patching of `plsi`, guard rails rather than a sandbox. Values t
 
 ## Consent
 
-PLSI collects consent on its question cards (`persona.md`, Consent, batched); standing approvals replace a card until revoked. Joining the Longevity Mothership records the version of `mothership/consent.md` the user saw (`plsi mothership join --consent-version`), and `plsi mothership pack` refuses with `CONSENT_OUTDATED` once what is shared changes (`CONSENT_REWORDED`, one Accept, when only the wording did). Outbound oracle text is built in code from the saved state document only (values, item codes and months; never
+PLSI collects consent on its question cards (`persona.md`, Consent, batched); standing approvals replace a card until revoked. Joining the Longevity Mothership records the version of `mothership/consent.md` the user saw (`plsi mothership join --consent-version`), and `plsi mothership pack` refuses with `CONSENT_OUTDATED` once what is shared changes (a wording-only change keeps sharing as consented, with a note). Outbound oracle text is built in code from the saved state document only (values, item codes and months; never
 `personal_context`, never a genetic marker (an rsID or CpG probe as a coordinate), and never a coordinate that gives the age
 back: one in years, derived from the age, or marked `local_only: true` in its map, the same rule as the Mothership package) and every text sent to an oracle is kept in `egress/oracles.jsonl` (the instance's, or PLSI_HOME's).
 

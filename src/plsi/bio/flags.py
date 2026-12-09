@@ -8,7 +8,7 @@ from plsi.vocab.bio import BioRule
 
 BLOCKING = frozenset({BioRule.NULL_AS_GOOD, BioRule.NULL_MISSPECIFIED, BioRule.SHARED_ORIGIN, BioRule.THIN_OVERLAP,
                       BioRule.LIMIT_EXCEEDED, BioRule.ORDER_UNSTABLE, BioRule.MANIFEST_DRIFT, BioRule.SET_SIZE_BIAS,
-                      BioRule.CONTROL_MISSED, BioRule.KO_NOT_PERTURBED})
+                      BioRule.CONTROL_MISSED, BioRule.KO_NOT_PERTURBED, BioRule.REUSED_SAMPLE})
 
 
 def raise_flag(flags: list[str], rule: BioRule, message: str) -> None:

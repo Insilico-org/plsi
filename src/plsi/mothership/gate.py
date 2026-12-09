@@ -221,7 +221,8 @@ def _contributor(doc: dict[str, Any], kind: M, enrollment: dict[str, Any], conse
     if not proven and doc.get("contributor_id") != enrollment.get("contributor_id"):
         out.append(flag("contributor_id", "contributor_mismatch"))
     if kind == M.CONTRIBUTION:
-        if not enroll.consented(enrollment) or doc.get("consent_version") != consent_version:
+        given_for = {consent_version} | ({enrollment["consent_version"]} if enroll.reworded(enrollment) else set())
+        if not enroll.consented(enrollment) or doc.get("consent_version") not in given_for:
             out.append(flag("consent_version", "consent"))
         given = {k for k in listed(doc.get("kinds")) if isinstance(k, str)} | {k for k in ContributionKind if k in doc}
         out += [flag(k, "not_consented") for k in sorted(given - set(enrollment.get("kinds", [])))

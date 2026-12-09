@@ -37,15 +37,34 @@ read each candidate's series page and its sample characteristics, not its title.
    that shares discovery's origin). Re-deposited or overlapping samples count as the same origin.
 5. **The platform and the processing.** Raw counts or CEL files can be reprocessed alike; FPKM-only or
    normalised-only series limit the methods (say which). Note a platform subset (one GPL inside a series).
-6. **What the data cannot answer.** No VDJ libraries means no clonotypes; 3' chemistry rarely calls TCR V genes; no
+6. **It is what it says.** Read the sample characteristics, not the title (a series filed under one disease can
+   hold another). Compare sample, patient and barcode ids across related series (super- and subseries, one
+   group's papers): a duplicate is one origin. Record which centres contributed controls (only some: a centre
+   covariate). Labels or outcomes that live only in a paper's supplement are found now and linked by id.
+   A processed matrix the authors deposited is preferred to a raw bundle too large for the plan; say which.
+7. **What the data cannot answer.** No VDJ libraries means no clonotypes; 3' chemistry rarely calls TCR V genes; no
    phase label means no phase correction. Write it as the row's reason when it removes an aim.
+
+## Many studies at once
+
+For a cross-study question, sweep the repositories (GEO, ArrayExpress, curated collections) into one candidates
+table, a row per study with the reason each is kept, held or dropped. Collapse aliases first: a SuperSeries and
+its SubSeries, a re-deposit, or two series sharing samples are one study (the unit of independence). **Qualify by
+header:** match a deposited file's column headers to the sample ids before downloading the full matrix;
+"qualified" is not "processed".
+
+**Loading** reads each product type with its own reader (series matrix, supplementary counts table, Excel, an
+archive of per-sample files, h5ad), each giving features x samples and the sample metadata keyed by sample id.
+Every file gets a row in `data/meta/load_report.csv`: reader, rows and columns in and out, organism filter, the
+scale found (log or linear), and a failure with its error. A failure is listed, never skipped silently.
 
 ## Fits this computer
 
 Before including a large set, check it against the box: memory available and disk free (`plsi box show`), the
 download size (HTTP `HEAD`), and the peak memory of loading its two largest samples. Download over HTTPS. A set that
 cannot run here is `hold` with "needs a larger machine"; the `result` says so and offers a frozen script the
-operator can run elsewhere, with a dry run on two small samples here.
+operator can run elsewhere, with a dry run on two small samples here, or runs it on the user's own server over
+SSH (`bioinfo/remote`).
 
 ## The table
 

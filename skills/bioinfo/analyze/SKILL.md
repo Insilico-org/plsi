@@ -40,12 +40,17 @@ Read the request's question, the project (`plsi research project --show <id>`) a
 
 1. **Data.** `bioinfo/datasets`: find, vet and write `data/meta/eligibility.csv`; `plsi bio datasets --file
    data/meta/eligibility.csv` must pass. Metadata only: no expression, outcome or count value is read yet.
-2. **Steps.** Write the plan as numbered steps, each one analysis with one question, the method page it follows
+2. **Design.** `bioinfo/design`: the claim and its unit of evidence, the threats with their controls, and at least
+   two structurally different designs. The first plan `result` gives the designs (`design_options`) and the fields
+   only the researcher decides in `questions`, and stops there; the steps come after the hub's request with the
+   chosen design. A follow-up step of a frozen plan needs no new design.
+3. **Steps.** Write the chosen design as numbered steps, each one analysis with one question, the method page it follows
    (below), its inputs and outputs, and its **criterion** frozen in words and numbers in `protocol.json`
    under `criteria` keyed by the step id (`"04-replication": "sign agreement >= 0.70 with binomial p < 0.01 in each
    replication set"`). A step whose job is a stop rule (a feasibility pilot, a contamination limit) freezes the rule
    as its criterion.
-3. **Freeze.** `plsi bio freeze --dir <folder>`; its `manifest_sha256` goes in the `result`.
+4. **Freeze.** `plsi bio freeze --dir <folder>`; its `manifest_sha256` goes in the `result`. The protocol names
+   which steps get a blind stage review (`challenger/stage`): every step with a confirmatory criterion, at least.
 
 The `result`: the plan as a short table (step, question, method, criterion; at most 8 rows, one line per cell),
 the datasets kept, held and dropped with one reason each, the manifest hash, and `questions` for anything only the
@@ -55,7 +60,13 @@ only after the hub's next request.
 
 | Method page | For |
 |---|---|
-| `bioinfo/datasets` | finding and vetting public datasets, eligibility, independence, feasibility on this computer |
+| `bioinfo/design` | the claim, its unit of evidence, the threats and their controls, two or more designs to choose from |
+| `bioinfo/datasets` | finding and vetting public datasets, eligibility, independence, many studies at once, feasibility on this computer |
+| `bioinfo/contrasts` | the contrast table of a cross-study analysis and its checks |
+| `bioinfo/profile-similarity` | agreement of effect profiles across studies, study-aware nulls and intervals |
+| `bioinfo/reference-reliability` | comparing with a reference: split-half reliability, ceilings, disattenuation, feature classes |
+| `bioinfo/validity` | testing a model-derived score on experimental ground truth before it ranks or filters anything |
+| `bioinfo/campaign` | a long job on a remote machine that runs unwatched: the charter, check-ins, faults and hours |
 | `bioinfo/bulk` | bulk expression: differential expression, covariates, replication, pooling across cohorts |
 | `bioinfo/pathways` | pathway and gene-set enrichment (over-representation, preranked), its universe and its biases |
 | `bioinfo/tf-activity` | transcription factor enrichment and activity from regulons |
@@ -113,9 +124,21 @@ and the fix is an amendment (section 3).
 is handed off, never cut down to fit. Write `handoff/<step>/`: the frozen scripts in run order and the exact command,
 each input with its URL and sha256, the environment (`results/versions.txt`, the R and Python package versions), the
 outputs expected by name, and the memory, disk and hours estimated, with a `README.md` saying all of it. Run its dry
-run on two small samples here, then return `hold` with "needs a larger machine" and the folder in `files`. Returned
+run on two small samples here, then return `hold` with "needs a larger machine", the estimate (memory, disk, GPU,
+hours) and the folder in `files`. A remote host in the request, or "Remote compute: ..." in your memory: run it there
+at once (`bioinfo/remote`) instead of stopping. Returned
 outputs go in `results/` only once their sha256 are listed and the dry-run samples' rows match the returned ones;
 the step page says where the job ran.
+
+**Three verdicts per candidate, never two.** A candidate a step could not test (below detection, missing from a
+release, too few cells) is **not evaluable**, with the threshold it missed, never counted as not supported; "unknown"
+is never a category (a resource missing an entry is read from its previous release, and the step says so).
+
+**Implausible is a stop.** A share of hits no biology explains (half the features significant in one cohort), a
+feature at zero everywhere (look for an annotation cause before calling it absent), a readout that barely varies
+between conditions (a shared baseline: normalise across the conditions within a run before reading it), or one
+method's call that defines a group (require a second, independent method to agree): name it on the step page and
+check its cause before the verdict.
 
 **Stop rules and decisions.** A frozen stop rule that fires (a limit broken, a feasibility pilot failed) ends the
 step `not_supported` or `inconclusive` with the rule named, and the `result` asks in `questions` what the plan
@@ -143,6 +166,10 @@ check (an unstable order, a broken null) is not sent as a file, even when asked:
   data were opened marks every later step `"post_hoc": true`, and a post-hoc step never supports.
 - **Nothing swapped or added without asking** (`shared/team` rule 16): the user's yes to another tool, dataset or
   decision rule is an amendment (above), frozen before it runs.
+- **Notes at the moment of the decision.** A planned step not run gets a deviation note when it is dropped, not
+  after; a choice the protocol does not cover (scale detection, a QC cut applied, a seed, a version pin, a software
+  fix) goes in `protocol/implementation_notes.md`, marked made before or after the affected result was seen. The
+  write-up's Methods are written from these notes.
 - Never relax a threshold, swap a cohort or redefine a score to rescue a result. A negative or inconclusive step is
   reported as plainly as a positive one.
 

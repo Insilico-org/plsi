@@ -55,7 +55,7 @@ hub-and-spoke `request` or `answer`, naming the hash.
    Take its output (`file`, in the instance outbox) into step 1, and its `left_out` counts (by kind, `state value`,
    `state item` or subject field) into your post: they are counts, never values. `BAD_OMIT`: the path names no item
    of the package as packed now; check the finding against the new file. A pack failure (`GATE_FAILED`, not
-   enrolled, `CONSENT_OUTDATED`, `CONSENT_REWORDED`) is the rejection: say which.
+   enrolled, `CONSENT_OUTDATED`) is the rejection: say which; a wording-only consent change packs as before.
 
 1. **Code gate** (every Mothership file: package, withdrawal, note, registry update, preregistration, finding;
    a feedback report; a Hevy session):
@@ -102,7 +102,7 @@ hub-and-spoke `request` or `answer`, naming the hash.
    carries codes, numbers, units, months and years only, and a subject of sex, age band and ethnicity group (no
    labels, notes or item text, no value computed from age):
    any text in it is a gate failure, not a judgment call. Not
-   enrolled, `CONSENT_OUTDATED` or `CONSENT_REWORDED`: reject packages and contributions and say which. A withdrawal file (kind
+   enrolled or `CONSENT_OUTDATED`: reject packages and contributions and say which. A withdrawal file (kind
    `withdrawal`, from PLSI's leave in `orchestrator/mothership`) is expected while the status is withdrawn: only `plsi mothership
    check` and an existing install token (`has_install_token`) decide for it. A registry update needs the
    instance's install token, which only joining the Mothership creates (and the join

@@ -78,3 +78,32 @@ class BioRule(StrEnum):
     ORDER_UNSTABLE = "order_unstable"  # two orderings of the same cells disagree
     KO_NOT_PERTURBED = "ko_not_perturbed"  # a virtual knockout whose gene is not among its own top perturbed genes
     DIRECTION_UNIFORM = "direction_uniform"  # nearly all predicted directions agree: possibly the dominant program or depth
+    REUSED_SAMPLE = "reused_sample"  # a sample in both arms of a contrast, or a case in two contrasts counted as independent
+    THIN_ARM = "thin_arm"  # an accepted contrast with an arm under the frozen minimum
+    FEW_CLUSTERS = "few_clusters"  # a group in fewer studies than the frozen minimum: descriptive only
+    FEW_PERMUTATIONS = "few_permutations"  # a within-study null with fewer distinct permutations than were asked for
+    DEGENERATE_SCORE = "degenerate_score"  # a score with one value for every object: uninformative, not chance
+    FEW_POSITIVES = "few_positives"  # too few positives for the interval to say much
+    STOP_RULE_FIRED = "stop_rule_fired"  # a charter's stop rule holds, or its value cannot be read
+
+
+class Similarity(StrEnum):
+    """`plsi bio similarity` and `reference`: how two effect profiles are compared."""
+
+    SPEARMAN = "spearman"  # rank correlation: robust to platform scale
+    PEARSON = "pearson"
+
+
+class ScoreDirection(StrEnum):
+    """`plsi bio score-validity`: which end of a score means more likely positive, frozen before scoring."""
+
+    HIGHER = "higher"
+    LOWER = "lower"
+
+
+class FollowOn(StrEnum):
+    """`plsi bio campaign check`: what a charter says of a next action, asked before the user leaves."""
+
+    GO = "go"  # pre-approved within its ceiling
+    ASK = "ask"
+    NEVER = "never"

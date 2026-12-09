@@ -20,7 +20,7 @@ night, and predictions are scored on months. The raw data stays where it came fr
 
 ## Steps
 
-A source that is connected (Open Wearables, Google Health, Apple Health through P.R.O.) is always pulled: never ask
+A source that is connected (Open Wearables, Google Health, Apple Health) is always pulled: never ask
 the user for an export file while one is connected. A pull refused for an expired or revoked grant goes back in a
 `result` naming the re-connection step of that source's skill, never as a request for a file.
 
@@ -33,7 +33,7 @@ the user for an export file while one is connected. A pull refused for an expire
      in a `result` so PLSI hands it to `wearables/open-wearables`; a 401 or 403: the same, naming the code (its step
      8), with no second read on the same key.
    - **Google Health** (no Open Wearables): pull with `wearables/google-health`, then continue here with its daily
-     rows. **Apple Health** through the P.R.O. app: pull with `wearables/apple-health`, the same way. A source already linked to Open Wearables is read there only, never pulled twice.
+     rows. **Apple Health** (Grok Bot's iPhone connection, or P.R.O.): pull with `wearables/apple-health`, the same way. A source already linked to Open Wearables is read there only, never pulled twice.
    - **Apple Health export** (`export.zip`, any size): never open it yourself; `plsi apple export --file <zip>
      --out <PLSI_HOME>/work/<thread>/daily.csv` streams it into daily rows (`date,metric,value,unit,source`, the
      source a kind: watch, phone or other, numbered when one kind has several apps) and lists the record types it
@@ -68,7 +68,7 @@ the user for an export file while one is connected. A pull refused for an expire
    (for sleep the device worn at night); never add or average overlapping sources, and say the app and the kind of
    source in the label ("Apple Health, watch"). An overlap you cannot resolve is a question, not a row.
 
-   **One app per metric across apps.** Google Health, Apple Health (P.R.O.), Open Wearables and export files often
+   **One app per metric across apps.** Google Health, Apple Health, Open Wearables and export files often
    carry the same device's data, and their monthly means differ a little, so `plsi ingest` does not see them as
    duplicates. Each metric has ONE primary app, kept in your permanent memory ("Steps: Apple Health"): the app that
    reads the device worn at night for sleep, resting heart rate and HRV, the watch's app for steps and exercise
@@ -87,7 +87,9 @@ the user for an export file while one is connected. A pull refused for an expire
    keep arriving meanwhile are kept, and the `result` says once that they become that month's mean when it ends.
    One row per metric and month, only with at least **15** nights (sleep, HRV SDNN or RMSSD) or **15** days (resting heart rate, steps, exercise minutes, active days); fewer:
    skip it, never invent a mean. `effective_at` = the month's last day; `original_text` e.g. `Sleep duration
-   (calendar-month mean of 30 nights, 2026-09)`. A month already recorded comes back as `duplicate`.
+   (calendar-month mean of 30 nights, 2026-09)`. A month already recorded comes back as `duplicate`. A time a
+   device or app stamped is `effective_basis: document` (there is no `device` basis); a reading's time the user
+   gave is `user_stated`.
 
 4. **Code once per metric, not per row.** One ObservationInput per distinct metric in `labels.json`, normalize, pick
    the candidate that matches the map coordinate when it clearly fits (label, unit, method), and copy its `code` into

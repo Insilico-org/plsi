@@ -36,7 +36,7 @@ On PLSI's request for a closed month (the monthly check-in): no meals logged tha
 saying so. Otherwise `plsi meals month --instance <instance> --month <YYYY-MM> --out <work>/diet.csv`.
 A day counts for a nutrient only when every meal that day reported it; a nutrient with fewer than `min_days` such
 days is skipped, never estimated. Return the CSV path and `skipped_days` in ONE `result` for PLSI to hand to Data
-Processor (`processor/intake`, CSV); no CSV (every nutrient skipped): say so.
+Processor (`processor/imports`, Canonical CSV); no CSV (every nutrient skipped): say so.
 
 ## Rules
 

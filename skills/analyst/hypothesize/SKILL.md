@@ -5,8 +5,8 @@ description: Use as PLSI Cohort Analyst when the researcher wants to use spare c
 
 # PLSI propose hypotheses
 
-**Status: draft**. First step of the research loop (`shared/hub`, Research
-loop); `analyst/run` preregisters and runs the picked one.
+**Status: draft**. First step of the research loop (the Research Orchestrator's research loop,
+`lab/flows`); `analyst/run` preregisters and runs the picked one.
 
 ## When to use
 

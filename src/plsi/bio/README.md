@@ -11,6 +11,11 @@ refusals that keep a step honest. Local files in, one JSON envelope out.
 | `datasets.py` | `bio datasets` | the eligibility table: complete included rows, one row per accession, independent replication |
 | `pool.py` | `bio pool` | random-effects pooling, HKSJ (modified) or DerSimonian-Laird |
 | `replicate.py` | `bio replicate` | discovery genes in an independent set: sign agreement, binomial p, Spearman |
+| `compendium.py` | `bio contrasts` | the contrast table of a cross-study analysis and its checks; profiles and independent pairs |
+| `agreement.py` | `bio similarity` | group agreement (D) with free and within-study nulls, study bootstrap, pairwise BH |
+| `reference.py` | `bio reference` | similarity to a reference, feature null, closest-group share, reliability and ceilings |
+| `validity.py` | `bio score-validity` | a model-derived score on experimental ground truth: AUROC, stratum bootstrap, verdict |
+| `campaign.py` | `bio campaign check` | a long job's charter: stop rules against a check-in's status, follow-ons only when go |
 | `enrich.py` | `bio enrich` | over-representation in pathways or TF regulons (GMT), BH, set-size bias, the full table |
 | `signature.py` | `bio signature-null` | a signature against random or expression-matched same-size gene sets, and how the stat tracks expression |
 | `survival.py` | `bio km` | Kaplan-Meier, log-rank, Peto hazard ratio |

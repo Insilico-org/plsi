@@ -33,8 +33,13 @@ def run(start: bool = False, end: bool = False, usage: float | None = None, kick
         raise UsageError("--run goes with --end, and only there: the id --start gave this run",
                          hint="plsi research run --end --run <id> --usage <U>")
     usage = ledger.reading(usage)
-    out = start_run(usage, *_source(kick)) if start else _end(str(rid), usage)
-    if renewed := ledger.quota_renewed(usage):  # the first reading below the cap after a quota stop
+    return renewal(start_run(usage, *_source(kick)) if start else _end(str(rid), usage), usage)
+
+
+def renewal(out: dict[str, Any], usage: float) -> dict[str, Any]:
+    """`out` with `quota_renewed` at the first reading below the cap after a quota stop, from a run or a watchdog
+    check alike: a paused week is never left paused after the meter reset."""
+    if renewed := ledger.quota_renewed(usage):
         out["quota_renewed"] = {"stopped": renewed, "on_hold": [projects.card(p) for p in projects.every()
                                                                 if p.get("status") == ProjectStatus.ON_HOLD],
                                 "then": "lab/run Quota: offer to resume the projects on hold"}

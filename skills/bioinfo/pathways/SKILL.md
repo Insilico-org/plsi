@@ -56,6 +56,13 @@ symbols of the same release as the data).
 - **Composition.** A shift in cell types enriches that cell type's markers. Check marker sets of the tissue's cell
   types in the same run.
 
+## Enrichment profiles as features
+
+To compare contrasts with each other (`bioinfo/profile-similarity`), each contrast's enrichment scores are one
+profile: one collection, frozen, and every set reported, none dropped for being non-significant. A contrast with
+undefined scores (NaN) is demoted with its reason logged, never imputed. A grouping of sets into processes for
+reading the results is the researcher's, frozen, and labelled an interpretive layer.
+
 ## On the step page
 
 The collection and version, the universe size, the list size, the top sets with ratio, overlap and adjusted p,

@@ -16,10 +16,15 @@ TELL = "post the inbox notice (with its form or card) in your own chat, then sto
 
 
 def watchdog(usage: float | None = None) -> dict[str, Any]:
+    """`research watchdog`: one check (`_check`), with the quota renewal when the meter reset since a quota stop."""
+    usage = ledger.reading(usage)
+    return chain.renewal(_check(usage), usage)
+
+
+def _check(usage: float) -> dict[str, Any]:
     """In order: a run with no end after OPEN_RUN_STALE_MIN minutes is restarted; a kicked run that has not started
     after KICK_STALE_MIN minutes is asked for again; a new day past the start hour, with work and no run yet, is
     started; else the check is logged. The inbox notice comes when no run was kicked."""
-    usage = ledger.reading(usage)
     if not chain.hooked() or runs.refused(runs.read()):
         return _in_place(usage)
     with store.locked(store.root()):

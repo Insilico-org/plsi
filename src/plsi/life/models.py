@@ -56,7 +56,8 @@ class ObservationInput(Model):
     def _structure(self) -> ObservationInput:
         values = [self.value_quantity, self.value_text, self.value_bool]
         if sum(v is not None for v in values) != 1:
-            raise ValueError("exactly one of value_quantity, value_text, value_bool is required")
+            raise ValueError("exactly one of value_quantity, value_text, value_bool is required "
+                             "(a yes/no item takes value_bool: true or false)")
         if self.value_comparator is not None and self.value_quantity is None:
             raise ValueError("value_comparator requires value_quantity")
         if (self.dose_quantity is None) != (self.dose_unit is None):

@@ -102,6 +102,10 @@ def reading(value: Any) -> float:
         raise ValidationError(f"usage {value!r} is not a number", code="USAGE_REQUIRED", hint=hint) from None
     if not math.isfinite(number) or not 0.0 <= number <= 100.0:
         raise ValidationError(f"usage {value!r} is not a percent from 0 to 100", code="USAGE_REQUIRED", hint=hint)
+    last = state().get("last_usage")
+    if 0.0 < number <= 1.0 and last is not None and float(last) > 1.0 and abs(number * 100.0 - float(last)) <= 5.0:
+        raise ValidationError(f"usage {value!r} reads as a fraction of the week, not a percent", code="USAGE_UNIT",
+                              hint=f"pass {round(number * 100.0, 2)}: the percent of this week's limit used")
     return number
 
 

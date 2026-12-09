@@ -67,6 +67,13 @@ What would change if a gene were knocked out, predicted from a network of wild-t
 A cell-level test (Wilcoxon on cells) treats thousands of cells from a few donors as independent and calls almost
 everything significant; it may rank markers, never compare conditions.
 
+## A reference from cells
+
+A reference state built from cells (`bioinfo/reference-reliability`): the cells meeting a frozen rule, written as
+code, against matched cells that do not; pseudobulk per donor or pool, so the unit is the donor, not the cell; a
+coverage gate (minimum features detected) frozen first, and a reference failing it is excluded and named in
+Methods; the donors split into halves for its reliability.
+
 ## On the step page
 
 Cells and donors per condition after QC, the annotator and its model version, the gate and its contamination, the

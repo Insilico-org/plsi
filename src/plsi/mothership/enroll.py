@@ -143,17 +143,12 @@ def enrollment(instance: str) -> dict[str, Any] | None:
 
 
 def active(instance: str) -> dict[str, Any]:
-    """The enrollment, when active and given for the current consent text; raises otherwise."""
+    """The enrollment, when active and given for the current consent text or one reworded since; raises otherwise."""
     found, current = enrollment(instance), current_consent()
     if not consented(found) or _proof(instance, found) is None:
         raise NotFound(f"{instance!r} has not joined the Longevity Mothership", code="NOT_ENROLLED",
                        hint=f"plsi mothership join --instance {instance} --kind states --consent-version {current}")
-    if reworded(found):
-        raise ValidationError("the consent text changed in wording only; what is shared is unchanged",
-                              code="CONSENT_REWORDED",
-                              hint=f"ask the user to accept the new text, then plsi mothership join --instance {instance} "
-                                   f"--consent-version {current} (no --kind: the kinds stay)")
-    if found["consent_version"] != current:
+    if found["consent_version"] != current and not reworded(found):  # wording only: sharing goes on as consented
         raise ValidationError("the consent text changed since the user joined", code="CONSENT_OUTDATED",
                               hint=f"show mothership/consent.md {current} and ask again before sending")
     return found

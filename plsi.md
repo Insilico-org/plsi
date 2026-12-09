@@ -5,7 +5,7 @@ This file is a first-run instruction. Follow every step, in order, as one contin
 - **Never skip a setup step.** A flow the user starts during setup (a plan, a question) runs alongside; setup still
   goes on with every remaining step, the Mothership card (step 6.7) included.
 - **Never end your turn mid-setup.** After each step (including creating a routine or waiting for an install), go straight to the next one. Stop only to wait for the user's answer to a question, then continue.
-- **Ask once, one topic at a time.** Setup questions come only in step 6: one topic per step 6.1-6.7, one card (or chat question) per message; steps 7-13 apply the answers without asking again. One open card at a time: the next waits until the last is answered, and a plain chat reply ("yes", "the second one", "skip") answers the open card as fully as its buttons; where a card cannot be shown (a work room is open), the same question goes as a chat line with its options. A tool that needs an account is offered only after "Do you have a <service> account?" is answered yes. The only other ask is the Terms card (step 1); sidebar sections never block (one optional line in step 7).
+- **Ask once, one topic at a time.** Setup questions come only in step 6: one topic per step 6.1-6.7 (6.4 and 6.5 share one form), one card (or chat question) per message; steps 7-13 apply the answers without asking again. One open card at a time: the next waits until the last is answered, and a plain chat reply ("yes", "the second one", "skip") answers the open card as fully as its buttons; where a card cannot be shown (a work room is open), the same question goes as a chat line with its options. A tool that needs an account is offered only after "Do you have a <service> account?" is answered yes. The only other ask is the Terms card (step 1); sidebar sections never block (one optional line in step 7).
 - Keep the user posted with one short line at a few milestones only (after the welcome in step 0): team created (after step 7), choices applied (after step 10) and done ("PLSI setup complete"). No line per step.
 - Setup is complete only after step 14; then say "PLSI setup complete".
 - **Time the stages** for the usage report (`orchestrator/feedback`): at the start of each stage below run
@@ -38,7 +38,8 @@ applies, not what it says.
 used, and what you already know of the account. **If it is you** (the user pasted this file into their main bot),
 you stay their Chief of Staff and never become PLSI: run this file to create the primary hub as a new bot (step 5
 creates the core team the same way), hand setup to it, and keep only the role below. **If it is another bot**, link
-it only on the user's yes, with the setup choices (step 6) or, at an update, the update's form: ONE card "Link
+it only on the user's yes, with the setup choices (step 6) or, at an update when `contact` in `plsi team show` is
+not set yet, the update's form: ONE card "Link
 <bot> as your main assistant? It would pass your PLSI requests here and get a short digest of PLSI's results,
 which can touch on health." (<bot> / Another bot / None). Yes: `plsi team set --contact "<its exact name>"`, and
 send it this section once as a plain message it keeps in its permanent memory (it is not on the PLSI team: no
@@ -123,6 +124,8 @@ asking:
 - pip refuses with "externally-managed-environment" anyway: the venv commands above.
 - pip fails with `No module named pip._internal…` (a broken pip in that Python): the same install with uv,
   `uv pip install --python <the Python of step 1> -e <repo>`, now and for every later reinstall.
+- Whichever install worked, remember its exact command permanently ("PLSI install: <command>"): the update (step
+  10) runs it again, never a plain `pip` that failed here.
 - `plsi --version` says command not found (the scripts folder is not on PATH): try `python -m plsi --version`
   (after a venv install `~/.plsi-venv/bin/plsi --version`). Use the one that works wherever these steps say `plsi`,
   remember it permanently ("PLSI command: <command>"), and in every first message (steps 5 and 7) write "`plsi` is
@@ -201,7 +204,8 @@ Create the core workers yourself, as for any teammate: every row of the roster t
 `<repo>/skills/shared/team/SKILL.md` with Tier `core`. For each, set the name (column Display name) and the
 description (its Description in `shared/hub`, Profiles, then "Works only on handoffs from the PLSI hubs and replies only to the hub that
 sent the request; never messages the user."); its skills folder is `skills/<Role>/`. Create it in the sidebar section **PLSI Workers** when it exists (its name matched ignoring case, spaces and
-punctuation), else unassigned: never wait for
+punctuation, or the one section the user made for PLSI's bots under another name, such as "PLSI team" or "Health
+bots": use it, and remember its name for every later bot), else unassigned: never wait for
 a section (`shared/hub`, Sidebar sections; a collapsible category in Grok's side menu, not a group chat; the hubs,
 you included, stay outside it).
 
@@ -342,9 +346,13 @@ secrets included), becomes a form of 2-8 pages of at most six options each, neve
    the Mothership) recommended, PLSI · Systems Engineer and PLSI · Science Writer not. Longevity physician: none recommended (PLSI
    Clinic covers the patients); PLSI · Research Curator, PLSI · Biotech Analyst, PLSI · Bioinformatician, PLSI ·
    Research Orchestrator, PLSI ·
-   Systems Engineer and PLSI · Science Writer offered. Then save the picks: `plsi interview save --topic specialists
-   --answer "<the picks>"`.
-5. **Recommended extras.** Card "Which extras should I turn on?" (multi-select; nothing is preselected, the user
+   Systems Engineer and PLSI · Science Writer offered. **The extras of step 6.5 are the last pages of this same
+   form** (one form, one wait: at most 5 pages), so 6.4 and 6.5 are answered together. "Daily research" is on its
+   page whenever research can be on (you are the Research Orchestrator, or it is offered on this form) and applies
+   only when research is on once the form is answered. Then save the picks:
+   `plsi interview save --topic specialists --answer "<the picks>"`.
+5. **Recommended extras** (the last pages of the step 6.4 form, never a card of its own). Page "Which extras
+   should I turn on?" (multi-select; nothing is preselected, the user
    ticks the extras they want). The extras are the options themselves, each named in full, so the card lists them
    even where Grok drops the intro; the first four are recommended:
    "Evidence reviews from Evipedia" (step 8) / "At most one tip a day" (step 13) / "Second opinions from an outside
@@ -371,7 +379,7 @@ secrets included), becomes a form of 2-8 pages of at most six options each, neve
 | Insilico tools | PandaOmics | Insilico target discovery | `PANDAOMICS_BEARER_TOKEN` (optional `PANDAOMICS_MCP_URL`) |
 | Insilico tools | L-LLM | Insilico longevity model for research and targets | Insilico's playground with the bot's own e-mail sign-in (`shared/l-llm`); picked: a standing approval for topic asks, and the first sign-in now |
 | Devices and apps | Wearables (Open Wearables, with Wearables) | import sleep and activity | the user's own Open Wearables server, set up by PLSI Wearables (`wearables/open-wearables`); `OPEN_WEARABLES_API_URL`, `OPEN_WEARABLES_API_KEY` (`plsi refs show open_wearables`) |
-| Devices and apps | Apple Health (with Wearables) | steps, sleep, heart rate, HRV and workouts from an iPhone or Apple Watch | the free P.R.O. iPhone app, added in Grok as a custom connector (`api_base` of `plsi refs show pro_app`) with a code from the app; no key (`wearables/apple-health`) |
+| Devices and apps | Apple Health (with Wearables) | steps, sleep, heart rate, HRV and workouts from an iPhone, an Apple Watch or any app that writes to Apple Health | the Grok Bot iPhone app: Connect apps -> iPhone -> Health, read in a chat on the iPhone only; no key. Fallback: the P.R.O. iPhone app as a custom connector (`plsi refs show pro_app`) (`wearables/apple-health`) |
 | Devices and apps | Google Health (with Wearables or Nutritionist) | steps, sleep, heart rate, HRV and nutrition from Google Health | `GOOGLE_HEALTH_CLIENT_ID`, `GOOGLE_HEALTH_CLIENT_SECRET`, `GOOGLE_HEALTH_REFRESH_TOKEN`; PLSI Wearables walks the user through it (`wearables/google-health`), or PLSI Nutritionist (`nutritionist/food-log`) when only Nutritionist is on the team |
 | Devices and apps | Hevy (with Wearables) | your workout log: Coach plans the next session from it and puts it in Hevy on your approval | Hevy Pro; the key from https://hevy.com/settings?developer as `HEVY_API_KEY` with the secret card; PLSI Wearables walks the user through it (`wearables/hevy`) |
 | Data and access | Methylation clocks | read DNA-methylation files | offered only when `plsi clocks check` says `ready` (it builds nothing; a refusal names the missing package, said in one line, and the clocks are not offered); then `plsi clocks install`, in the foreground: it installs only the clocks packages, never PLSI itself; a failure returns one cause and next step: say it in one line, the clocks stay off, and setup goes on |
@@ -520,7 +528,7 @@ plsi due --all
 ```
 
 If predictions are due or awaiting, tell the user what to measure and by when. Add one adherence and side-effect
-line per started plan (`orchestrator/nudge`, Mid-plan check). With PLSI Wearables on the team and Open Wearables, Google Health or Apple Health (P.R.O.) connected, send PLSI Wearables one
+line per started plan (`orchestrator/nudge`, Mid-plan check). With PLSI Wearables on the team and Open Wearables, Google Health or Apple Health connected, send PLSI Wearables one
 `wearables/import` request first (`wearables/google-health` for Google Health, `wearables/apple-health` for Apple Health) for any closed month not yet recorded
 (standing approval to record it, if the user gave one); with Open Wearables on this computer, every week, as a sync only when no month is due (`wearables/import`, Sync on demand); without Wearables there is no monthly import. On the first check-in of a month, with PLSI Nutritionist on the team, one `nutritionist/meals` request for last month (no meals logged: nothing to record; a month already recorded comes back as `duplicate`). Nothing due and no active plan: stay quiet. When the user sends the results, follow the **New record** and
 **Review** flows in `shared/hub`.
@@ -543,12 +551,20 @@ plsi --version
   run the persona check (step 4) and otherwise stay quiet.
 - **Mail held as spam:** search this account's spam for mail one of your e-mail-trigger routines listens for (its
   address and `from`) and handle each one as that routine would; none: quiet.
+- **Routines:** list your routines; a PLSI routine paused or turned off (Grok Bot turns off a personal Bot's
+  routines when it is shared with a team): one line naming each and how to turn it back on (open the routine,
+  Resume), or that a shared Bot keeps them off; none: quiet.
 - **This computer:** `plsi box show`; an empty `low`: quiet. Low disk: ONE card "This computer has <free> GB free.
   Free <free_gb from plsi box clean> GB of package caches?" (Free / Not now); Free runs `plsi box clean --yes`
   and says what it freed. Low memory: one line naming the three largest `processes`; end none yourself.
 - **A newer release** you have not offered yet: ONE card "PLSI X.Y.Z is available (you have A.B.C). Update?", with
   one line for each migration section between the two (step 2) saying what changes for the user (Update / Not now).
+  Read those sections from the new tag, before checking it out: `git -C <repo> ls-tree --name-only vX.Y.Z
+  migration/`, then `git -C <repo> show vX.Y.Z:migration/<file>` for each file covering a version after A.B.C. A
+  patch release appends to its minor's file, so read every `# PLSI vA -> vB` heading in it, not only the last one;
+  never say a release has no migration steps without having read them there.
   Not now: offer it again only for a newer release or when the user says "update PLSI", which shows the same card.
+  The user wrote to you in the last hour (a conversation under way): send the card at the next check, not now.
   Local edits in the checkout (`status --porcelain` lists a changed tracked file, not only `??` lines): the card
   names the edited files and says they are kept unless the release changed the same lines. Every step the migration
   sections ask of the user that needs no choice (retiring or deleting an old bot, renaming a routine, a cosmetic or
@@ -563,14 +579,22 @@ plsi --version
   an untracked file never blocks an update.
   The `fetch` and `checkout` run against the public repository on the user's computer: no GitHub account and no
   editor GitHub integration are needed, and none should be asked for.
-  Then `python -m pip install -e <repo>` with the Python of step 1 (or its uv fallback, step 1), in the
-  foreground, and check that `plsi --version` says the new version. Apply the migration sections between the two
+  Then reinstall the way that worked last time: the "PLSI install: <command>" you remember (at the first install
+  that works, remember the exact command permanently, e.g. `~/.plsi-venv/bin/python -m pip install -e <repo>` or
+  its uv form), in the foreground. None remembered: step 1's PEP 668 check first, then its install. That Python
+  gone (a replaced computer: no `~/.plsi-venv`): step 1 again from the check, and say so in one line. Extras
+  installed before (`plsi doctor`) are installed again into the same Python, with step 1's fixes. Check that
+  `plsi --version` says the new version. Apply the migration sections between the two
   versions as step 2 describes, and the persona check (step 4). Record the new version (`plsi team set --version
-  X.Y.Z`), check that `plsi team show` has it, and say "PLSI updated to X.Y.Z" in one line.
+  X.Y.Z`) at once, before any card: the Terms page below never holds it back, and an unanswered Terms page waits
+  for the next interaction; check that `plsi team show` has it, and say "PLSI updated to X.Y.Z" in one line.
+  No page applies (no Terms, consent, main assistant or migration choice due, and the feedback offer already made
+  for this version): the one line is the whole update, with no form and no card.
   **The update's decisions are ONE form**, a page each and only the pages that apply, sent after that line and
   before anything else is asked: the Terms (step 1) when their marker changed; the Mothership consent when it is no
-  longer current (`plsi mothership status`: `consent_current` false; `orchestrator/mothership`, re-consent); the
-  main assistant when a new one appeared (Instructions for Chief of Staff); each choice a migration section asks of
+  longer current and not only reworded (`plsi mothership status`: `consent_current` and `consent_reworded` both
+  false; `orchestrator/mothership`, re-consent); the main assistant only when `contact` in `plsi team show` is not
+  set (a name or `none` is the user's answer: never asked again at an update); each choice a migration section asks of
   the user; and, once per update whatever the "Feedback offers" setting, "Tell the PLSI team how it is going? I can
   draft a short report of your time with PLSI since the last update, for you to send by email." (See the report /
   Not now). Each answer is applied as its own card would be; See the report runs `orchestrator/feedback`, and its
@@ -595,15 +619,14 @@ asked) on the Health Orchestrator, or on you when own health is off (step 15). E
 show the user the digest part, stay quiet when Explorer reports "Nothing new", and forward the insights as
 `shared/hub` describes (Research and insights). Without Explorer, create no digest routine.
 
-If "Daily research" was chosen in step 6.5, the Research Orchestrator turns it on as `lab/research` (Daily
-research, step 1) describes: the share card and the topic card (what to research is the user's, and a routine cannot
+If "Daily research" was chosen in step 6.5, the Research Orchestrator turns it on as `lab/daily` (step 1) describes: the share card and the topic card (what to research is the user's, and a routine cannot
 ask), then the project it serves (`lab/research` step 0), `plsi research topic --new --project <id>`, the ENABLED
 routines **"PLSI research run"** (webhook) and **"PLSI research watchdog"** (hourly) on itself, the start hour
 (`plsi research budget --start-hour`, in UTC), the room's destination (`plsi research project --room`), and ONE
 message asking the user to add the run routine's "POST to" and "key" with the secret card as
 `PLSI_RESEARCH_HOOK_URL` and `PLSI_RESEARCH_HOOK_KEY` (without them the watchdog runs research in place); code picks
 the project of each run, which runs `lab/run` itself for it (thread `research-<project>-<date>`). When you are the Research Orchestrator, do it now. Otherwise send it ONE
-hub-to-hub `request` (skill `lab/research`, thread `setup-research`, "Daily research on, as chosen at setup") and
+hub-to-hub `request` (skill `lab/daily`, thread `setup-research`, "Daily research on, as chosen at setup") and
 tell the user in one line to open PLSI · Research Orchestrator to pick what it works on.
 
 Continue immediately with step 12.
@@ -653,12 +676,19 @@ offer of `orchestrator/feedback` as its own message and create its weekly routin
 
 Never pack routines into templates; packed routines arrive paused. Create them directly, ENABLED, as above; a
 routine that already exists under the same name is updated and enabled, never created twice. "PLSI research run" is
-the one routine with a webhook trigger and no schedule (`lab/research`, Daily research step 1). Every routine runs on the hub that owns it (`shared/hub`, Routines): yours on you; another hub's goes to it in ONE hub-to-hub `request` (skill `shared/team`, thread `setup-routines`) naming each routine and its step here and the user's standing answers it needs (the oracle answer of step 6.5, the
+the one routine with a webhook trigger and no schedule (`lab/daily` step 1). Every routine runs on the hub that owns it (`shared/hub`, Routines): yours on you; another hub's goes to it in ONE hub-to-hub `request` (skill `shared/team`, thread `setup-routines`) naming each routine and its step here and the user's standing answers it needs (the oracle answer of step 6.5, the
 Mothership send mode of step 6.7, every other standing approval), and that hub keeps them in its permanent memory,
 creates the routines on itself and replies with one `result`. A hub with no recorded answer asks the user before
 any oracle ask or Mothership send. A routine that needs a worker sends it a `request`, and exists only while that
 bot is on the team. "PLSI Mothership replies" is created with the first research note, target file or feedback
 report sent (`shared/hub`, Mothership replies), not at setup.
+
+**Check them before "PLSI setup complete"**, yourself and with no card: list your routines and read each back.
+Every schedule has `CRON_TZ=<the user's time zone>` (the zone the user gave, else the computer's), at the hour this
+file names; each is ENABLED; none appears twice; each one's text names only what the user turned on (a routine for
+an extra or a bot the user did not pick is deleted). Fix any that is wrong at once, then one line in the "choices
+applied" milestone: "Routines checked: <n>, in <tz>". A hub that created routines for you replies with the same
+check in its `result`.
 
 **"PLSI workout"** (with PLSI Coach and Hevy connected) is offered, never made at setup: once, right after the first
 session the user put in Hevy, or when they ask for a workout every day. ONE card: "Plan a workout for you on your

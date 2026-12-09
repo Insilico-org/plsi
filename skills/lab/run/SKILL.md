@@ -9,8 +9,8 @@ Follow persona.md norms and `shared/team`. Owner: **PLSI Research Orchestrator**
 before the first save of a run.
 
 The routine runs with nobody there, so a run **cannot ask a question**: which topic and how much of the meter were
-agreed with the user (`lab/research`, Daily research step 1), you work on what the cursor says, and what needs the
-user later goes to the research inbox (`lab/research`, Daily research step 8).
+agreed with the user (`lab/daily` step 1), you work on what the cursor says, and what needs the
+user later goes to the research inbox (`lab/daily` step 8).
 
 One run, one project: code picks it. The meter is read twice, at the start and at the end, and code spreads the
 run's rise over the moves it saved.
@@ -55,7 +55,7 @@ run's rise over the moves it saved.
    - **`off`**: the user gave research no share. Report only that.
    - **`parked`**: the topic is not active; `why` says whether the user stopped it or it ran out of directions.
    - **`no_topic`**: this project has no active topic. Run the stop's `propose` and follow its `then`: the card is
-     `lab/research` Daily research step 1's "What should your daily research work on?", posted in the project's room
+     `lab/daily` step 1's "What should your daily research work on?", posted in the project's room
      for the user to answer later (the inbox tells them it is there); an unanswered card from an earlier day (this
      one, or the project's finished topic's cards; each project counts its own) means taking the top candidate
      (`plsi research topic --new --project <id>`, as in step 1) and saying in one line in the room which it is and
@@ -70,7 +70,7 @@ run's rise over the moves it saved.
 
    In a run, each report above is the room line and the inbox, never a message of its own; the `no_topic` card is
    the one thing a run posts besides its line. `answered` and `exhausted` are a report, not a failure: pass on `answer`, `answered`, `closed` and
-   `continue_with` for the card that asks the user where to go next (`lab/research`, Daily research step 5).
+   `continue_with` for the card that asks the user where to go next (`lab/daily` step 5).
    Never pick the next direction or topic yourself.
 
 3. **Do that move, and only that move**, following its page: `lab/ask`, `lab/gather`, `lab/explain` or
@@ -111,7 +111,7 @@ run's rise over the moves it saved.
 
    It charges the run, rebuilds the project's findings doc and asks for the next run itself (a `stray` stop: a
    later run already counted this one as dead; post nothing). Post its `room_line` in the project's room (`room`)
-   and its `inbox` notice, if any, in your own chat (`lab/research`, Daily research step 8); then stop. With no
+   and its `inbox` notice, if any, in your own chat (`lab/daily` step 8); then stop. With no
    `room`, find the project's room "<project title> · Project", save it with `plsi research project --room
    <destination> --project <id>` and post there; with no room at all, open it as `shared/sessions` says.
 
