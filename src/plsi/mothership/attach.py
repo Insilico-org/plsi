@@ -12,7 +12,7 @@ from typing import Any
 
 from plsi import files, paths
 from plsi.errors import GateFailed, ValidationError
-from plsi.mothership import hints, note, scan
+from plsi.mothership import hints, note, scan, svg
 from plsi.mothership.relay import DRIVE_REFERENCE, mail_address
 from plsi.mothership.scan import flag
 
@@ -74,11 +74,68 @@ def check(name: str, data: bytes, instances: set[str]) -> set[str]:
         strings = (s for _, _, s, _ in scan.walk(doc) if isinstance(s, str) and s != schema)
         found = set().union(*(_rules(s, instances) for s in strings))
         return found | ({"bad_chart"} if chart and not _chart(doc) else set())
+    if ext == "svg":
+        try:
+            words = svg.texts(text)
+        except svg.BadSvg:
+            return {"bad_svg"}
+        return set().union(*(_rules(w, instances) for w in words))
     if ext in ("csv", "tsv"):
         cells = [c for row in csv.reader(io.StringIO(text), delimiter="," if ext == "csv" else "\t") for c in row]
         found = set().union(*(_rules(c, instances, _number(c)) for c in cells))
         return found | ({"formula"} if any(c.startswith(FORMULA) and not _number(c) for c in cells) else set())
     return _rules(text, instances)
+
+
+def _shown(label: str, instances: set[str], fallback: str) -> str:
+    """A column or key name as a location shows it: itself when it breaks no rule, else its position."""
+    return label if label and len(label) <= 60 and not _rules(label, instances) else fallback
+
+
+def where(name: str, data: bytes, instances: set[str]) -> dict[str, str]:
+    """The first place in a data file that breaks each rule `check` names: a table's line and column (its header name),
+    a JSON value's path, a text's line. Never the text that broke it, so a refusal can be found and fixed."""
+    ext, text = name.rsplit(".", 1)[-1], data.decode("utf-8", "replace")
+    out: dict[str, str] = {}
+
+    def mark(rules: set[str], place: str) -> None:
+        for rule in rules:
+            out.setdefault(rule, place)
+
+    if ext in ("csv", "tsv"):
+        delimiter = "," if ext == "csv" else "\t"
+        reader, header = csv.reader(io.StringIO(text), delimiter=delimiter), None
+        for row in reader:
+            header = row if header is None else header
+            single = " (the file has one column: is it really separated by " + ("commas)" if ext == "csv" else "tabs)")
+            for j, cell in enumerate(row):
+                label = header[j] if reader.line_num > 1 and j < len(header) else ""
+                place = f"line {reader.line_num}, column {_shown(label, instances, str(j + 1))}"
+                place += single if len(header) == 1 and len(row) == 1 else ""
+                mark(_rules(cell, instances, _number(cell)), place)
+                if cell.startswith(FORMULA) and not _number(cell):
+                    mark({"formula"}, place)
+    elif ext == "json":
+        def visit(value: Any, at: str) -> None:
+            if isinstance(value, dict):
+                for n, (key, sub) in enumerate(value.items()):
+                    path = f"{at}.{_shown(str(key), instances, f'#key[{n}]')}" if at else _shown(str(key), instances,
+                                                                                             f"#key[{n}]")
+                    mark(_rules(str(key), instances), f"key {path}")
+                    visit(sub, path)
+            elif isinstance(value, list):
+                for n, sub in enumerate(value):
+                    visit(sub, f"{at}[{n}]")
+            elif isinstance(value, str):
+                mark(_rules(value, instances), f"value {at or 'top'}")
+        try:
+            visit(json.loads(text), "")
+        except ValueError:
+            pass
+    elif ext != "svg":
+        for n, line in enumerate(text.splitlines(), 1):
+            mark(_rules(line, instances), f"line {n}")
+    return out
 
 
 def _drive_id(link: str) -> str:
@@ -105,9 +162,12 @@ def prepare(given: Any, instances: set[str]) -> tuple[list[dict[str, str]], dict
                                   code="BAD_FILE_NAME")
         if not note.FILE_NAME.fullmatch(path.name):
             raise ValidationError(f"{path.name}: name a data file in lower case, letters, digits, _ and -, ending .csv, "
-                                  ".tsv, .md or .json", code="BAD_FILE_NAME")
+                                  ".tsv, .md, .json or .svg", code="BAD_FILE_NAME")
         data = path.read_bytes()
-        found += [flag(f"files[{n}]", r) for r in sorted(check(path.name, data, instances))]
+        rules = check(path.name, data, instances)
+        at = where(path.name, data, instances) if rules else {}
+        found += [flag(f"files[{n}] ({path.name}, {at[r]})" if r in at else f"files[{n}] ({path.name})", r)
+                  for r in sorted(rules)]
         entry = {"name": path.name, "sha256": files.sha256_hex(data)}
         if item.get("drive_link"):
             entry["drive_id"] = _drive_id(str(item["drive_link"]))

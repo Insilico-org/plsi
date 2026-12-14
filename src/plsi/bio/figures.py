@@ -11,6 +11,8 @@ from plsi.errors import DependencyMissing, ValidationError
 
 PALETTE = ("#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#000000")
 GREY, SIZE = "#888888", (6.4, 4.4)
+# an svg a research note can carry (plsi.mothership.svg): its words as text, no date or link in its metadata
+SVG_METADATA = {"Date": None, "Creator": None}
 
 
 def _plt() -> Any:
@@ -21,7 +23,7 @@ def _plt() -> Any:
     except ImportError as e:  # matplotlib is in the bot's environment, not a plsi dependency
         raise DependencyMissing("figures need matplotlib", code="FIGURE_UNAVAILABLE", hint="uv pip install matplotlib") from e
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.spines.top": False,
-                         "axes.spines.right": False})
+                         "axes.spines.right": False, "svg.fonttype": "none"})
     return plt
 
 
@@ -35,7 +37,8 @@ def _save(fig: Any, path: str, tight: bool = True) -> list[str]:
         fig.tight_layout()
     out = [p, p.with_suffix(".svg"), p.with_suffix(".pdf")]
     for f in out:
-        fig.savefig(f, dpi=300 if f.suffix == ".png" else None, bbox_inches="tight")
+        fig.savefig(f, dpi=300 if f.suffix == ".png" else None, bbox_inches="tight",
+                    **({"metadata": SVG_METADATA} if f.suffix == ".svg" else {}))
     _plt().close(fig)
     return [str(f) for f in out]
 

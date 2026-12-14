@@ -42,7 +42,8 @@ Two setups:
 2. **The sign-in first** (this computer). ONE `question`: the user chooses the email and password for the portal and
    adds them as `OPEN_WEARABLES_ADMIN_EMAIL` and `OPEN_WEARABLES_ADMIN_PASSWORD` with the secret card, and saves the
    same sign-in as a login for `http://localhost:3000` where Grok offers it, so secure fill can enter it in the
-   portal; the user never has to remember it. Go on once `plsi keys status` shows both set.
+   portal; the user never has to remember it. Go on once `plsi keys status` shows both set with no `KEY_MALFORMED`
+   warning; one names the email (no @): ONE secret card again for that variable, saying what was wrong.
 
 3. **Install** (this computer). First list what the computer has, one line each, before installing anything:
 

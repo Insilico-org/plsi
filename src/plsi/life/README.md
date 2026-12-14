@@ -2,7 +2,7 @@
 
 The Life layer: any modality in, code-normalized observations out, in a deidentified append-only event log per
 instance. Commands are listed in `src/plsi/commands.py` (`plsi init`, `ingest`, `revise`, `retract`, `normalize`, `events`,
-`instances`, `apple export`).
+`instances`, `apple export`, `wearables daily`, `wearables months`, `meals`).
 
 | Module | Role |
 |---|---|
@@ -14,12 +14,14 @@ instance. Commands are listed in `src/plsi/commands.py` (`plsi init`, `ingest`, 
 | `revise` | `plsi revise`: a new version of one source document against what it said before |
 | `normalize` | unit spellings to UCUM, LOINC candidates (NLM Clinical Tables), RxNorm ingredients (`plsi.rxnav`) |
 | `apple` | an Apple Health export ZIP -> daily CSV rows |
-| `meals` | `plsi meals`: the meal log (add, list, edit, delete) and a closed month's reported intake as a `diet` CSV |
+| `daily` | `plsi wearables daily` and `months`: CSV exports of one app -> daily rows (repeats across exports once), then closed calendar months with their days |
+| `meals` | `plsi meals`: the meal log (add, list, edit, delete) and a closed month's reported or computed intake as a `diet` CSV |
+| `foods` | `plsi meals food` and `compute`: a meal's nutrients for the user's portions from USDA FoodData Central (basis `computed`) |
 
 Rules:
 
 - Life never imports `plsi.map` or `plsi.policy`. The shipped maps' coordinates are read as raw YAML through
   `normalize.shipped_coordinates()`.
 - events.jsonl is never edited: every change is an appended event through `EventStore`; a retraction hides its target.
-- Only `normalize` makes network calls, through `plsi.net`.
+- Only `normalize` and `foods` make network calls, through `plsi.net`.
 - Imports run one way: `deid` -> `models` -> `importers` -> `normalize` -> `store` -> `ingest` -> `revise`.

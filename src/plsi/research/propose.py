@@ -63,7 +63,7 @@ def _personal(instance: str) -> list[dict[str, Any]]:
                 out.append({
                     "kind": str(TopicSource.PERSONAL_DATA), "about": name,
                     "rests_on": [f"{state.map_id}:{name}"],
-                    "why": f"moved from {first} to {last} across {len(series)} readings",
+                    "why": f"moved from {first} to {last} across {sum(p.n for p in series)} readings",
                     "ask": f"what moves {name} in the direction it moved, and is the change meaningful?",
                 })
     return out

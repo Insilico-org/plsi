@@ -584,7 +584,11 @@ plsi --version
   its uv form), in the foreground. None remembered: step 1's PEP 668 check first, then its install. That Python
   gone (a replaced computer: no `~/.plsi-venv`): step 1 again from the check, and say so in one line. Extras
   installed before (`plsi doctor`) are installed again into the same Python, with step 1's fixes. Check that
-  `plsi --version` says the new version. Apply the migration sections between the two
+  `plsi --version` says the new version and that the installed package says the same
+  (`<the Python of step 1> -c "import importlib.metadata as m; print(m.version('plsi'))"`; another version: the
+  reinstall did not finish, so run it again). `plsi` not found after it (the PATH link went): step 1's command-not-found fix
+  again, and remember the command that works ("PLSI command: <command>"). The old environment and the backup are
+  removed only after this check passes. Apply the migration sections between the two
   versions as step 2 describes, and the persona check (step 4). Record the new version (`plsi team set --version
   X.Y.Z`) at once, before any card: the Terms page below never holds it back, and an unanswered Terms page waits
   for the next interaction; check that `plsi team show` has it, and say "PLSI updated to X.Y.Z" in one line.
@@ -607,7 +611,9 @@ Reminders (`orchestrator/nudge`) and open threads (`orchestrator/conduct`) use o
 create no standing routine for them.
 
 Every routine's text says `plsi` (or the PLSI command you remember), never a venv, Python or repo path: a reinstall
-can move them.
+can move them. A routine run that finds no `plsi` tries the "PLSI command" you remember; still none, or a skill it
+cannot open: it stops with one line ("PLSI is not reachable from this routine; the next update check repairs it")
+and never installs, clones or builds anything, which only the update (step 10) does.
 
 Once the routines exist, continue immediately with step 11.
 
@@ -615,7 +621,8 @@ Once the routines exist, continue immediately with step 11.
 
 Only with PLSI Explorer on the team (step 6.4): an ENABLED routine **"PLSI longevity digest"** (weekly, or monthly if the user
 asked) on the Health Orchestrator, or on you when own health is off (step 15). Each run sends PLSI Explorer one `request` (skill `explorer/digest`, thread `digest-<date>`,
-`summary` "Since <date of the previous digest thread, or 30 days ago>") and conducts it (`orchestrator/conduct`):
+`summary` "Since <date of the newest `<PLSI_HOME>/work/digest-*` folder, or 30 days ago when there is none>"; a
+routine sees no chat threads, so it reads the folders) and conducts it (`orchestrator/conduct`):
 show the user the digest part, stay quiet when Explorer reports "Nothing new", and forward the insights as
 `shared/hub` describes (Research and insights). Without Explorer, create no digest routine.
 

@@ -61,7 +61,8 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 
 2. **Enrollment code** (first join only). The code comes on page 3 of the join form; wait for the form, and do not
    go on until it is answered. Skip: say "You can join any time: say 'join the Mothership'" and stop. The code goes
-   only in the form, never as chat text; one pasted in chat anyway is used once and the user is told not to paste
+   only in the form, never as chat text; one pasted in chat anyway, or typed as the answer to a join form that
+   stopped working, is used at once for the join (the form is not asked again) and the user is told not to paste
    codes or tokens in chat. A professional access token pasted there is never used as a code: tell the user it is
    their professional key, that it goes in the secret card (`liaison/mothership`), and to rotate it if the chat is
    shared. The permanent install token never appears anywhere. Then, at once:

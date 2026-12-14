@@ -1,13 +1,17 @@
-# LOINC codes checked against the NLM Clinical Tables LOINC API on 2026-10-25. Body weight, waist and BMI stay in
-# cardiometabolic; this map adds what tells fat from muscle, so a recomposition plan is not read as "no change".
+# LOINC codes checked against the NLM Clinical Tables LOINC API on 2026-10-25, the impedance codes on 2026-12-14
+# (fat-free mass, the ECW/TBW ratio and a visceral fat rating have no LOINC code: free codes). Body
+# weight, waist and BMI stay in cardiometabolic; this map adds what tells fat from muscle, so a recomposition plan
+# is not read as "no change".
 kind: plsi_map
 schema_version: 1
 id: body_composition
 title: Body composition and strength
-map_version: 0.1.0
+map_version: 0.2.0
 claim_level: designed
-summary: Body fat percentage (scale, DEXA or impedance, one method kept per person) and grip strength.
-tags: [body_composition, adiposity, strength, muscle]
+summary: Body fat percentage and the key bioimpedance readings (fat and fat-free mass, muscle mass, body water and
+  its extracellular share, phase angle, visceral fat, bone mass estimate), one method and device kept per person, and
+  grip strength.
+tags: [body_composition, adiposity, strength, muscle, bioimpedance, hydration]
 coordinates:
 - id: body_fat_pct
   label: Body fat percentage
@@ -33,10 +37,118 @@ coordinates:
   correspondence_type: terminology
   sources:
   - {kind: pmid, id: '25982160', title: Leong DP et al. 2015. Prognostic value of grip strength (PURE). Lancet}
+- id: fat_mass
+  label: Fat mass (impedance or DEXA)
+  kind: measured
+  unit: 'kg'
+  accepts:
+    codes:
+    - {system: loinc, code: 73708-0, display: 'Body fat [Mass] Calculated'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  conversions:
+  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  correspondence_type: terminology
+- id: fat_free_mass
+  label: Fat-free mass (impedance or DEXA)
+  kind: measured
+  unit: 'kg'
+  accepts:
+    codes:
+    - {system: free, code: body_composition.fat_free_mass, display: 'Fat-free mass'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  conversions:
+  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  correspondence_type: terminology
+- id: muscle_mass
+  label: Muscle mass, as the device reports it (skeletal or soft lean; one device kept per person)
+  kind: measured
+  unit: 'kg'
+  accepts:
+    codes:
+    - {system: loinc, code: 73964-9, display: 'Body muscle mass Calculated'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  conversions:
+  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  correspondence_type: terminology
+- id: body_water_pct
+  label: Total body water, percentage of body weight (impedance)
+  kind: measured
+  unit: '%'
+  accepts:
+    codes:
+    - {system: loinc, code: 101684-9, display: 'Percentage of body water'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: ecw_tbw_ratio
+  label: Extracellular to total body water ratio (impedance)
+  kind: measured
+  unit: '1'
+  accepts:
+    codes:
+    - {system: free, code: body_composition.ecw_tbw_ratio, display: 'Extracellular water / total body water'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: phase_angle
+  label: Phase angle at 50 kHz (impedance)
+  kind: measured
+  unit: 'deg'
+  accepts:
+    codes:
+    - {system: loinc, code: 107160-4, display: 'Phase angle Xc/R [Ratio] Bioelectrical impedance analysis'}
+  recency_days: 180
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: visceral_fat_area
+  label: Visceral fat area (impedance or imaging)
+  kind: measured
+  unit: 'cm2'
+  accepts:
+    codes:
+    - {system: loinc, code: 73707-2, display: 'Visceral fat [Area] Measured'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: visceral_fat_rating
+  label: Visceral fat rating on the device's own scale (a consumer scale)
+  kind: measured
+  unit: '1'
+  accepts:
+    codes:
+    - {system: free, code: body_composition.visceral_fat_rating, display: 'Visceral fat rating, device scale'}
+  recency_days: 90
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: bone_mass
+  label: Bone mass estimated by the device's impedance model (not bone density)
+  kind: measured
+  unit: 'kg'
+  accepts:
+    codes:
+    - {system: loinc, code: 101685-6, display: 'Body bone mass'}
+  recency_days: 180
+  score_window_days: {before: 14, after: 45}
+  conversions:
+  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
+  correspondence_type: terminology
 inference_boundaries:
   supports:
   - tracking body fat percentage and grip strength over time and predictions on them for exercise and diet plans
+  - tracking one device's bioimpedance readings over time (fat and fat-free mass, muscle mass, body water, phase
+    angle, visceral fat), so a recomposition is seen as one
   does_not_support:
   - comparing body fat across methods (DEXA, impedance, calipers) or devices
+  - comparing any impedance reading across devices or models (each uses its own equations, and a visceral fat
+    rating its own scale)
+  - a bone mass from a scale as bone density or a fracture risk
+  - a reading taken out of the device's conditions (fasting, hydration, time of day) compared with one taken in them
   - grip strength from different dynamometers or with the weaker hand
   min_evidence_class_for_actions: hypothesis_only

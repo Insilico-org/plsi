@@ -90,9 +90,10 @@ class TimeBasis(StrEnum):
 
 
 class MealBasis(StrEnum):
-    """`plsi meals`: where a meal's nutrient values come from. Only reported values reach the record."""
+    """`plsi meals`: where a meal's nutrient values come from. Only reported and computed values reach the record."""
 
     REPORTED = "reported"  # the user, a package label or a food app gave them
+    COMPUTED = "computed"  # plsi meals compute: a food-composition table for the portions the user gave
     ESTIMATED = "estimated"  # Nutritionist's estimate from the description: advice only
 
 

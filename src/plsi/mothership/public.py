@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from plsi import files, paths
-from plsi.errors import ValidationError
+from plsi.errors import NetworkError, ValidationError
 from plsi.models import sanitize_external
 from plsi.mothership import professional
 from plsi.mothership.relay import get
@@ -42,12 +42,27 @@ def release(version: str, out: str | None = None) -> dict[str, Any]:
             "suppressed_cells": doc.get("suppressed_cells")}
 
 
+PROFESSIONAL_ONLY = "read with professional access only (findings:read); nothing is wrong with this install"
+
+
+def _read(path: str, key: str) -> dict[str, Any]:
+    """A document read with findings:read: with the professional token when one is set. Without one, the relay's
+    refusal (401 or 403) is the answer, `readable` false, never a token error: a contributor's token was not used."""
+    token = professional.token()
+    try:
+        return {key: _external(get(path, token), f"mothership:{key}"), "readable": True}
+    except NetworkError as exc:
+        if token or exc.status not in (401, 403):
+            raise
+        return {key: None, "readable": False, "why": PROFESSIONAL_ONLY}
+
+
 def findings() -> dict[str, Any]:
-    """`mothership findings`: the findings ledger, with the professional token when one is set."""
-    return {"findings": _external(get("/public/findings", professional.token()), "mothership:findings")}
+    """`mothership findings`: the findings ledger."""
+    return _read("/public/findings", "findings")
 
 
 def projects() -> dict[str, Any]:
     """`mothership projects`: the public table of published research projects ({built, projects:[{project_id, title,
-    link, owner, published}]}), with the professional token when one is set."""
-    return {"projects": _external(get("/public/projects", professional.token()), "mothership:projects")}
+    link, owner, published}]})."""
+    return _read("/public/projects", "projects")

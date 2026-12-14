@@ -274,7 +274,9 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   inbox on a schedule. Mail held as spam wakes no trigger: the update check looks for it (`plsi.md`). Mail to a
   connected Gmail account wakes nothing: the user forwards what PLSI must act on to the Grok address with a Gmail
   filter. Grok Bot offering to move a mail routine to a watch or a schedule (its trigger read no mail), or to
-  connect Gmail for it: decline, keep the trigger on the Grok address, and tell the user in one line.
+  connect Gmail for it: decline, keep the trigger on the Grok address, and tell the user in one line. A routine
+  never records what needs the user's answer (a medication's status, a correction, a retraction): it asks the card
+  and stops, and the record is written only after the answer, in the conversation that has it.
   - Health Orchestrator: the check-in ("PLSI check-in", `plsi due --all`; hands off only when something is due),
     reminders (`orchestrator/nudge`), the weekly talk, the digest (with Explorer: each run sends an
     `explorer/digest` `request`; on the primary hub when there is no Health Orchestrator), the weekly

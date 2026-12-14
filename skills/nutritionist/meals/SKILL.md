@@ -14,15 +14,32 @@ Never write or edit the log file by hand.
    label or a food app gave (`basis: reported`). Amounts are the `diet` map's coordinates (`plsi maps show diet`):
    `energy_intake` kcal, `protein_intake` g, `fiber_intake` g, `sodium_intake` mg, `total_sugars_intake` g, for this
    meal. Other units: `plsi calc convert --map diet --coordinate <id> --value <v> --unit <u>`.
-2. No amounts given and the user wants them: estimate from the description with `basis: estimated`, and say they
-   are estimates. Estimated meals guide advice (`nutritionist/diet`) and are never recorded.
-
    ```bash
    echo '{"eaten_on": "<YYYY-MM-DD>", "what": "<as the user said>", "nutrients": {"energy_intake": 420}, "basis": "reported"}' > meal.json
    plsi meals add --instance <instance> --file meal.json
    ```
 
-3. One line back: what was logged and its id. Never ask to confirm a meal the user just told you.
+2. **No amounts:** ask ONCE, in the same reply, for the portion of each food ("About how much: grams, or a cup, a
+   slice, a medium apple?"). With the portions, find each food by its generic name (never a brand, the user's other
+   words, a date or an amount) and turn each portion into grams: given in grams as they are, else by a measure the
+   food lists (`measures`), else ask; never a guess. Then compute and log it:
+
+   ```bash
+   plsi meals food --query "<generic food name>"
+   echo '{"eaten_on": "<YYYY-MM-DD>", "what": "<as the user said>", "portions": [{"fdc_id": <id>, "grams": <g>, "as_said": "<their words>"}]}' > portions.json
+   plsi meals compute --file portions.json --out meal.json
+   plsi meals add --instance <instance> --file meal.json
+   ```
+
+   Pick the food that is what they ate as prepared (cooked or raw, with skin or not); two that fit equally: the one
+   of `Survey (FNDDS)` for a mixed dish, `SR Legacy` or `Foundation` for a single food. A computed meal counts for
+   the month like a reported one; `left_out` nutrients are missing for that meal, never zero. `FDC_DEMO_KEY`: once,
+   offer the free FoodData Central key (data.gov sign-up) as `FDC_API_KEY` with the secret card. The user does not
+   want to give portions: estimate from the description with `basis: estimated`, say they are estimates; estimated
+   meals guide advice (`nutritionist/diet`) and are never recorded, so that day does not count for the month.
+
+3. One line back: what was logged, its id and, for a computed meal, its energy and protein. Never ask to confirm a
+   meal the user just told you.
 
 ## Correct or delete
 
@@ -41,4 +58,5 @@ Processor (`processor/imports`, Canonical CSV); no CSV (every nutrient skipped):
 ## Rules
 
 - A meal's `what` is the user's words, kept in the log only: never in a skill, a map or an observation.
-- Food and brand names never leave the work folder and the log; the record holds monthly means only.
+- Food and brand names never leave the work folder and the log, except a generic food name in `plsi meals food`
+  (a public table's search, with nothing about the person); the record holds monthly means only.

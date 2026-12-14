@@ -15,7 +15,8 @@ relay it is sent through. Commands are listed in `commands.py` (`plsi mothership
 | `pack` | the deidentified contribution from published states, life events and scores |
 | `omitted` | the items the user left out of every package (`pack --omit`), remembered by what they are |
 | `research` | research notes and registry updates from Explorer's contribution.json; the email draft |
-| `attach` | a research note's data files: checked as the Mother checks them, zipped for the email |
+| `attach` | a research note's data files: checked as the Mother checks them (a refusal names its line and column), zipped for the email |
+| `svg` | an SVG figure of drawn shapes and text only, and its words for the text rules (the Mother's `mother.svg`) |
 | `send` | `check`, `send` and `receipt` against the relay, with the instance's or the professional's token |
 | `professional` | the professional token, preregistrations and findings |
 | `mine` | the owner's `mothership mine`/`sent` view: local draft bookkeeping of notes, invites and revokes, settled when their email is recorded sent |

@@ -37,7 +37,10 @@ dashboard. The daily rows then go through `wearables/import` steps 3-6.
    plsi keys status
    ```
 
-   No client: ONE `question` with the setup steps, read from the docs at run time (the `google_health` reference url):
+   No client: first, when the device or its app can export a file (most can: a CSV or ZIP from the app's settings),
+   offer that in the same `question` with the effort of each ("Export a file from <app> (a few minutes, each
+   month)" / "Set up Google Health (about 20 minutes once, then automatic)"); the file goes to `wearables/import`.
+   Google Health chosen: ONE `question` with the setup steps, read from the docs at run time (the `google_health` reference url):
    a Google Cloud project owned by the user; enable the Health API; the OAuth consent screen, then **Publish app**
    to In production at once (in **Testing** mode the refresh token expires after about **7 days**; an unverified
    app in production works for the user's own account after Google's "unverified app" warning); an OAuth client

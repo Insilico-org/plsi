@@ -75,8 +75,8 @@ own chat, so name it in your post and never ask it in the room.
    run counts and dates removed and citations written as PMID, NCT or DOI (a target file's PDB, ChEMBL, UniProt and
    Ensembl ids stay as written); at most 40,000 characters. The Mothership never receives a candidate Challenger did
    not clear. In `report` only, the gate allows citation lists (`PMID 12345678, 23456789`), number ranges
-   and intervals (`0.71-0.95`, `95% CI 0.71 to 0.95`), genome coordinates (`chr7:22725884`), Ensembl, UniProt and
-   `rs` ids, and `doi.org` links; any other URL, an email, a date or another long number is refused. A refusal in
+   and intervals (`0.71-0.95`, `95% CI 0.71 to 0.95`), genome coordinates (`chr7:22725884`), variant ids with their
+   alleles (`10:121010256:A:G`), Ensembl, UniProt and `rs` ids, and `doi.org` links; any other URL, an email, a date or another long number is refused. A refusal in
    the report names its line (`report[12]`): fix that line and run `plsi mothership note` again.
 
    No URL in a research note (sources are kinds and ids) and no exact date anywhere: the gate refuses both.
@@ -99,14 +99,19 @@ own chat, so name it in your post and never ask it in the room.
    `files` (optional): the data behind the note (for a target file, the data files beside it in the request, such as
    `<gene>-brief.csv`): data the note rests on, never part of the write-up (an evidence table, a summary or a source
    list goes in the report), at most 20 files, as `[{"path": "<PLSI_HOME>/work/<thread>/<name>"}]`. Never an HTML dashboard, a
-   dossier JSON or a `target_<gene>.json`.
-   Only `.csv`, `.tsv`, `.md` and `.json`, named in lower case with letters, digits, `_` and `-` and no date
-   (`expr-srsf1.csv`); a chart as Vega-Lite JSON with its numbers inline, never a picture. Every cell and line is
+   dossier JSON or a `target_<gene>.json`. A note from a manuscript also takes its text and supplement as
+   `manuscript.md` and `supplement.md` (tables as `.tsv`), without the front matter below.
+   Only `.csv`, `.tsv`, `.md`, `.json` and `.svg`, named in lower case with letters, digits, `_` and `-` and no date
+   (`expr-srsf1.csv`); a chart as Vega-Lite JSON with its numbers inline, or a figure as SVG of drawn shapes and text
+   saved by its plotting code (`visualizer/figures`, Files); never a PDF, a picture or code. Every cell and line is
    checked like the note: no personal data, instance names, dates, links or formulas, and nothing from the author's
    own records. Each file at most 9 MB. Files over 9.5 MB together, zipped (`TOO_LARGE_FOR_EMAIL`): the largest go by
    Google Drive, each with `"drive_link"`, the link or file id PLSI gives (`lab/research`).
 
 4. **Deidentification check** before returning; any hit is removed, and the file is rewritten:
+   - from a manuscript: no author list, affiliations, correspondence, contributions, acknowledgements or funding
+     lines, and no line about its own state (sign-off, review, placeholders, declarations to finish): the credit
+     names the contributor, and an unfinished line is a reason to hold the note, not text to send;
    - no instance names (from the request), names, initials, contact details, employers, facility names except a
      public practice listing;
    - no exact dates of birth, ages, birth years, measurement dates or plan dates;
@@ -126,7 +131,9 @@ own chat, so name it in your post and never ask it in the room.
    rule, what it reads as (an interval in a claim reads as an ID number, `4 markers 12` as a date) and the usual fix. A picture or file hidden in the
    text (a `data:` URI or a base64 run) is replaced by `[picture removed]` in the message, the rest kept;
    `data.pictures_removed` counts them. With files, `data.bundle` is the zip for the email; a file that breaks a
-   rule is named as `files[<n>]`: fix or drop it and run the command again. A note over 30 KB sends its report in
+   rule is named as `files[<n>]` with its name and the first place that breaks it (a table's line and column, a
+   JSON key path, a text's line; never the text): fix or drop it and run the command again. A table read as one
+   column was not split by its separator: write it again with tabs (`.tsv`) or commas (`.csv`). A note over 30 KB sends its report in
    the zip as `report.md`; one still over 30 KB without it is refused (`NOTE_TOO_LONG`), as the Mother's inbox would
    cut it off: split a target file's `worthy` candidates across two notes, each with its own report, or shorten the
    support, against and risks lines.
@@ -176,7 +183,8 @@ workspace is unaffected.
    plsi mothership findings
    ```
 
-   The ledger may need professional access; a refusal means "not public yet", not an error.
+   Without professional access the ledger answers `readable` false: skip it and say nothing about it; it is no
+   error, and never a reason to re-join or to report the token.
 2. Verify each identifier (`plsi evidence verify`); keep only what resolves, and grade per persona.md (a pooled
    oracle result stays `model_derived`).
 3. Read what the user is working on and keep what bears on an active plan, a gap or a goal:

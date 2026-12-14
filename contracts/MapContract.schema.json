@@ -329,6 +329,18 @@
           "title": "Label",
           "type": "string"
         },
+        "local_only": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Only"
+        },
         "predictable": {
           "default": true,
           "title": "Predictable",

@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from statistics import fmean
 from typing import Any
 
 from plsi import codes, files
 from plsi.clock import now
+from plsi.errors import PlsiError
 from plsi.life.store import EventStore
 from plsi.life.normalize import known_unit
 from plsi.map import derive, mapper, registry
@@ -39,11 +39,13 @@ def _month(t: datetime | None) -> str | None:
 
 
 def _monthly(series: list[Any]) -> list[dict[str, Any]]:
-    """One point per month: its mean and `n`, how many recorded values the mean covers."""
-    by: dict[str, list[float]] = {}
+    """One point per month: its mean and `n`, how many recorded values the mean covers (a point that is already a
+    month's mean counts its own `n`)."""
+    by: dict[str, list[tuple[float, int]]] = {}
     for p in series:
-        by.setdefault(str(_month(p.t)), []).append(p.value)
-    return [{"t": m, "value": float(f"{fmean(vals):.6g}"), "n": len(vals)} for m, vals in sorted(by.items())]
+        by.setdefault(str(_month(p.t)), []).append((p.value, p.n))
+    return [{"t": m, "value": float(f"{sum(v * k for v, k in vals) / sum(k for _, k in vals):.6g}"),
+             "n": sum(k for _, k in vals)} for m, vals in sorted(by.items())]
 
 
 class _Wire:
@@ -133,11 +135,29 @@ def _age_band(birth_year: int | None, age_group: str | None) -> str | None:
     return age_band(now().year - birth_year) if birth_year is not None else None
 
 
+def _current_versions(instance: str) -> list[str]:
+    """Project again every map whose latest state was built under another version of the map (an update changed the
+    map), so the package never fails `bad_format` on a state the user cannot fix. The map ids projected again."""
+    maps, redone = registry.load_all(instance), []
+    for map_id, m in maps.items():
+        if map_id in mapper.LOCAL_MAPS:
+            continue
+        try:
+            state = mapper.latest_state(instance, map_id)
+        except PlsiError:  # a latest.json an older release wrote in another form
+            state = False
+        if state is False or (state is not None and state.map_version != m.map_version):
+            mapper.project(instance, map_id, storyline=False)
+            redone.append(map_id)
+    return redone
+
+
 def pack(instance: str, out: str | None = None, omit: list[str] | None = None) -> dict[str, Any]:
     """`mothership pack`: the deidentified package of the consented kinds, gate-checked; nothing is sent. The items
     the user left out stay out (plsi.mothership.omitted); `omit` adds the items at these paths of the package as it
     is packed now, and remembers them."""
     record = active(instance)
+    redone = _current_versions(instance) if ContributionKind.STATES.value in record["kinds"] else []
     store = EventStore(instance)
     kinds = set(record["kinds"])
     subject = {"sex": store.subject.sex.value, "age_band": _age_band(store.subject.birth_year, store.subject.age_group),
@@ -163,4 +183,6 @@ def pack(instance: str, out: str | None = None, omit: list[str] | None = None) -
               "scored_predictions": doc.get("scores", {}).get("overall", {}).get("n_scored", 0)}
     if wire.uncoded:  # events that could not be shared for want of a shareable code, so the drop is not silent
         counts["not_shared_no_code"] = wire.uncoded
+    if redone:  # maps an update changed, projected again before packing
+        counts["projected_again"] = len(redone)
     return {"file": str(path), "to": address(), "package_hash": files.hash_json(doc), "counts": counts, "left_out": left}

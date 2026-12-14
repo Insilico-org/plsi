@@ -11,7 +11,7 @@ import os
 import re
 from pathlib import Path
 
-from plsi import files
+from plsi import errors, files
 from plsi.errors import KeyMissing, NotFound, PlsiError, ValidationError
 from plsi.paths import REPO_ROOT, plsi_home
 
@@ -27,6 +27,7 @@ UNLOCKS: dict[str, str] = {
     "NCBI_API_KEY": "PubMed E-utilities at 10 req/s",
     "NCBI_EMAIL": "PubMed E-utilities contact (NCBI policy)",
     "OPENFDA_API_KEY": "openFDA 120,000 req/day",
+    "FDC_API_KEY": "USDA FoodData Central for plsi meals food and compute (1,000 req/hour; without it DEMO_KEY, about 10)",
     "OPEN_WEARABLES_API_URL": "Open Wearables server for wearables/import",
     "OPEN_WEARABLES_API_KEY": "Open Wearables API key for wearables/import (MCP server config)",
     "OPEN_WEARABLES_ADMIN_EMAIL": "Open Wearables portal sign-in, for a server on the bot's computer (wearables/open-wearables)",
@@ -136,11 +137,27 @@ def require(name: str) -> str:
     return value
 
 
+# the form a value must have, by the variable's name ending; checked by `status`, never shown
+FORMS = {"_EMAIL": (re.compile(r"[^@\s]+@[^@\s]+\.[^@\s.]+"), "an email address (name@domain)"),
+         "_URL": (re.compile(r"https?://\S+"), "an address starting with https://")}
+
+
+def _form(name: str) -> tuple[re.Pattern[str], str] | None:
+    return next((form for end, form in FORMS.items() if name.endswith(end)), None)
+
+
 def status() -> dict[str, bool]:
-    """Every known variable -> whether it is set, directly or through its mapped secret. Never returns values."""
+    """Every known variable -> whether it is set, directly or through its mapped secret. Never returns values; a set
+    value of the wrong form (an email without @) is a `KEY_MALFORMED` warning naming the variable only."""
     file_values, mapped = load_env_file(), aliases()
-    return {name: bool(_value(name, file_values) or (name in mapped and _value(mapped[name], file_values)))
-            for name in UNLOCKS}
+    out = {}
+    for name in UNLOCKS:
+        value = _value(name, file_values) or (_value(mapped[name], file_values) if name in mapped else None)
+        out[name] = bool(value)
+        form = _form(name)
+        if value and form and not form[0].fullmatch(value.strip()):
+            errors.warn("KEY_MALFORMED", f"{name} is set but is not {form[1]}: set it again with the secret card")
+    return out
 
 
 def present(names: tuple[str, ...]) -> list[str]:

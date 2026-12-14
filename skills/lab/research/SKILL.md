@@ -151,10 +151,11 @@ PandaOmics key — say in one line that it will use the free sources and skip st
    project and your permanent memory holds no Gazette answer for that project yet, the card is a form of two pages:
    page 1 this "What next?", page 2 "If your team later takes this project public, may the Longevity Grok Gazette
    show it, and under what name?" (Yes, with my name (a text field) / Yes, without a name / No). Page 2 counts only
-   when Share is picked: keep "Gazette for <project id>: <answer>" in your permanent memory, so no later note of the
-   project asks again, and pass the answer to Explorer in the Share brief as the note's `credit`
-   (`explorer/mothership`). The user changes it by saying so ("show my project without my name"); the next note
-   carries the new answer. A target request's message attaches the
+   when Share is picked: keep "Gazette: <answer>" in your permanent memory, the answer for every project of the
+   user, so no later note asks again, and pass it to Explorer in the Share brief as the note's `credit`
+   (`explorer/mothership`). The user changes it by saying so, for all projects or one ("show this project without my
+   name": keep "Gazette for <project id>: <answer>", which comes first for that project); the next note carries the
+   new answer. A target request's message attaches the
    target file and the dashboard Visualizer renders from Target Hunter's `target_<gene>.json` files
    (`visualizer/dashboard`, scope **target dossier**, or **target comparison** for a shortlist). The same card ends
    a target or field-map request; there Share is offered whenever Explorer is on the team, and picking it first sends the targets file
@@ -217,7 +218,7 @@ PandaOmics key — say in one line that it will use the free sources and skip st
      ```
 
      With the Drive folder shared, upload the files that went, unchanged, into "PLSI Mothership/<project
-     title>" (the note, its report and its data files, Vega-Lite charts included; only what Data Controller cleared,
+     title>" (the note, its report and its data files, Vega-Lite charts and SVG figures included; only what Data Controller cleared,
      never a draft); for a research note set it `submitted` (`lab/session` step 8), and for a target file, which has no status,
      keep "Sent target file <file name>: <subject>" in your permanent memory. Right after the send, the routine
      **"PLSI Mothership replies"** is created or updated (`shared/hub`, Mothership replies): by you when you are the

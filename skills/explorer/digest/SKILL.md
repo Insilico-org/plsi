@@ -24,7 +24,8 @@ description: Use as PLSI Explorer when PLSI's digest routine or the user asks fo
 
 2. Pick 3-7 topics, in this order: what active plans target, open gaps and out-of-range coordinates, goals, the
    selected maps; a topic named in the request comes first. Search the `digest` and `journal` sources and PubMed for
-   items on them published since the date in the request, and drop items an earlier digest already listed (the
+   items on them published since the date in the request (none: the date of the newest `digest-*` folder below, and
+   30 days only when there is none), and drop items an earlier digest already listed (the
    `digest_*.md` files in `<PLSI_HOME>/work/digest-*/`). Queries use topics only, never personal data:
 
    ```bash

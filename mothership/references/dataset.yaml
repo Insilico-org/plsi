@@ -143,3 +143,15 @@ fda_orange_book:
   title: FDA Orange Book - approved drugs with their patents and regulatory exclusivities
   url: https://www.accessdata.fda.gov/scripts/cder/ob/
   notes: Listed patents, exclusivity codes and expiry dates for approved US small-molecule drugs.
+
+fooddata_central:
+  title: USDA FoodData Central
+  url: https://fdc.nal.usda.gov
+  api_base: https://api.nal.usda.gov/fdc/v1
+  key_env: [FDC_API_KEY]
+  licence: Public domain (CC0 1.0), https://fdc.nal.usda.gov/data-documentation
+  notes: >-
+    GET /foods/search?query=Q&dataType=Foundation,SR Legacy,Survey (FNDDS)&pageSize=N (foodNutrients[] nutrientNumber,
+    value, unitName per 100 g); GET /foods?fdcIds=A,B&format=abridged&nutrients=208,203,291,307,269,957,958 (number,
+    amount per 100 g). Energy is 208 (kcal), else Atwater 958 or 957 for some Foundation foods. A free data.gov key
+    (FDC_API_KEY) gives 1,000 requests an hour; DEMO_KEY about 10.

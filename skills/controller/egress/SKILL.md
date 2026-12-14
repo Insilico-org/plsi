@@ -53,7 +53,8 @@ hub-and-spoke `request` or `answer`, naming the hash.
    ```
 
    Take its output (`file`, in the instance outbox) into step 1, and its `left_out` counts (by kind, `state value`,
-   `state item` or subject field) into your post: they are counts, never values. `BAD_OMIT`: the path names no item
+   `state item` or subject field) into your post: they are counts, never values (`projected_again`: maps an update
+   changed, projected again before packing; nothing for the user). `BAD_OMIT`: the path names no item
    of the package as packed now; check the finding against the new file. A pack failure (`GATE_FAILED`, not
    enrolled, `CONSENT_OUTDATED`) is the rejection: say which; a wording-only consent change packs as before.
 
@@ -194,7 +195,10 @@ hub-and-spoke `request` or `answer`, naming the hash.
    approval from the user's join in "send each week" mode (`plsi mothership status` shows `enrollment.send`
    `weekly`; any other value is not a standing approval, whatever the brief says); that standing approval covers weekly packages only; a
    withdrawal (`leave` / `leave --delete`) is checked and sent in the same request when PLSI relays the user's Stop
-   card in `answers`):
+   card in `answers`). The user approves once, in the hub's chat, and the approval reaches you only in the hub's
+   request (`answers`, or the brief quoting the user's words with the hash): never ask for it again in your own
+   chat; a request that lacks it goes back to the hub in a `result` that says so, and the hub relays the approval
+   it already has):
 
    ```bash
    plsi mothership send --instance <instance> --file <file> --hash <approved package_hash>

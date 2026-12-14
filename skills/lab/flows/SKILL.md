@@ -72,6 +72,28 @@ run skips it silently).
   rejects it before any approval card and the hub offers the join (`orchestrator/mothership` step 1). A
   physician's own note or registry update takes the same paths from Liaison `liaison/mothership`, sent by the
   Clinic Orchestrator; neither goes under the professional token.
+- **Share with the Mothership** (the user asks to share, submit or send a project, a paper or "this research" to
+  the Mothership): the **Research note to the Mothership** flow above, run to its end in the background; the user's
+  ask is their Send for this one note, so no "Send this note?" card, and their chat gets no line until the end.
+  1. The project the conversation is about (two open: ONE card which) and its latest version, the note or the
+     manuscript and supplement; a project not registered yet is registered (`plsi research project`).
+  2. Challenger `challenger/challenge`, Note mode, on that version, unless a `worthy` verdict on the same version is
+     kept.
+  3. Explorer (`explorer/mothership`, Contribute): the note, the result tables, the figures as SVG or Vega-Lite, and
+     for a manuscript its text and supplement as Markdown; never a PDF, a picture or code. The Gazette answer the
+     user gave (`lab/research` step 4) is the `credit`.
+  4. Data Controller (`controller/egress`). A refusal with a fix in the text (a name, a line, a cell, a
+     `files[<n>]` it names by line and column) goes back to Explorer and is checked again, at most twice; a file
+     still refused is left out, the rest goes.
+  5. Large files by Drive when the folder is shared (`lab/research` step 5), otherwise left out; then the email,
+     `plsi mothership sent`, the status and the replies routine as after Send.
+  6. ONE message: "Done: <title> sent to the Longevity Mothership: the research note (graded <grade>), <n> tables,
+     <n> figures<, the manuscript and supplement>. The Mothership replies to your Grok email." When something
+     stayed behind, one more line: "Left out: <what> (<why>)".
+  It stops before the email, and the user gets ONE message with the reason and ONE card, only for: Challenger's
+  `not yet` or `not worth` (its main objection; Fix it and check again / Don't send), no Gazette answer yet (the
+  `lab/research` question, asked once), the Drive folder never shared while a file needs it (the one-time message,
+  or send without that file), the note itself still refused after two fixes (what the gate reads it as).
 - **Research loop** (researcher, on the Research Orchestrator; each bot step a round in the project's room,
   `shared/sessions`): Cohort Analyst `analyst/hypothesize` (`plsi
   mothership catalog`, the findings ledger) -> PLSI shows the hypotheses and the analysis budget on one card -> Cohort Analyst `analyst/run`

@@ -13,7 +13,7 @@ from plsi.events import Event
 from plsi.life.models import Observation
 from plsi.life.store import EventStore
 from plsi.map import biolearn, derive, units
-from plsi.map.models import SERIES_CAP, CoordinateValue, Derive, MapContract, MapCoordinate, Provenance, SeriesPoint, SetItem
+from plsi.map.models import CoordinateValue, Derive, MapContract, MapCoordinate, Provenance, SeriesPoint, SetItem
 from plsi.models import SHA256_RE
 from plsi.vocab import ClinicalStatus, Comparator, CoordinateKind, DeriveEngine, MatchKind, ObservationKind, TimeBasis, ValueStatus
 
@@ -34,7 +34,38 @@ def accepts(c: MapCoordinate, o: Observation) -> bool:
     return o.fasting is True or (o.fasting is None and "fasting" in (code.display or "").lower())
 
 
+def series(points: list[SeriesPoint]) -> list[SeriesPoint]:
+    """A coordinate's history (oldest-first readings): every reading of the latest calendar month (UTC), and one
+    point per earlier month, the mean of its readings with their count `n` and events, dated by its last reading. A
+    reading with a comparator (<5) is never averaged and stays as it is."""
+    if not points:
+        return []
+    latest = points[-1].t.strftime("%Y-%m")
+    out: list[SeriesPoint] = []
+    month: list[SeriesPoint] = []
+
+    def close() -> None:
+        if month:
+            n = sum(p.n for p in month)
+            out.append(SeriesPoint(t=month[-1].t, value=float(f"{sum(p.value * p.n for p in month) / n:.6g}"),
+                                   event_ids=[e for p in month for e in p.event_ids], n=n))
+            month.clear()
+
+    for p in points:
+        key = p.t.strftime("%Y-%m")
+        if month and month[-1].t.strftime("%Y-%m") != key:
+            close()
+        if key == latest or p.comparator is not None:
+            close()
+            out.append(p)
+        else:
+            month.append(p)
+    close()
+    return out
+
+
 @dataclass
+
 class Point:
     t: datetime
     value: float | str | None  # str = methylation artifact sha256
@@ -239,8 +270,8 @@ class Projection:
         last = pts[-1]
         fresh = self.as_of - last.t <= timedelta(days=c.recency_days)  # type: ignore[operator]
         v = last.coordinate_value(c, ValueStatus.PRESENT if fresh else ValueStatus.STALE)
-        v.series = [SeriesPoint(t=p.t, value=p.value, comparator=p.comparator, event_ids=p.event_ids)
-                    for p in pts if p.error is None and isinstance(p.value, float)][-SERIES_CAP:]
+        v.series = series([SeriesPoint(t=p.t, value=p.value, comparator=p.comparator, event_ids=p.event_ids)
+                           for p in pts if p.error is None and isinstance(p.value, float)])
         return v
 
     def unmapped(self) -> list[str]:

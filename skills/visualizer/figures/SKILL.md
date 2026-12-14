@@ -68,7 +68,10 @@ none named: Nature and Cell guidelines, below). The Insilico house style of `vis
   points all sit at one value (every FDR at 1) shows nothing: plot the effect sizes instead.
 - **Final check:** look at every PNG at final size: no label, word or point overlapping, clipped, truncated or
   touching the edge.
-- **Files:** vector PDF and SVG with text kept as text, and a 300 dpi PNG (600 dpi for line art).
+- **Files:** vector PDF and SVG with text kept as text, and a 300 dpi PNG (600 dpi for line art). The SVG is the
+  one a Mothership note can carry, only drawn shapes and text: `svg.fonttype` `none`, no `rasterized=True` layer, no
+  embedded picture (a photo or micrograph stays out of the SVG), and `metadata={"Date": None, "Creator": None}` in
+  matplotlib (a date and a link in it are refused).
 
 ## Schematics and icons
 

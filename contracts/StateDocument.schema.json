@@ -132,7 +132,6 @@
           "items": {
             "$ref": "#/$defs/SeriesPoint"
           },
-          "maxItems": 20,
           "title": "Series",
           "type": "array"
         },
@@ -255,6 +254,7 @@
     },
     "SeriesPoint": {
       "additionalProperties": false,
+      "description": "One reading, or (`n` above 1) the mean of an earlier calendar month's `n` readings, `t` its last reading.",
       "properties": {
         "comparator": {
           "anyOf": [
@@ -275,6 +275,12 @@
           },
           "title": "Event Ids",
           "type": "array"
+        },
+        "n": {
+          "default": 1,
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
         },
         "t": {
           "anyOf": [

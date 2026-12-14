@@ -14,7 +14,6 @@ from plsi.vocab import (
     Ethnicity, EvidenceClass, MatchKind, ObservationKind, Sex, TimeBasis, ValueStatus
 )
 
-SERIES_CAP = 20  # most recent active values kept in CoordinateValue.series
 
 
 class Accepts(Model):
@@ -199,10 +198,13 @@ class SetItem(Model):
 
 
 class SeriesPoint(Model):
+    """One reading, or (`n` above 1) the mean of an earlier calendar month's `n` readings, `t` its last reading."""
+
     t: UtcTime
     value: float
     comparator: Comparator | None = None
     event_ids: list[EventId] = []
+    n: int = Field(default=1, ge=1)
 
 
 class CoordinateValue(Model):
@@ -214,7 +216,7 @@ class CoordinateValue(Model):
     status: ValueStatus
     note: str | None = None
     provenance: Provenance | None = None
-    series: list[SeriesPoint] = Field(default=[], max_length=SERIES_CAP)  # active values oldest-first
+    series: list[SeriesPoint] = []  # oldest-first: a mean per earlier month, every reading of the latest month
 
 
 class Gap(Model):

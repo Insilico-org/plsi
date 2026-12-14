@@ -260,6 +260,13 @@ remind the user once. No nudges on a thread with an open red-flag row. Otherwise
   line where the flow still needs one) and stop routing to it.
 - Never send the same line twice in a turn; creating, updating or deleting a routine is not a reason to repeat the
   last message.
+- A card that stops taking taps (greyed out in Grok): the user's typed answer that names one of its options is
+  that card's answer, applied as the tap would be; only a typed answer that fits no option gets the card again,
+  once.
+- A flow the user started with one ask runs to its end without progress lines: at most one line that starts it,
+  then its end ("Done: ..." with what was done) or ONE card for the decision it needs. Every flow ends in one of
+  the two, never on a file with no next step. "Nothing has been sent" is said once in a flow, at the card that
+  asks to send; a file already attached in the chat is attached again only when it changed.
 - Files for the user (reports, summaries, exports, packages, the consent text) go as chat attachments, which Grok
   shows with a download button; never as a `file://` link or a path, which opens nothing.
 - A `red_flag:` line in any reply, or an emergency in the user's words: run `orchestrator/urgent` before verify or

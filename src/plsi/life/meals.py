@@ -1,6 +1,7 @@
 """`plsi meals`: a person's meal log beside the record, so a meal can be corrected or deleted, and the calendar-month
 means of its reported nutrients for the `diet` map. Nutrients are named by the map's coordinate ids, per meal in the
-map's unit without its per-day part. An estimated meal is advice only and never reaches the record."""
+map's unit without its per-day part. A computed meal (`plsi meals compute`: the user's portions and a food-composition
+table) counts as a reported one; an estimated meal is advice only and never reaches the record."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from plsi import clock, files, paths
 from plsi.errors import NotFound, ValidationError
@@ -24,10 +25,20 @@ DIET_MAP = "diet"
 MEAN_MIN_DAYS = 15  # a month's mean needs this many fully reported days, as for wearable means
 WHAT_MAX = 300
 LOG = "meals.json"
+RECORDED = (MealBasis.REPORTED, MealBasis.COMPUTED)  # an estimated meal is advice only
 
 
 def _coordinates() -> dict[str, dict[str, Any]]:
     return {c["id"]: c for c in shipped_coordinates(DIET_MAP)}
+
+
+class MealPortion(Model):
+    """A portion the user gave, and the FoodData Central food its nutrients came from (`plsi meals compute`)."""
+
+    fdc_id: int = Field(gt=0)
+    food: str | None = Field(default=None, max_length=300)
+    grams: float = Field(gt=0)
+    as_said: str = Field(min_length=1, max_length=120)
 
 
 class MealInput(Model):
@@ -35,6 +46,13 @@ class MealInput(Model):
     what: str = Field(min_length=1, max_length=WHAT_MAX)
     nutrients: dict[str, float] = Field(default_factory=dict)
     basis: MealBasis = MealBasis.REPORTED
+    portions: list[MealPortion] = []  # a computed meal's portions; none for another basis
+
+    @model_validator(mode="after")
+    def _computed_has_portions(self) -> MealInput:
+        if (self.basis == MealBasis.COMPUTED) != bool(self.portions):
+            raise ValueError("a computed meal lists its portions, and only a computed meal does")
+        return self
 
     @field_validator("nutrients")
     @classmethod
@@ -125,7 +143,7 @@ def _daily(meals: list[dict[str, Any]], coordinate: str) -> dict[str, float]:
     for m in meals:
         days[m["eaten_on"]].append(m)
     return {day: sum(m["nutrients"][coordinate] for m in eaten) for day, eaten in days.items()
-            if all(m["basis"] == MealBasis.REPORTED and coordinate in m["nutrients"] for m in eaten)}
+            if all(m["basis"] in RECORDED and coordinate in m["nutrients"] for m in eaten)}
 
 
 def monthly(instance: str, month: str, out: str) -> dict[str, Any]:

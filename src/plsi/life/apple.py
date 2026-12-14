@@ -56,7 +56,8 @@ def _kind(rec: dict[str, str]) -> str:
 
 
 def _member(zf: zipfile.ZipFile) -> str:
-    names = [n for n in zf.namelist() if n.replace("\\", "/").rsplit("/", 1)[-1] == "export.xml"]
+    names = [n for n in zf.namelist() if n.replace("\\", "/").rsplit("/", 1)[-1].casefold() == "export.xml"
+             and not n.replace("\\", "/").startswith("__MACOSX/")]  # Export.xml in some exports; a Mac's resource forks
     if len(names) != 1:
         raise ValidationError("not an Apple Health export: the ZIP needs exactly one export.xml", code="APPLE_EXPORT_FORMAT",
                               hint="share the export.zip from Health -> profile -> Export All Health Data")

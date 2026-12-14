@@ -208,7 +208,12 @@ Each command is a turn; the user waits for all of them.
    hub's thread ledger collects, verifies and chains each reply within the depth cap (`orchestrator/conduct`).
 8. **Hand off only when needed.** PLSI answers status, due dates and how PLSI works directly; bots cost more per turn
    than the toolbelt.
-9. **Memory is not the source.** Re-read the state with `plsi` before every consequential step.
+9. **Memory is not the source.** Re-read the state with `plsi` before every consequential step. Before saying a
+   value, a reading or a connection is missing, or asking the user for it again, look where it may be: the state
+   documents, `plsi events list` for the kind and the days (in the user's time zone), `plsi keys status` and the
+   connected sources, and the files already supplied (`<PLSI_HOME>/inbox/`, not yet imported); then say what was
+   found and only what is still missing. A recorded value no state document shows goes to the hub as that gap
+   (the bot that needs it cannot read it), not to the user as missing.
 10. **Connectors act as the user.** The GitHub connector (and any other) can comment, review and merge as the user:
    read only, unless the user asks for that exact action in the current message.
 11. **Wake the recipient and answer the right message.** Send your `result` in the same turn its files are written,

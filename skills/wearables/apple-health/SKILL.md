@@ -28,7 +28,8 @@ through `wearables/import` steps 3-6.
    and you remember "Apple Health: Grok Bot iPhone" (connected before): this run is not in an iPhone chat (a desktop
    chat, a routine, a request from another bot). Then one `result`, no `question`: "Apple Health is read only from
    the iPhone: open the chat with PLSI Wearables in the Grok Bot iPhone app and say 'sync Apple Health'." Stop; never
-   offer P.R.O. or an export for this. Neither and never connected: step 2.
+   offer P.R.O. or an export for this. The phone keeps its history, so nothing is lost: a closed month waits for the
+   next sync, and a routine asks again at its next run, never by a second connector. Neither and never connected: step 2.
 
 2. **Connect, in ONE `question`** (the user does it; PLSI cannot add a connection): "In the Grok Bot app on your
    iPhone (update it first): Connect apps -> iPhone -> Health. Then open this chat (PLSI Wearables) in the iPhone

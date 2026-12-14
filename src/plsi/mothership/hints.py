@@ -34,6 +34,7 @@ HINTS = {
     "formula": "a CSV or TSV cell that starts with =, +, - or @ and is not a number reads as a spreadsheet formula, "
                "and the Mother refuses it too: write a strand as plus/minus or 1/-1, a missing value as an empty cell "
                "or NA, a genotype as ko/ko or wt/ko",
+    "bad_svg": "an SVG figure may hold only drawn shapes and text: no embedded picture (a rasterized layer is one), script, foreignObject, animation, event attribute, link or CSS url() out of the figure, entity or processing instruction. Save it again from the plotting code with every layer as vectors (`visualizer/figures`); a photo or other picture never goes",
     "too_long": f"over its length limit ({MAX_STRING:,} characters a text, {MAX_REPORT:,} the report): shorten it",
     "bad_context": f"an item's context outside its form: each text 1-{MAX_TEXT} characters, each list 1-{MAX_LIST} "
                    "entries, a support, against or risks entry citing one of the item's own sources",

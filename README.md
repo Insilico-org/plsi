@@ -116,8 +116,10 @@ Send the file or say the value in the hub's chat; the bot in the right column re
 | Apple Health, full history | the Health app's export zip, `plsi apple export` | Wearables (`wearables/import`) | |
 | Google Health | the user's own Google OAuth client, read-only | Wearables (`wearables/google-health`) | often only about 90 days |
 | Open Wearables (Polar, Oura, Whoop, Garmin, Suunto, Strava, Ultrahuman, ...) | a server the user runs, elsewhere or on this computer | Wearables (`wearables/open-wearables`, `wearables/import`) | on this computer only providers the server fetches; Withings, Samsung Health and Health Connect need an always-on server elsewhere |
-| Other device exports (watch, ring, CGM, cuff, scale: zip, XML, JSON, CSV) | read as is, or through an `importer` extension | Wearables; Systems Engineer (`engineer/extend`) builds the extension | a format with no importer waits for the extension |
+| Device CSV exports (watch, ring, cuff, scale, any app) | `plsi wearables daily`, then `plsi wearables months`: every file at once, repeats counted once | Wearables (`wearables/import`) | a scale's bioimpedance readings go to `body_composition` |
+| Other device exports (zip, XML, JSON, binary) | read as is, or through an `importer` extension | Wearables; Systems Engineer (`engineer/extend`) builds the extension | a format with no importer waits for the extension |
 | FatSecret food diary, food-app exports (CSV, JSON, XLSX), nutrition in Google Health | FatSecret 3-legged OAuth, or the file | Nutritionist (`nutritionist/food-log`) | |
+| Meals told in chat, without numbers | the portions, then `plsi meals food` / `compute` (USDA FoodData Central) | Nutritionist (`nutritionist/meals`) | a generic food name is searched; a meal without portions is advice only |
 | Hevy workouts | the Hevy Pro API key (`plsi hevy`) | Wearables, for Coach | read for training plans, not recorded as measurements |
 
 Not possible yet, plainly:

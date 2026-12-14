@@ -39,9 +39,20 @@ the user for an export file while one is connected. A pull refused for an expire
      source a kind: watch, phone or other, numbered when one kind has several apps) and lists the record types it
      did not read; its `sha256` is the export's hash for step 2. Continue at step 3 with `daily.csv`, and pick one
      source per metric there.
-   - **Export file:** open only the inbox path; list metrics, units, time zone, date range and sampling. Large,
-     binary or recurring formats need an `importer` extension (`plsi ext list`); none installed: ask PLSI in a
-     `result` for the PLSI Engineer (`engineer/extend`), then step 5 with `--ext <id> --input <file>`.
+   - **Export file:** open only the inbox path; list metrics, units, time zone, date range and sampling. A CSV
+     export (any size, and every file of one app at once: never ask the user to split or batch it) becomes daily rows
+     with `plsi wearables daily`: the header and a few rows tell you the date column and its format, and each metric
+     the map uses gets one `--column` with how its readings make a day (`sum` for steps or minutes recorded in parts,
+     `mean` for a heart rate sampled through the day, `one` for a value the app gives once a day). A reading repeated
+     across exports counts once (`duplicates_dropped`); a `one` metric with two values on a day is in `conflicts`,
+     a question, never a guess. Continue at step 3 with its `daily.csv`. Binary or other formats need an `importer`
+     extension (`plsi ext list`); none installed: ask PLSI in a `result` for the PLSI Engineer (`engineer/extend`),
+     then step 5 with `--ext <id> --input <file>`.
+
+     ```bash
+     plsi wearables daily --file <export.csv> [--file <older export.csv>] --date-col <column> --date-format <format> \
+       --column "<column>=<metric>,<unit>,<sum|mean|max|min|last|one>" --source "<app>" --out <PLSI_HOME>/work/<thread>/daily.csv
+     ```
 
 2. **Hash an export file** for `origin.file_sha256` (Open Wearables and Google Health reads need none):
 
@@ -54,7 +65,17 @@ the user for an export file while one is connected. A pull refused for an expire
    oxygen saturation, walking metrics, ...) stays in the export, listed by name in the `result`; one the user or a
    plan needs goes in the `result` as a `processor/add-map` request, and is imported once the map exists. A five-year export is then about 4 rows a month plus the weight and height readings.
 
-   **Calendar-month means.** Per metric, group by calendar month (nights dated by wake-up day;
+   **Calendar-month means** from a `daily.csv`, by `plsi wearables months` (never by hand): `--metric
+   <metric>=mean` for a mean of the days, `weekly` for a weekly total (exercise minutes), `weekly-days-at-least:30`
+   for active days; `--min-days 15`; `--through` the last closed month. A month below 15 days is in `skipped`, months
+   after `--through` in `later`; each row keeps its source, for the one-app rule below, and its `how`.
+
+   ```bash
+   plsi wearables months --daily daily.csv --metric sleep_min=mean --metric exercise_min=weekly \
+     --metric "exercise_min=weekly-days-at-least:30" --min-days 15 --through <YYYY-MM> --out months.csv
+   ```
+
+   Per metric, group by calendar month (nights dated by wake-up day;
    steps and resting heart rate by calendar day). Use the device's own summary values; never average sleep stages into
    a total. Blood pressure, weight and VO2max stay one row per reading. Map coordinates (`plsi maps show
    sleep_activity`): sleep duration (min), resting heart rate (/min), HRV SDNN (ms), HRV RMSSD (ms, code
@@ -93,7 +114,11 @@ the user for an export file while one is connected. A pull refused for an expire
 
 4. **Code once per metric, not per row.** One ObservationInput per distinct metric in `labels.json`, normalize, pick
    the candidate that matches the map coordinate when it clearly fits (label, unit, method), and copy its `code` into
-   the `code_system,code` columns of every row of that metric. Units only via `plsi calc convert`.
+   the `code_system,code` columns of every row of that metric. A scale or analyser's impedance readings go to
+   `body_composition` (`plsi maps show body_composition`): a reading with no LOINC candidate (fat-free mass, the
+   ECW/TBW ratio, a visceral fat rating) takes the map's free code as listed there; a muscle mass the device names
+   skeletal or soft lean is `muscle_mass` either way, with the device's name in the label. Basal metabolic rate and
+   metabolic age are the device's formula from the other readings: not recorded. Units only via `plsi calc convert`.
 
    ```bash
    plsi normalize observations --in labels.json --out labels.norm.json
