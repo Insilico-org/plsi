@@ -7,15 +7,15 @@ description: Use as PLSI Wearables when PLSI asks to connect Google Health or pu
 
 Google Health is pulled with **Google Health API OAuth only** (`plsi refs show google_health`): never an invented
 Apple Health web API (Apple Health comes through the Grok Bot iPhone app, `wearables/apple-health`), never scraping a vendor
-dashboard. The daily rows then go through `wearables/import` steps 3-6.
+dashboard. The daily rows then go through `wearables/import` steps 2-6.
 
 ## When to use
 
 - A `request` to connect Google Health, or to import a range from it (the first connect, or PLSI's check-in asking
   for a closed month not yet recorded).
 - Not when Open Wearables is connected and already links Google Health: read it there (`wearables/import`), never
-  pull the same source twice. With Apple Health also connected, `wearables/import` keeps one app per
-  metric.
+  pull the same source twice. With Apple Health also connected, one source per metric (`wearables/import`
+  step 3).
 
 ## Steps
 
@@ -77,8 +77,7 @@ dashboard. The daily rows then go through `wearables/import` steps 3-6.
    any monthly mean keep one primary source per night (the device worn at night), or merge overlapping sessions of
    the same night into one; never add them. Name the rule in the `result`.
 
-6. **Import.** Continue with `wearables/import` steps 3-6 on `daily.csv` (calendar-month means, closed months, at
-   least 15 nights or days, one dry run and one `question`).
+6. **Import.** Continue with `wearables/import` steps 2-6 on `daily.csv`, kept with `--app google-health`.
 
 7. **Return** in the same ONE `result`: the range actually retrieved (first and last day with data per metric), a
    note when the history looks shorter than the user expects, the pointer to the original-app export for older

@@ -12,7 +12,7 @@ Craft for one step of `bioinfo/analyze`. The model, covariates, thresholds and c
 
 | Data | Method |
 |---|---|
-| RNA-seq counts | edgeR (quasi-likelihood) or limma-voom with `filterByExpr`; DESeq2 is fine, one per analysis |
+| RNA-seq counts | edgeR (quasi-likelihood) or limma-voom (`eBayes` without trend) with `filterByExpr` and TMM (`calcNormFactors`); DESeq2 is fine, one per analysis |
 | arrays (CEL files) | RMA (`oligo`/`affy`), then limma with `eBayes` (trend on) |
 | normalised only (series matrix) | limma on log2 values; say the processing is the submitter's |
 | FPKM / TPM only | log2(x + 1) with limma-trend, as a weaker analysis; never counts methods on them |
@@ -52,6 +52,12 @@ plsi bio pool --file results/pool_<gene-or-score>.csv --model dl  # DerSimonian-
 
 With few cohorts (2-5) HKSJ's interval is wide and honest; report τ² and I² with it and do not call a pooled
 effect replicated when its interval crosses zero. Pooled genes and scores are the frozen ones only.
+
+**Many genes, few cohorts.** Gene-wise HKSJ p-values with Benjamini-Hochberg give no calls at 3-5 cohorts, so a
+gene-wise pool freezes three things in the plan: the estimator for the p-value, the multiple-testing correction
+and the interval rule. The default: DerSimonian-Laird p-values, Benjamini-Hochberg across the pooled genes, and a
+call only when the modified-HKSJ 95% interval also excludes zero. Report beside the primary count the HKSJ-BH
+count and the DerSimonian-Laird-only count. A rule chosen after the pooled results are seen is post hoc.
 
 ## Sensitivity
 

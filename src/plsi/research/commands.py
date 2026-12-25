@@ -108,7 +108,7 @@ COMMANDS: dict[str, Cmd] = {
                         ("plsi research run --end --run <id> --usage <percent used this week>",)),
     "research watchdog": Cmd("plsi.research.watchdog:watchdog",
                              (A("--usage", type=float, required=True, help="percent of this week's limit used, read now"),),
-                             "the hourly check of the research chain: restart a dead run, ask again for a run that "
+                             "the scheduled check of the research chain: restart a dead run, ask again for a run that "
                              "never started, start a new day; without a hook, one run in place",
                              ("plsi research inbox",)),
     "research inbox": Cmd("plsi.research.inbox:inbox",

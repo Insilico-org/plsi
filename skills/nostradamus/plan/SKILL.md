@@ -71,7 +71,7 @@ description: Use as PLSI Nostradamus when PLSI asks for options to improve a coo
    ```json
    {"objective": "lower phenoage_acceleration over 90 days",
     "actions": [{"local_id": "a1", "description": "<intervention> <dose> daily", "category": "supplement",
-                 "dose": "<dose>", "schedule": "daily"}],
+                 "dose": "<dose>", "schedule": {"weekdays": [], "times": ["08:00"]}}],
     "claims": [{"local_id": "c1", "statement": "<what the source shows>", "evidence_class": "evidence_backed",
                 "sources": [{"kind": "pmid", "id": "<pmid>"}], "supports": ["a1"],
                 "effect": {"coordinate": "crp", "direction": "down"}}],
@@ -85,6 +85,10 @@ description: Use as PLSI Nostradamus when PLSI asks for options to improve a coo
     "revision_rule": {"review_after_days": 90, "continue_if": "p1 within interval or better",
                       "modify_if": "no change and no side effects", "stop_if": "any adverse effect or worse than p0"}}
    ```
+
+   A drug or supplement's `schedule` is its weekdays (none: every day) and local times; other actions keep it as
+   text ("3 sessions a week"). A drug or supplement already recorded keeps its recorded schedule unless the plan
+   changes it on purpose: `plsi plan check` warns `SCHEDULE_CHANGE`, and the change is said to the user.
 
 3. **Screen with judgment, check, fix.** `plsi screen` sets a floor from the label (term matches); you add what a
    reader sees and a regex misses. Read the care context and the label and literature for each drug or supplement
@@ -126,8 +130,10 @@ description: Use as PLSI Nostradamus when PLSI asks for options to improve a coo
    plsi plan adopt --instance <instance> --plan <plan_id> --start-on 2026-10-21
    ```
 
-   "Change the plan" carries the user's words: change only what they touch (step 3) and send a new `result`. "Not
-   yet": record nothing.
+   "Change the plan" carries the user's words: change only what they touch (step 3) and send a new `result`. A
+   loosening the user asked for arrives with its owner's dose and Challenger's check: put that dose in and do not
+   tighten it again. A new start date for an adopted plan that has not started is PLSI's `plsi plan reschedule`,
+   never a new plan. "Not yet": record nothing.
 
    Send a `result`: the plan id, the review date and what to measure at each horizon, or plainly what failed.
 

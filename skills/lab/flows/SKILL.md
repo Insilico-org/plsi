@@ -43,7 +43,7 @@ run skips it silently).
   `lab/run` itself for that project only: one move per `plsi research next` / `save` (`--project <id>`) until code
   says stop, working the four moves (`lab/ask`, `gather`, `explain`, `test`) against the contract in
   `shared/research-graph` -> `plsi research run --end`, whose one line goes in the project's room and which asks
-  for the next run while the day's target is not spent; the hourly "PLSI research watchdog" restarts a dead run
+  for the next run while the day's target is not spent; "PLSI research watchdog" restarts a dead run
   and starts a new day. What needs the user comes as the research inbox's notice, with its form, in the Research
   Orchestrator's own chat; a topic's dashboard (asked for, or at a finish) is Visualizer `visualizer/dashboard`
   (scope "research topic") from `plsi research status --full --project <id>` (`lab/daily`,
@@ -129,14 +129,18 @@ run skips it silently).
   **A step held "needs a larger machine"** (memory, disk, a GPU, many hours; also a plan whose steps need a GPU)
   with no remote host on file: ONE card "This step needs <the estimate>, more than this computer has. Run it on a
   machine you reach by SSH with your own key (a lab server, cluster or GPU box)?" with a text field "user@host" /
-  "I'll run the folder myself" / "Not now". A host: the same `request` again with it (`bioinfo/remote`), and keep
-  "Remote compute: <user>@<host>" in permanent memory on the user's yes; later steps go there without a card.
-  Run myself: the folder from `files`, and its returned outputs go back to Bioinformatician. Never offer to rent or
-  buy a machine.
-- **A target study on public omics data** (a disease's bulk and single-cell data, not a literature shortlist): a
-  **Public-data analysis** below, planned by `bioinfo/design` (feasibility, comparator, controls, an evidence gate,
-  the pre-mortem), with Target Hunter for the clinical landscape and controls at the start and `targets/evaluate`
-  for the gated candidates' safety and druggability; no PandaOmics unless the user sets a budget.
+  "I'll run the folder myself" / "Not now". A host: the same `request` again with it (`bioinfo/remote`), which
+  probes it and reports what it has; then ONE card for the allowance, asked once per host - the working folder, disk
+  GB, cores, memory GB, hours per job and GPU (yes / ask each time / never), because a lab machine is shared and its
+  totals are not the user's share of it. Keep both as one line in permanent memory on the user's yes ("Remote
+  compute: <user>@<host>, work in <path>, up to <n> cores / <n> GB memory / <n> GB disk, GPU <rule>"); later steps go
+  there without a card. Run myself: the folder from `files`, and its returned outputs go back to Bioinformatician.
+  Never offer to rent or buy a machine.
+- **A target study on public omics data** (a disease's bulk and single-cell data, not a literature shortlist):
+  `lab/target-study` - a **Public-data analysis** in five gates, each ending in one card the user answers, with the
+  Bioinformatician computing (`bioinfo/shortlist`), Target Hunter supplying the clinical landscape and controls at
+  the start and the gated candidates' dossiers at the end (`targets/evaluate`), and the **Write-up** flow on the
+  study record; no PandaOmics unless the user sets a budget.
 - **Target discovery** (researcher): the Research Orchestrator frames the question and the PandaOmics budget
   (`lab/research` steps 1-2; no budget named means zero runs) and runs it in a session room (`targets/discover`,
   The session room) -> Target Hunter `targets/discover` (free sources first; any oracle

@@ -41,6 +41,9 @@ biology says they should and batches do not. Clusters are a tool, not a result.
 - **A reference annotator** (CellTypist with a frozen model, or label transfer from a reference atlas) and
   **marker gating** (a population defined by frozen markers and exclusions, such as `TRDC+ TRGC+ CD3D+` and not the
   NK markers) answer different questions; freeze which decides.
+- An annotator only knows its model's classes: a model without the cell type studied (an immune model on
+  chondrocytes) can rule out the classes it has, never confirm the type, and its confidence there is not calibrated.
+  The type is then confirmed by frozen markers, and the model's limit goes in the step page.
 - A gate has to be checked against an annotator: the share of gated cells the annotator calls something else. A
   frozen contamination limit is tested with code:
 

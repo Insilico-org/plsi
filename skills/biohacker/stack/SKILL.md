@@ -75,7 +75,7 @@ description: Use as PLSI Biohacker when the user asks about vitamins, supplement
 
 4. Return the table in your `result` with one question "Which do you want to consider?" (multi-select, graded
    candidates only, none preselected). More options than fit one card, the catch-alls counted: split them by the goal
-   they serve into a form of 2-8 multi-select pages (`orchestrator/conduct`, More than six options), at most 4
+   they serve into a form of 2-8 multi-select pages (`orchestrator/conduct`, Cards), at most 4
    candidates per page plus "All of the above" and "None of these", every candidate on exactly one page. PLSI hands the
    selection with your sources to PLSI Nostradamus (`nostradamus/plan`), which screens it against the care context and adds predictions
    and a review date. When the request is from the Plan flow with the pick already made (or the user named the

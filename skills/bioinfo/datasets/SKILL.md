@@ -37,11 +37,16 @@ read each candidate's series page and its sample characteristics, not its title.
    that shares discovery's origin). Re-deposited or overlapping samples count as the same origin.
 5. **The platform and the processing.** Raw counts or CEL files can be reprocessed alike; FPKM-only or
    normalised-only series limit the methods (say which). Note a platform subset (one GPL inside a series).
+   RNA-seq reprocessed on a small disk: salmon on the transcript set, no decoys, gene level by tximport, FASTQs
+   read compressed one at a time (an index near 1 GB; a genome aligner's needs 4-100 GB).
 6. **It is what it says.** Read the sample characteristics, not the title (a series filed under one disease can
    hold another). Compare sample, patient and barcode ids across related series (super- and subseries, one
    group's papers): a duplicate is one origin. Record which centres contributed controls (only some: a centre
    covariate). Labels or outcomes that live only in a paper's supplement are found now and linked by id.
    A processed matrix the authors deposited is preferred to a raw bundle too large for the plan; say which.
+   **Every column maps to a donor by a written key** (column names, a key file, the sample records): check it from
+   the header and the metadata now. With none, the labels written on the raw files (CEL names, run records, the
+   SDRF) are the route, by reprocessing; never assign by order, expression or correlation.
 7. **What the data cannot answer.** No VDJ libraries means no clonotypes; 3' chemistry rarely calls TCR V genes; no
    phase label means no phase correction. Write it as the row's reason when it removes an aim.
 

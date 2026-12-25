@@ -11,7 +11,7 @@ import sys
 import time
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from plsi.errors import InstanceLocked, NotFound, ValidationError, warn
 
@@ -45,14 +45,19 @@ def hash12(prefixed_hash: str) -> str:
     return prefixed_hash.removeprefix("sha256:")[:12]
 
 
+def create_new(path: Path, private: bool = False) -> IO[bytes]:
+    """Open a file that must not exist yet for binary writing; `private` files are created owner-only (0o600) where
+    the OS supports it, never readable by others in between."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    return os.fdopen(os.open(path, flags, 0o600 if private else 0o666), "wb")
+
+
 def atomic_write_bytes(path: Path, data: bytes, private: bool = False) -> None:
-    """Write via a temp file and rename; `private` files (secrets) are created owner-only (0o600) where the OS
-    supports it."""
+    """Write via a temp file and rename; `private` files (secrets) are created owner-only (`create_new`)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
     try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600 if private else 0o666)
-        with os.fdopen(fd, "wb") as fh:
+        with create_new(tmp, private) as fh:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())

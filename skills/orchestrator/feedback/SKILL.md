@@ -47,7 +47,7 @@ join and no token. Data Controller clears it before the user sees the send card 
    plsi feedback report --file <work>/feedback-draft.json
    ```
 
-   `report` adds the timed setup stages (once: a later report leaves out times already sent; `paused` minutes in the
+   `report` adds the timed setup stages (once: a later report leaves out times a sent report carried; `paused` minutes in the
    timeline were a break, never time spent), checks the message and writes `usage-report_<YYYYMMDD-HHMMSS>.md` (the
    user's copy) and `.json` (the message). `GATE_FAILED`: rewrite the named entries and run it again.
 
@@ -60,7 +60,7 @@ join and no token. Data Controller clears it before the user sees the send card 
    "send"): the same card. `email` is null (no feedback address set): no card; say the report is saved.
 
 4. **Send.** Send: email `email.to`, `email.subject` and `email.body` exactly as drafted, from the user's Grok email;
-   one line that it went; the routine **"PLSI Mothership replies"** is created or updated by the primary hub
+   then `plsi feedback sent --file <the .json>` (the receipt that its setup times went); one line that it went; the routine **"PLSI Mothership replies"** is created or updated by the primary hub
    (another hub asks it hub to hub; `shared/hub`, Mothership replies): the Mothership's receipt or refusal arrives in the user's Grok email and wakes it. Edit: ask
    what to change in one chat line, apply it to the draft, then steps 1-3 again. Just keep it: one line with the file
    name.

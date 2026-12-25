@@ -98,7 +98,7 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    changed: the send goes on as consented (packing and the send mode are unchanged), with no card. Once per new
    marker, the run's result line adds "PLSI's consent text was reworded; what you share is unchanged" with
    `mothership/consent.md` attached, and remember "Consent wording <marker> noted". A send card of an earlier run still unanswered: this run does
-   nothing more (that card stays the one open card, `orchestrator/conduct`); an answer on it goes on as below.
+   nothing more (that card stays open, `orchestrator/conduct`, Cards); an answer on it goes on as below.
 
    Every bot-to-bot step of the send runs in the session room **"Mothership sync"** (`shared/sessions`): you, Data
    Controller and, when on the team, Explorer. Before each run check that the room still exists; when the user

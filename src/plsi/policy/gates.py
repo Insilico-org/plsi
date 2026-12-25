@@ -9,17 +9,17 @@ from typing import Any
 import pydantic
 
 from plsi.clock import now
-from plsi.errors import GateFailed, NetworkError, NotFound, ValidationError, violation
+from plsi.errors import GateFailed, NetworkError, NotFound, ValidationError, violation, warn
 from plsi.events import Event
 from plsi.files import load_json
 from plsi.map import mapper, registry
-from plsi.map.models import CoordinateValue, MapContract, StateDocument
+from plsi.map.models import CareContext, CoordinateValue, MapContract, Schedule, StateDocument
 from plsi.models import SourceRef, violations_from
 from plsi.policy import evidence
 from plsi.policy.fold import LIVE_STATES, PlanView, plans
 from plsi.policy.models import PlanInput
 from plsi.policy.screen import SCREEN_MAX_AGE_DAYS, screening_context
-from plsi.vocab import CoordinateKind, EventType, EvidenceClass, GateId, PredictionTarget, Severity, TimeBasis, ValueStatus
+from plsi.vocab import ActionCategory, CoordinateKind, EventType, EvidenceClass, GateId, PredictionTarget, Severity, TimeBasis, ValueStatus
 
 SOURCE_UNVERIFIED = f"SOURCE_UNVERIFIED: no ok ledger entry within {evidence.LEDGER_MAX_AGE_DAYS} days"
 
@@ -192,7 +192,25 @@ def parse_plan(data: Any) -> PlanInput:
         raise GateFailed([{**v, "rule": GateId.G4} if v["path"].startswith("claims") else v for v in found]) from None
 
 
+def schedule_changes(care: CareContext, plan: PlanInput) -> list[str]:
+    """Drug and supplement actions whose schedule differs from the one recorded for the same item (by RxNorm code,
+    else its name in the description): a change the user should see, not a gate."""
+    out = []
+    for a in plan.actions:
+        if a.category not in (ActionCategory.DRUG, ActionCategory.SUPPLEMENT) or not isinstance(a.schedule, Schedule):
+            continue
+        for item in care.medications:
+            same = a.code == item.code if a.code and item.code else item.text.lower() in a.description.lower()
+            if same and item.schedule is not None and item.schedule != a.schedule:
+                out.append(f"{a.local_id}: {item.text} is recorded as {item.schedule.dump()}, the plan has {a.schedule.dump()}")
+    return out
+
+
 def check(instance: str, file: str) -> dict[str, Any]:
-    """`plan check`: all gates (live verification), writes nothing except ledger lines."""
-    require(instance, parse_plan(load_json(file)))
+    """`plan check`: all gates (live verification), writes nothing except ledger lines; a schedule that differs from
+    the recorded one is a SCHEDULE_CHANGE warning."""
+    plan = parse_plan(load_json(file))
+    require(instance, plan)
+    for change in schedule_changes(mapper.context(instance), plan):
+        warn("SCHEDULE_CHANGE", change)
     return {"ok": True, "violations": []}

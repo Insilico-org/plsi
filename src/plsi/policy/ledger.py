@@ -22,7 +22,7 @@ from plsi.models import ExternalText, SourceRef, sanitize_external
 from plsi.paths import plsi_home
 from plsi.policy import ctgov
 from plsi.policy.models import Verification
-from plsi.policy.records import ID_PATTERNS, _esummary, _retracted, _titled, cite_url, label_query
+from plsi.policy.records import ID_PATTERNS, cite_url, esummary, label_query, retracted, titled
 from plsi.vocab import ReferenceKind, SourceKind
 
 LEDGER_MAX_AGE_DAYS = 30
@@ -49,7 +49,7 @@ def _ext(text: str | None, cap: int, origin: str) -> ExternalText | None:
     return sanitize_external(text, cap, origin) if text else None
 
 
-def _log(kind: SourceKind, ident: str, found: Found, url: str | None) -> Verification:
+def record(kind: SourceKind, ident: str, found: Found, url: str | None) -> Verification:
     v = Verification(kind=kind, id=ident, ok=found.ok, checked_at=now(), canonical_url=url,
                      title=_ext(found.title, CAP_TITLE, kind.value), authors=_ext(found.authors, CAP_AUTHORS, kind.value),
                      journal=_ext(found.journal, CAP_TITLE, kind.value), year=found.year or None)
@@ -66,11 +66,11 @@ def _author_line(names: list[str]) -> str | None:
 
 
 def _check_pmid(ident: str) -> Found:
-    item = _esummary([ident]).get(ident) or {}
+    item = esummary([ident]).get(ident) or {}
     authors = _author_line([str(a.get("name") or "") for a in item.get("authors") or [] if isinstance(a, dict)])
-    found = Found(_titled(item), item.get("title"), authors, item.get("fulljournalname") or item.get("source"),
+    found = Found(titled(item), item.get("title"), authors, item.get("fulljournalname") or item.get("source"),
                   str(item.get("pubdate") or "")[:4] or None)
-    return found._replace(ok=False, title=f"Retracted: {found.title}") if _retracted(item.get("pubtype") or []) else found
+    return found._replace(ok=False, title=f"Retracted: {found.title}") if retracted(item.get("pubtype") or []) else found
 
 
 def _europepmc_doi(ident: str) -> dict[str, Any]:
@@ -146,7 +146,7 @@ def verify(kind: str, id: str) -> dict[str, Any]:  # noqa: A002 - CLI dest name
     if not found.ok:
         warn("NOT_VERIFIED", f"{kind} {id} was looked up and does not resolve: not a citable source")
         url = None
-    return _log(k, id, found, url).dump()
+    return record(k, id, found, url).dump()
 
 
 def latest_verification(kind: str, ident: str) -> Verification | None:

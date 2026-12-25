@@ -76,6 +76,7 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Role physician: what the evidence says on X; courses, CME | Clinical Evidence (`clinev/review`); Liaison (`liaison/education`) |
 | Role researcher: Mothership hypotheses, a proposal | on the Research Orchestrator: the **Research loop** in `shared/hub` (Cohort Analyst `analyst/hypothesize`, Grant Writer `grants/proposal`); from another hub, **Another hub's work** below |
 | Role researcher: targets, repurposing, a target's hallmarks | on the Research Orchestrator: Target Hunter (`targets/discover`, `targets/hallmarks`; budget as `lab/research` step 2); from another hub, the same |
+| Role researcher: targets from a disease's own omics data | on the Research Orchestrator: `lab/target-study` (the Bioinformatician computes, the user approves each gate); from another hub, the same |
 | Role researcher: a field map, who works on X | on the Research Orchestrator: Landscape (`landscape/literature`, `landscape/kol`); from another hub, the same |
 
 Specialists propose dosed options in their domain; only Nostradamus records a plan (`nostradamus/plan`).

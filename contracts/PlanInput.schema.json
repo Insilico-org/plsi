@@ -73,6 +73,9 @@
         "schedule": {
           "anyOf": [
             {
+              "$ref": "#/$defs/Schedule"
+            },
+            {
               "type": "string"
             },
             {
@@ -377,6 +380,31 @@
       "title": "RevisionRule",
       "type": "object"
     },
+    "Schedule": {
+      "additionalProperties": false,
+      "description": "When a medication or supplement is taken, kept on this computer like `dose`: the weekdays (none: every day)\nand the local times of day, HH:MM (none: once on each of those days).",
+      "properties": {
+        "times": {
+          "items": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "maxItems": 24,
+          "title": "Times",
+          "type": "array"
+        },
+        "weekdays": {
+          "items": {
+            "$ref": "#/$defs/Weekday"
+          },
+          "maxItems": 7,
+          "title": "Weekdays",
+          "type": "array"
+        }
+      },
+      "title": "Schedule",
+      "type": "object"
+    },
     "SourceKind": {
       "enum": [
         "pmid",
@@ -451,6 +479,20 @@
       ],
       "title": "Unknown",
       "type": "object"
+    },
+    "Weekday": {
+      "description": "A day of a medication or supplement schedule, in ISO order (Monday first).",
+      "enum": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "title": "Weekday",
+      "type": "string"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",

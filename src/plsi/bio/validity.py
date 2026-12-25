@@ -83,6 +83,10 @@ def _set(file: str, direction: ScoreDirection, draws: int, rng: random.Random, f
             "auroc_within_strata": rounded(_auroc(items, True)), "auroc_within_strata_ci": interval(boot_within)}
 
 
+def _above_chance(ci: list[float] | None) -> bool:
+    return bool(ci) and ci[0] > 0.5
+
+
 def score_validity(file: str, direction: str, bootstrap: int, seed: int, secondary: str | None = None) -> dict[str, Any]:
     """`file` (and `secondary`): id, score, label (1 positive, 0 negative), stratum (the frozen unit: team, lab,
     study). The orientation is given, never chosen from the result."""
@@ -91,12 +95,8 @@ def score_validity(file: str, direction: str, bootstrap: int, seed: int, seconda
     d, rng, flags = ScoreDirection(direction), random.Random(seed), []
     primary = _set(file, d, bootstrap, rng, flags, "primary")
     second = _set(secondary, d, bootstrap, rng, flags, "secondary") if secondary else None
-
-    def above(ci: list[float] | None) -> bool:
-        return bool(ci) and ci[0] > 0.5
-
-    signal = BioRule.DEGENERATE_SCORE.value not in flags and above(primary["auroc_ci"]) and (
-        second is None or above(second["auroc_within_strata_ci"]))
+    signal = BioRule.DEGENERATE_SCORE.value not in flags and _above_chance(primary["auroc_ci"]) and (
+        second is None or _above_chance(second["auroc_within_strata_ci"]))
     return {"direction": direction, "bootstrap": bootstrap, "seed": seed, "primary": primary, "secondary": second,
             "verdict": "signal" if signal else "no_signal",
             "licenses": ("rank within the tested range, with the interval" if signal else

@@ -11,6 +11,7 @@ from plsi.errors import EnvironmentProblem, NotFound, ValidationError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MAPS_DIR = REPO_ROOT / "maps"  # the shipped State Maps
+IN_CHECKOUT_HOME = REPO_ROOT / "instances"  # the in-checkout data folder; `plsi doctor` names `plsi home move`
 # repo data the package reads from its folder; a non-editable (wheel) install leaves them behind
 REPO_DATA = ("maps", "mothership/consent.md", "mothership/references")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -45,8 +46,21 @@ def require_repo_data() -> None:
                                  hint=f"<repo> is the PLSI folder; {', '.join(missing)} not found under {REPO_ROOT}")
 
 
+def holds_data(folder: Path) -> bool:
+    """The folder exists and holds anything but hidden files."""
+    return folder.is_dir() and any(not p.name.startswith(".") for p in folder.iterdir())
+
+
+def default_home() -> Path:
+    """Where PLSI keeps its data without PLSI_HOME: outside the code checkout, so a reset or reinstall keeps it."""
+    return Path.home() / ".plsi"
+
+
 def plsi_home() -> Path:
-    return Path(os.environ.get("PLSI_HOME") or REPO_ROOT / "instances")
+    """PLSI_HOME, else IN_CHECKOUT_HOME while it holds data (`plsi doctor` names the move), else default_home()."""
+    if env := os.environ.get("PLSI_HOME"):
+        return Path(env)
+    return IN_CHECKOUT_HOME if holds_data(IN_CHECKOUT_HOME) else default_home()
 
 
 def instance_dir(name: str, *, must_exist: bool = True) -> Path:

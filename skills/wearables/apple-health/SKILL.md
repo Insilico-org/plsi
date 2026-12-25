@@ -10,16 +10,16 @@ read only, and only in a chat open in the iPhone app. A desktop or web chat and 
 first read in a chat shows a permission card on the phone. It also carries what other apps write into Apple Health (Garmin,
 Oura, Withings), but not every metric a vendor's own app shows (a readiness or battery score). The P.R.O. iPhone app
 (`plsi refs show pro_app`) is the fallback, only when the user cannot use Grok Bot's connection. The daily rows go
-through `wearables/import` steps 3-6.
+through `wearables/import` steps 2-6.
 
 ## When to use
 
 - A `request` to connect Apple Health (an iPhone user, with or without an Apple Watch), or to import a range from it
   (the first connect, or PLSI's check-in asking for a closed month not yet recorded).
 - Not when Open Wearables already links Apple Health: read it there (`wearables/import`), never the same source twice.
-  With Google Health also connected, `wearables/import` keeps one app per metric.
-- History older than the connection gives, or a metric it does not give: the Apple Health export
-  (`wearables/google-health` step 1 says how) goes to `wearables/import`.
+  With Google Health also connected, one source per metric (`wearables/import` step 3).
+- History older than the connection gives, or a metric it does not give: the Apple Health export (Health -> profile
+  -> Export All Health Data) goes to `wearables/import` step 1.
 
 ## Steps
 
@@ -69,8 +69,7 @@ through `wearables/import` steps 3-6.
    "scale", "cuff"), never a device, app or account name. P.R.O.: `get_daily_metrics` and `get_workouts`; detail
    payloads (`fetch_health_data`) only when a map needs them, and at once: they are kept only about 48 hours.
 
-5. **Import.** Continue with `wearables/import` steps 3-6 on `daily.csv` (calendar-month means, closed months, at
-   least 15 nights or days, one dry run and one `question`).
+5. **Import.** Continue with `wearables/import` steps 2-6 on `daily.csv`, kept with `--app apple-health`.
 
 6. **Return** in the same ONE `result`: the connection used, the range retrieved (first and last day with data per
    metric), the metrics it gave and those it did not, and the pointer to the Apple Health export for older data and

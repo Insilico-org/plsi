@@ -35,6 +35,9 @@ _TOKEN_WORDS = {
     "billion": "10*9", "billions": "10*9", "microliter": "uL", "microlitre": "uL", "microliters": "uL",
     "microlitres": "uL", "milliliter": "mL", "millilitre": "mL", "deciliter": "dL", "decilitre": "dL", "liter": "L",
     "litre": "L",
+    # US customary length and weight, as scales and tape measures print them
+    "in": "[in_i]", "inch": "[in_i]", "inches": "[in_i]", '"': "[in_i]", "lb": "[lb_av]", "lbs": "[lb_av]",
+    "pound": "[lb_av]", "pounds": "[lb_av]",
     # Cyrillic, as Russian-language reports print units
     "ммоль": "mmol", "мкмоль": "umol", "нмоль": "nmol", "пмоль": "pmol", "моль": "mol", "кг": "kg", "г": "g",
     "мг": "mg", "мкг": "ug", "нг": "ng", "пг": "pg", "л": "L", "дл": "dL", "мл": "mL", "мкл": "uL", "нл": "nL",
@@ -48,6 +51,10 @@ _TOKEN_WORDS = {
     "сек": "s", "с": "s", "мс": "ms", "мин": "min", "ч": "h", "час": "h", "часа": "h", "часов": "h", "дн": "d",
     "день": "d", "дней": "d", "нед": "wk", "мес": "mo", "год": "a", "лет": "a",
 }
+# UCUM symbols a structured dose (dose_unit) may carry, also on the Mothership wire: amounts, and annotations for
+# counted forms
+DOSE_UNITS = frozenset({"mg", "g", "ug", "ng", "mL", "L", "uL", "[iU]", "[IU]", "U", "mmol", "umol", "meq", "%",
+                        "{tablet}", "{capsule}", "{puff}", "{drop}", "{spray}", "{patch}", "{dose}"})
 UNIT_PREFIXES = {"": 1.0, "k": 1e3, "d": 1e-1, "c": 1e-2, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15}
 _BASES = (("[iu]", "[IU]"), ("iu", "[IU]"), ("mol", "mol"), ("kat", "kat"), ("eq", "eq"), ("g", "g"), ("l", "L"),
           ("u", "U"))
@@ -100,7 +107,7 @@ def known_unit(unit: str | None) -> bool:
                            or bool(re.fullmatch(r"10\*\d+/u?L|[kmunp]?(g|mol|eq)(/[dmu]?L)?", unit)))
 
 
-def _family(unit: str | None) -> str | None:
+def unit_family(unit: str | None) -> str | None:
     """Dimension family of a unit; units in one family are inter-convertible by generic scaling."""
     u = normalize_unit(unit)
     if u is None:

@@ -10,12 +10,16 @@ from typing import Any
 
 from plsi import errors, paths
 from plsi.events import Event
-from plsi.life.models import Observation
+from plsi.life.models import Observation, item_key
+from plsi.life.reconcile import status_clashes
 from plsi.life.store import EventStore
 from plsi.map import biolearn, derive, units
 from plsi.map.models import CoordinateValue, Derive, MapContract, MapCoordinate, Provenance, SeriesPoint, SetItem
 from plsi.models import SHA256_RE
 from plsi.vocab import ClinicalStatus, Comparator, CoordinateKind, DeriveEngine, MatchKind, ObservationKind, TimeBasis, ValueStatus
+
+
+_CLOSED = (ClinicalStatus.STOPPED, ClinicalStatus.RESOLVED)
 
 
 def hybrid(c: MapCoordinate) -> bool:
@@ -34,6 +38,13 @@ def accepts(c: MapCoordinate, o: Observation) -> bool:
     return o.fasting is True or (o.fasting is None and "fasting" in (code.display or "").lower())
 
 
+def _month_mean(month: list[SeriesPoint]) -> SeriesPoint:
+    """One point for a month's readings: their mean, count `n` and events, dated by the last of them."""
+    n = sum(p.n for p in month)
+    return SeriesPoint(t=month[-1].t, value=float(f"{sum(p.value * p.n for p in month) / n:.6g}"),
+                       event_ids=[e for p in month for e in p.event_ids], n=n)
+
+
 def series(points: list[SeriesPoint]) -> list[SeriesPoint]:
     """A coordinate's history (oldest-first readings): every reading of the latest calendar month (UTC), and one
     point per earlier month, the mean of its readings with their count `n` and events, dated by its last reading. A
@@ -43,29 +54,21 @@ def series(points: list[SeriesPoint]) -> list[SeriesPoint]:
     latest = points[-1].t.strftime("%Y-%m")
     out: list[SeriesPoint] = []
     month: list[SeriesPoint] = []
-
-    def close() -> None:
-        if month:
-            n = sum(p.n for p in month)
-            out.append(SeriesPoint(t=month[-1].t, value=float(f"{sum(p.value * p.n for p in month) / n:.6g}"),
-                                   event_ids=[e for p in month for e in p.event_ids], n=n))
-            month.clear()
-
     for p in points:
         key = p.t.strftime("%Y-%m")
-        if month and month[-1].t.strftime("%Y-%m") != key:
-            close()
+        if month and (month[-1].t.strftime("%Y-%m") != key or key == latest or p.comparator is not None):
+            out.append(_month_mean(month))
+            month = []
         if key == latest or p.comparator is not None:
-            close()
             out.append(p)
         else:
             month.append(p)
-    close()
+    if month:
+        out.append(_month_mean(month))
     return out
 
 
 @dataclass
-
 class Point:
     t: datetime
     value: float | str | None  # str = methylation artifact sha256
@@ -86,19 +89,28 @@ class Point:
 
 
 def set_items(events: list[Event], kind: ObservationKind, as_of: datetime) -> list[SetItem]:
-    """Active items of one kind: the latest observation per item (code, else lower text) is active/unknown and open."""
+    """Active items of one kind: the latest observation per item (plsi.life.models.item_key) is active/unknown and
+    open; one whose status clashes with another at the same time (plsi.life.reconcile) is unknown, never dropped.
+    `since` is the item's first observation after it was last stopped or resolved."""
+    mine = sorted((e for e in events if e.payload.kind == kind), key=lambda e: e.payload.effective_at)
     latest: dict[tuple[str, str], Event] = {}
-    for e in sorted((e for e in events if e.payload.kind == kind), key=lambda e: e.payload.effective_at):
+    since: dict[tuple[str, str], datetime] = {}
+    for e in mine:
+        key = item_key(e.payload)
+        if e.payload.clinical_status in _CLOSED:
+            since.pop(key, None)
+        else:
+            since.setdefault(key, e.payload.effective_at)
+        latest[key] = e
+    clashing = status_clashes(mine)
+    items = []
+    for key, e in latest.items():
         o = e.payload
-        latest[(o.code.system.value, o.code.code) if o.code else ("text", o.original_text.lower())] = e
-    items = [
-        SetItem(text=e.payload.original_text, code=e.payload.code, dose=e.payload.dose,
-                dose_quantity=e.payload.dose_quantity, dose_unit=e.payload.dose_unit,
-                clinical_status=e.payload.clinical_status, event_id=e.id)
-        for e in latest.values()
-        if e.payload.clinical_status not in (ClinicalStatus.STOPPED, ClinicalStatus.RESOLVED)
-        and (e.payload.effective_end is None or e.payload.effective_end > as_of)
-    ]
+        if e.id in clashing or (o.clinical_status not in _CLOSED and (o.effective_end is None or o.effective_end > as_of)):
+            items.append(SetItem(text=o.original_text, code=o.code, dose=o.dose, dose_quantity=o.dose_quantity,
+                                 dose_unit=o.dose_unit, schedule=o.schedule, since=since.get(key), until=o.effective_end,
+                                 clinical_status=ClinicalStatus.UNKNOWN if e.id in clashing else o.clinical_status,
+                                 event_id=e.id))
     return sorted(items, key=lambda i: (i.text.lower(), i.event_id))
 
 
@@ -247,12 +259,10 @@ class Projection:
             raise errors.DependencyMissing("biolearn is not installed", hint=errors.CLOCKS_EXTRA)
         key = (sha, t.date())
         if key not in self._clock_runs:  # every biolearn clock of this map in one run per sample and draw day
-            import pandas as pd  # available whenever biolearn is
-
-            betas = pd.read_csv(paths.safe_join(self.store.dir, "artifacts", "methylation", f"{sha}.csv.gz"), index_col=0)
+            betas = paths.safe_join(self.store.dir, "artifacts", "methylation", f"{sha}.csv.gz")
             names = [x.derive.model for x in self.m.coordinates if x.derive and x.derive.engine == DeriveEngine.BIOLEARN]
             age = derive.age_at(self.birth_year, t)
-            self._clock_runs[key] = biolearn.run(names, betas.set_axis(["sample"], axis=1), age=age, sex=self.subject.sex)
+            self._clock_runs[key] = biolearn.run_file(names, betas, age=age, sex=self.subject.sex)
         value = self._clock_runs[key][d.model]
         if isinstance(value, str):
             raise ValueError(value)

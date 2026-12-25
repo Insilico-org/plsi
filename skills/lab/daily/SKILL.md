@@ -9,7 +9,7 @@ The Daily research of `lab/research`: its "step 3" and "the session flow above" 
 
 Research that runs by itself on usage the user would not spend, for every role. Two routines on you do it,
 whatever the number of projects: **"PLSI research run"**, started by code through its webhook, and **"PLSI research
-watchdog"**, every hour. Code picks the project of each run (`plsi research run --start`); the run works that one
+watchdog"**, every 2 hours while research is on. Code picks the project of each run (`plsi research run --start`); the run works that one
 project's active topic move by move (`lab/run`), posts one line in that project's room and never touches another
 project, and its end asks for the next run. The share is one daily **target** for all research, split across the
 projects still working today: a project that stops for the day (its topic answered or out of directions, its first
@@ -123,7 +123,7 @@ direction worth writing up, that is the user's decision (step 3).
      <U>` (read again), post its `room_line` in that project's room (`room`; with none, find the room "<project
      title> · Project", save it with `plsi research project --room <destination> --project <id>` and post there)
      and its `inbox` notice, if any, in your own chat (Daily research step 8)."
-   - **"PLSI research watchdog"**: every hour. "Read `U` (`CheckSubscriptionUsage`) as a percent from 0 to 100 (a
+   - **"PLSI research watchdog"**: every 2 hours, made only while the share is above 0. "Read `U` (`CheckSubscriptionUsage`) as a percent from 0 to 100 (a
      value it gives from 0 to 1 is a fraction: times 100). Run `plsi research watchdog --usage <U>` and do what its
      `then` says, and with `quota_renewed`, its `then` too. A reply with `in_place` is a run: do it as "PLSI
      research run" does after its `--start`."
@@ -132,7 +132,7 @@ direction worth writing up, that is the user's decision (step 3).
    itself, please open the routine PLSI research run on your desktop, copy its "POST to" address and its "key",
    and add them with the secret card as PLSI_RESEARCH_HOOK_URL and PLSI_RESEARCH_HOOK_KEY." Never in chat
    (`shared/team`, Keys); `plsi keys status` shows both set once they are added. Until they are, nothing breaks:
-   each watchdog check does one run in place, so research still spends its share, one run an hour. A recreated
+   each watchdog check does one run in place, so research still spends its share, one run per check. A recreated
    "PLSI research run" has a new "POST to" address and key, and so does one whose webhook refused (the inbox says
    `needs you: the research webhook refused`): ask ONCE again, in the same words.
 
@@ -150,10 +150,11 @@ direction worth writing up, that is the user's decision (step 3).
    chat with you only what needs them (step 8).
 
    **"Off" on the share card, and "Daily research off", are one action**: `plsi research budget --share 0`. The
-   chain stops at the end of the run in progress; the watchdog stays and costs only its hourly check. A project
+   chain stops at the end of the run in progress; delete "PLSI research watchdog" too, since each check costs usage
+   even with nothing to do, and make it again when a share above 0 is set. A project
    the user wants to pause is `plsi research project --hold <id>` (it keeps its room, topics and cursors, is never
    worked and takes no part of the day) and `--resume <id>` starts it again; a project closed (`plsi research
-   project --close <id>`) is never worked. No routine changes for any of these.
+   project --close <id>`) is never worked. Holding, resuming or closing a project changes no routine.
 
 2. **Each run, for the project code picks:** `plsi research run --start` names the project, its room and the
    first move. Read where that project stands (`plsi research project --show <id>`), nothing from another

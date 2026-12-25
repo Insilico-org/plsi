@@ -7,6 +7,9 @@ reference once instead of once per clock.
 
 biolearn imports torch at module import, although only its deep models use it; when torch is not installed,
 an inert stand-in is registered so the linear clocks load without the multi-hundred-MB dependency.
+
+When this Python cannot import biolearn but `plsi clocks install` made the side environment (plsi.clockenv),
+`available`, `clocks` and `run_file` answer from there.
 """
 
 from __future__ import annotations
@@ -20,8 +23,10 @@ import types
 import warnings
 from collections.abc import Iterator
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
+from plsi import clockenv
 from plsi.errors import CLOCKS_EXTRA, DependencyMissing
 from plsi.vocab import Sex
 
@@ -63,7 +68,8 @@ def _gallery() -> Any:
         raise DependencyMissing(f"biolearn is not importable: {exc}", hint=CLOCKS_EXTRA) from None
 
 
-def available() -> bool:
+def _here() -> bool:
+    """biolearn imports in this Python."""
     try:
         _gallery()
         return True
@@ -71,9 +77,15 @@ def available() -> bool:
         return False
 
 
+def available() -> bool:
+    return _here() or clockenv.ready()
+
+
 @lru_cache(maxsize=1)
 def clocks() -> list[dict[str, Any]]:
     """[{name, year, tissue, output, unit, source, usage_note}] for every biolearn aging clock, sorted by name."""
+    if not _here() and clockenv.ready():
+        return clockenv.call({"op": "clocks"})
     out = []
     for name, d in _gallery().model_definitions.items():
         output = str(d.get("output") or "")
@@ -141,3 +153,13 @@ def run(names: list[str], betas: Any, *, age: float | None, sex: Sex) -> dict[st
                 except Exception as exc:  # noqa: BLE001 - one clock failing must not hide the others
                     out[n] = f"biolearn {n} failed: {exc}"
     return out
+
+
+def run_file(names: list[str], betas_csv: Path, *, age: float | None, sex: Sex | str) -> dict[str, float | str]:
+    """`run` on a one-sample beta CSV (CpG index, one column), here or in the side environment."""
+    if not _here() and clockenv.ready():
+        return clockenv.call({"op": "run", "names": names, "betas": str(betas_csv), "age": age, "sex": Sex(sex).value})
+    import pandas as pd
+
+    betas = pd.read_csv(betas_csv, index_col=0)
+    return run(names, betas.set_axis(["sample"], axis=1), age=age, sex=Sex(sex))

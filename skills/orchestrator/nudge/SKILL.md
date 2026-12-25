@@ -52,11 +52,12 @@ For each active plan whose start date has passed (`plsi status --instance <insta
   plain words: "Your walking plan: how many of the 3 planned sessions this week, and any side effects?"
 - **Record card.** A New record thread adds, per plan, to Data Processor's record card: missing measurements; per action the
   doses or sessions done of those planned since adoption and the longest gap; any side effect since adoption (what,
-  when it started, still present, stopped the action?); plus "Record these answers". Pass the answers in the
-  `reviewer/review` request, so Reviewer asks nothing again.
-- **The reply** goes to Data Processor (`processor/intake`, "Adherence and side effects"); hand off to Reviewer (`reviewer/review`) only
-  when adherence is low or a side effect is reported, without waiting for the review date. No reply is recorded as
-  nothing, not as zero.
+  when it started, still present, stopped the action?), recorded on the card's own "Record" option
+  (`orchestrator/conduct`, Cards). Pass the answers in the `reviewer/review` request, so Reviewer asks nothing again.
+- **The reply** to the weekly line is the user's own words: it goes to Data Processor (`processor/intake`,
+  "Adherence and side effects") as the request's `approval`, and only what it says is recorded; a reply that does
+  not mention side effects records none. Hand off to Reviewer (`reviewer/review`) only when adherence is low or a
+  side effect is reported, without waiting for the review date. No reply is recorded as nothing, not as zero.
 
 ## Rules
 

@@ -34,29 +34,30 @@ def cite_url(kind: SourceKind, ident: str) -> str | None:
     return references.get(CITED_AT[kind]).cite_url.format(id=ident) if kind in CITED_AT else None
 
 
-def _retracted(pub_types: list[Any]) -> bool:
+def retracted(pub_types: list[Any]) -> bool:
     return RETRACTED in (str(t).lower() for t in pub_types)
 
 
-def _titled(item: dict[str, Any]) -> bool:
+def titled(item: dict[str, Any]) -> bool:
     return bool(item.get("title")) and not item.get("error")
 
 
-def _ncbi_params(**params: Any) -> dict[str, Any]:
-    return {**params, "tool": "plsi", "email": keys.get("NCBI_EMAIL"), "api_key": keys.get("NCBI_API_KEY")}
+def ncbi(utility: str, **params: Any) -> Any:
+    """One NCBI E-utilities JSON call (`esearch`, `esummary`, ...), with the contact NCBI asks for and the user's key."""
+    return net.get_json_keyed(f"{references.api_base('ncbi_eutils')}/{utility}.fcgi",
+                              {**params, "retmode": "json", "tool": "plsi", "email": keys.get("NCBI_EMAIL")}, "NCBI_API_KEY")
 
 
-def _esummary(ids: list[str]) -> dict[str, Any]:
+def esummary(ids: list[str]) -> dict[str, Any]:
     """PubMed esummary: {pmid: summary}. An invalid PMID still answers, with an `error` and no title."""
-    base = references.api_base("ncbi_eutils")
-    return net.get_json(f"{base}/esummary.fcgi", _ncbi_params(db="pubmed", id=",".join(ids), retmode="json")).get("result", {})
+    return ncbi("esummary", db="pubmed", id=",".join(ids)).get("result", {})
 
 
 def label_query(search: str, limit: int, **params: Any) -> dict[str, Any]:
     """openFDA drug label search; zero hits (openFDA answers 404 NOT_FOUND) are an empty result."""
     try:
-        return net.get_json(f"{references.api_base('openfda_label')}/drug/label.json",
-                            {"search": search, "limit": limit, **params, "api_key": keys.get("OPENFDA_API_KEY")})
+        return net.get_json_keyed(f"{references.api_base('openfda_label')}/drug/label.json",
+                                  {"search": search, "limit": limit, **params}, "OPENFDA_API_KEY")
     except NetworkError as exc:
         if exc.status == 404 and "NOT_FOUND" in exc.body:
             return {"meta": {"results": {"total": 0}}, "results": []}

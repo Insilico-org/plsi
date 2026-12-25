@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plsi"
-version = "0.6.1"
+version = "0.7.0"
 description = "Personal Longevity State Interface: State Map contracts and a JSON CLI toolbelt for Grok Bot"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 dependencies = ["pydantic>=2", "PyYAML"]
 
 [project.optional-dependencies]
-clocks = ["biolearn>=0.9,<1", "pandas>=2.1,<3", "seaborn"]  # DunedinPACE breaks under pandas 3; seaborn is imported but undeclared
+clocks = ["biolearn>=0.9,<1", "pandas>=2.1,<3", "seaborn"]  # DunedinPACE breaks under pandas 3; biolearn imports seaborn without declaring it
 dev = ["pytest>=8", "numpy>=1.24"]  # numpy: the flow cytometry tests
 pdf = ["matplotlib>=3.8"]  # plsi report --format pdf
 flow = ["numpy>=1.24"]  # plsi journal flow entries (FCS files)

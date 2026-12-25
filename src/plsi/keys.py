@@ -45,6 +45,7 @@ UNLOCKS: dict[str, str] = {
     "PLSI_RESEARCH_HOOK_URL": "the \"PLSI research run\" routine's POST-to address: the research chain asks for its next run",
     "PLSI_RESEARCH_HOOK_KEY": "the \"PLSI research run\" routine's webhook key (with PLSI_RESEARCH_HOOK_URL)",
     "MOTHERSHIP_PROFESSIONAL_TOKEN": "plsi mothership whoami, release, findings, prereg, finding and professional send",
+    "PLSI_HLT_URL": "HLT server override (staging or local); default the hlt_communal reference",
     "PLSI_HOME": "instance directory",
     "PLSI_DEBUG": "redacted tracebacks on stderr when 1",
     "PLSI_ENV_FILE": "alternative .env path",
@@ -146,10 +147,35 @@ def _form(name: str) -> tuple[re.Pattern[str], str] | None:
     return next((form for end, form in FORMS.items() if name.endswith(end)), None)
 
 
+def _refused_file() -> Path:
+    return plsi_home() / "keys-refused.json"
+
+
+def _fingerprint(value: str) -> str:
+    return files.sha256_hex(value.encode("utf-8"))[:16]
+
+
+def mark_refused(name: str, value: str) -> None:
+    """A service refused this key: kept (the variable and a fingerprint of the value, never the value) until the key
+    is set to another value."""
+    files.atomic_write_json(_refused_file(), {**_refused(), name: _fingerprint(value)}, private=True)
+
+
+def is_refused(name: str, value: str) -> bool:
+    """A service refused this very value of the key (`mark_refused`)."""
+    return _refused().get(name) == _fingerprint(value)
+
+
+def _refused() -> dict[str, str]:
+    return files.load_json(_refused_file()) if _refused_file().is_file() else {}
+
+
 def status() -> dict[str, bool]:
     """Every known variable -> whether it is set, directly or through its mapped secret. Never returns values; a set
-    value of the wrong form (an email without @) is a `KEY_MALFORMED` warning naming the variable only."""
+    value of the wrong form (an email without @) is a `KEY_MALFORMED` warning, and a value a service refused
+    (`mark_refused`) a `KEY_REFUSED` warning, naming the variable only."""
     file_values, mapped = load_env_file(), aliases()
+    refused = _refused()
     out = {}
     for name in UNLOCKS:
         value = _value(name, file_values) or (_value(mapped[name], file_values) if name in mapped else None)
@@ -157,6 +183,8 @@ def status() -> dict[str, bool]:
         form = _form(name)
         if value and form and not form[0].fullmatch(value.strip()):
             errors.warn("KEY_MALFORMED", f"{name} is set but is not {form[1]}: set it again with the secret card")
+        if value and refused.get(name) == _fingerprint(value):
+            errors.warn("KEY_REFUSED", f"{name} was refused by its service: replace it with a valid key, or remove it")
     return out
 
 

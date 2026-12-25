@@ -5,8 +5,6 @@ description: Use as PLSI Coach when the user wants an exercise plan - dose exerc
 
 # PLSI exercise plan
 
-**Status: placeholder**.
-
 ## When to use
 
 - "Give me a workout plan", "I want to get fitter".
@@ -80,10 +78,13 @@ rest, range), a ladder written with commas ("50, 60, 70 kg"): never a reason dra
 condition, an injury, a medicine, a value).
 
 1. **Read** the ask (focus, minutes, what to leave out), an adopted exercise plan (`plsi status --instance
-   <instance>`, so the session fits it), the latest sleep, resting heart rate and HRV on `sleep_activity`,
-   limits in `care_context`, and the last two weeks of training:
+   <instance>`, so the session fits it), last night's recovery, limits in `care_context`, and the last two weeks of
+   training. Recovery is in the wearable store: per metric (sleep, resting heart rate, HRV) the primary (or only) source's
+   `last` day, its `last_value` and the user's `usual`. Nights are dated by the wake-up day: no sleep dated today
+   means last night is not in yet, and the session says so.
 
    ```bash
+   plsi wearables status --instance <instance>
    plsi hevy check
    plsi hevy workouts --since <14 days ago> > <PLSI_HOME>/work/<thread>/hevy-workouts.json
    ```

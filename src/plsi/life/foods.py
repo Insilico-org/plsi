@@ -16,6 +16,7 @@ from plsi.errors import ValidationError
 from plsi.models import Model, parse
 
 REF = "fooddata_central"
+KEY = "FDC_API_KEY"
 DATA_TYPES = "Foundation,SR Legacy,Survey (FNDDS)"  # generic foods and mixed dishes; a branded food has its own label
 # diet map coordinate -> FoodData Central nutrient numbers in order of preference (energy: 208, else Atwater)
 NUTRIENTS = {"energy_intake": ("208", "958", "957"), "protein_intake": ("203",), "fiber_intake": ("291",),
@@ -37,11 +38,11 @@ class Meal(Model):
     portions: list[Portion] = Field(min_length=1, max_length=MAX_PORTIONS)
 
 
-def _key() -> str:
-    key = keys.get("FDC_API_KEY")
-    if key is None:
-        errors.warn("FDC_DEMO_KEY", "FDC_API_KEY is not set: DEMO_KEY allows about 10 requests an hour")
-    return key or "DEMO_KEY"
+def _get(path: str, params: dict[str, Any]) -> Any:
+    """One FoodData Central call with the user's key, else (unset or refused) DEMO_KEY."""
+    if keys.get(KEY) is None:
+        errors.warn("FDC_DEMO_KEY", f"{KEY} is not set: DEMO_KEY allows about 10 requests an hour")
+    return net.get_json_keyed(f"{references.api_base(REF)}{path}", params, KEY, anonymous="DEMO_KEY")
 
 
 def _per_100g(nutrients: list[dict[str, Any]], number: str, value: str) -> dict[str, float]:
@@ -60,8 +61,7 @@ def food(query: str, limit: int = 8) -> dict[str, Any]:
     """`plsi meals food`: candidate foods for the user's words, each with its nutrients per 100 g."""
     if not 1 <= limit <= 25:
         raise ValidationError("--limit is 1-25", code="BAD_LIMIT")
-    doc = net.get_json(f"{references.api_base(REF)}/foods/search",
-                       {"query": query, "dataType": DATA_TYPES, "pageSize": limit, "api_key": _key()})
+    doc = _get("/foods/search", {"query": query, "dataType": DATA_TYPES, "pageSize": limit})
     foods = (doc or {}).get("foods") or []
     measures = _measures([f["fdcId"] for f in foods]) if foods else {}
     return {"foods": [{"fdc_id": f["fdcId"], "description": f.get("description"), "data_type": f.get("dataType"),
@@ -73,7 +73,7 @@ def food(query: str, limit: int = 8) -> dict[str, Any]:
 def _measures(ids: list[int]) -> dict[int, list[dict[str, Any]]]:
     """fdc id -> the food's own household measures with their gram weights ("1 cup slices": 109 g), so a portion the
     user gives in cups or pieces becomes grams from the table, never a guess; "Quantity not specified" is left out."""
-    doc = net.get_json(f"{references.api_base(REF)}/foods", {"fdcIds": ",".join(map(str, ids)), "api_key": _key()})
+    doc = _get("/foods", {"fdcIds": ",".join(map(str, ids))})
     out = {}
     for f in doc or []:
         rows = []
@@ -93,9 +93,8 @@ def compute(file: str, out: str) -> dict[str, Any]:
     `computed`, the portions kept). A nutrient a food lacks leaves that nutrient out of the meal, never a zero."""
     meal = parse(Meal, files.load_json(file), "meal")
     ids = sorted({p.fdc_id for p in meal.portions})
-    doc = net.get_json(f"{references.api_base(REF)}/foods",
-                       {"fdcIds": ",".join(map(str, ids)), "format": "abridged",
-                        "nutrients": ",".join(sorted({x for xs in NUTRIENTS.values() for x in xs})), "api_key": _key()})
+    doc = _get("/foods", {"fdcIds": ",".join(map(str, ids)), "format": "abridged",
+                          "nutrients": ",".join(sorted({x for xs in NUTRIENTS.values() for x in xs}))})
     table = {int(f["fdcId"]): f for f in doc or []}
     if missing := [i for i in ids if i not in table]:
         raise ValidationError(f"FoodData Central has no food {', '.join(map(str, missing))}", code="FOOD_NOT_FOUND",

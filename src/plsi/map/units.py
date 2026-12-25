@@ -26,6 +26,9 @@ def display(unit: str | None) -> str:
 KAT_IN_U = 6e7  # enzyme activity: 1 kat = 1 mol/s = 6e7 umol/min = 6e7 U, by definition (SI)
 # time in seconds, by definition (UCUM: mo and a are the mean Julian month and year)
 TIME = {"ms": 1e-3, "s": 1.0, "min": 60.0, "h": 3600.0, "d": 86400.0, "wk": 604800.0, "mo": 2629800.0, "a": 31557600.0}
+# length in metres and the avoirdupois pound in grams, exact by definition (NIST SP 330; UCUM [in_i], [lb_av])
+LENGTH = {"mm": 1e-3, "cm": 1e-2, "m": 1.0, "km": 1e3, "[in_i]": 0.0254}
+POUND_G = 453.59237
 
 
 def _sig(x: float) -> float:
@@ -33,13 +36,18 @@ def _sig(x: float) -> float:
 
 
 def _term(t: str) -> tuple[str, float] | None:
-    """One side of a UCUM unit -> (base, scale): mg -> (g, 1e-3), 10*3 -> (#, 1e3), % -> ('', 0.01), ukat -> (U, 60)."""
+    """One side of a UCUM unit -> (base, scale): mg -> (g, 1e-3), 10*3 -> (#, 1e3), % -> ('', 0.01), ukat -> (U, 60),
+    [in_i] -> (length, 0.0254), [lb_av] -> (g, 453.59237)."""
     if m := re.fullmatch(r"10\*(\d+)", t):
         return "#", 10.0 ** int(m.group(1))
     if t in ("", "1", "%"):
         return "", 0.01 if t == "%" else 1.0
     if t in TIME:
         return "time", TIME[t]
+    if t in LENGTH:
+        return "length", LENGTH[t]
+    if t == "[lb_av]":
+        return "g", POUND_G
     for base in UNIT_BASES:
         if t.endswith(base) and t[: -len(base)] in UNIT_PREFIXES:
             scale = UNIT_PREFIXES[t[: -len(base)]]

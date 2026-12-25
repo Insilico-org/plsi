@@ -24,6 +24,10 @@ description: Use as PLSI Data Processor when PLSI hands over health data the use
 An instance `plsi` does not list yet (`INSTANCE_NOT_FOUND`, often mid-setup): record nothing and reply `blocked: the
 record is not created yet` (`shared/team`, People and instances); PLSI sends it again once it exists.
 
+A file PLSI cannot read (`unsupported` from `plsi inbox save`, or `UNSUPPORTED_FORMAT` from `ingest`: a VCF or a
+23andMe-style raw genotype file): record nothing and say it in the `result` for the user, as the hint words it:
+"<the file> is kept, not read: PLSI has no genome importer yet."
+
 ### PDF or photo
 
 1. Hash the file (the hash goes into `origin.file_sha256`; the filename never does):
@@ -36,10 +40,12 @@ record is not created yet` (`shared/team`, People and instances); PLSI sends it 
    for clear photos of them, and record the rest meanwhile.
 2. Extract every item into `obs.json`, a list of ObservationInput (`contracts/ObservationInput.schema.json`). One value per item; keep the unit as printed; `value_comparator` for censored results such as `<0.5`.
    A medication or supplement whose source states a dose: keep the wording in `dose` (it never leaves the computer)
-   and, when it names one amount per dose, also fill `dose_quantity` (a number > 0) and `dose_unit` (a UCUM symbol:
-   `mg`, `g`, `ug`, `mL`, `[iU]`, `U`, `mmol`, or an annotation for counted forms such as `{tablet}`, `{capsule}`,
-   `{puff}`, `{drop}`). Both or neither; leave them out when the amount is unclear, a range, or only a frequency.
-   Only this amount and unit may be shared with the Mothership, never the wording or the schedule.
+   and, when it names one amount per dose, also fill `dose_quantity` (a number > 0) and `dose_unit` (a UCUM symbol
+   from the list in `dose_unit` of `contracts/ObservationInput.schema.json`, e.g. `mg` or `{tablet}`). Both or
+   neither; leave them out when the amount is unclear, a range, or only a frequency. When it names the days or the
+   times, also fill `schedule`: `weekdays` (`mon` ... `sun`; none for every day) and `times` (local `HH:MM`; none for
+   once a day), e.g. `{"weekdays": ["mon", "thu"], "times": ["08:00"]}`. Only the amount and unit may be shared with
+   the Mothership, never the wording or the schedule.
    A result printed with its reference range gets `ref_low` and/or `ref_high` in the result's unit, exactly as
    printed on that report (it changes between labs and years; never fill it from elsewhere; "<5.2" is `ref_high`
    only), and the lab's own mark (H, L, HH or LL, critical, A or *) goes to `flag` (`high`, `low`, `critical`,
@@ -93,7 +99,9 @@ record is not created yet` (`shared/team`, People and instances); PLSI sends it 
    misprint (`mmo/L` is `mmol/L`) are checked against the report: its printed reference range, the test's usual
    values, the other results on the page. The one reading the report supports goes in `unit`, the printed unit in
    `unit_printed`, the value never changes, and the check runs again; the Record card shows it ("HbA1c 38 mmol/L,
-   read as mmol/mol -> 5.6 %"). Two readings fit, or none: ask about that item in the step's `question` (step 4).
+   read as mmol/mol -> 5.6 %"). The same for a unit the source did not print, from any source (a CSV or FHIR row,
+   a device export, a typed value, a photo): the unit you gave it is on the Record card as read ("weight 80, no
+   unit given: read as kg"), never only in the record. Two readings fit, or none: ask about that item in the step's `question` (step 4).
    No reading at all for a test that is right usually means another coordinate (Lp(a) in nmol/L is not the mass
    one; RDW in fL is RDW-SD): fix the code, not the unit. `no map reads this code`: recorded but not
    projected (a urine test, for now); list it in the `result` (step 5). Nothing is ingested while a row fails.
@@ -118,23 +126,32 @@ record is not created yet` (`shared/team`, People and instances); PLSI sends it 
      "Were you fasting for this test?" in the `question` (Fasting / Not fasting / Not sure), never assume either.
    - **Undated items** (an imported note, a history line with no date): never the setup day or today. Use the
      date the document gives (its year with `effective_basis: "assumed"` when only a year is known) or ask once for
-     the batch in the `question`.
+     the batch in the `question`. A month without a day ("09/2026") is `"2026-09"`, kept as that month.
 
 4. Dry run, then send ONE `question` handoff to PLSI that lists the items, each as printed with where it lands
    ("Total cholesterol 5.4 mmol/L -> total cholesterol"; "Record these 14 results from 14 Sep 2026?"
    Record / Edit / Cancel) together with every open code choice and uncertain date; ingest after the `answer`. "Edit"
    comes back with the user's corrections as text: apply them, dry-run again and ingest without a new question unless
    the corrections raise a new code choice or date. Ingest
-   without asking only when the request names a standing approval, quotes the user's own words asking to record
-   these items, quotes their earlier card answer on this thread, or is relayed by the user's own Chief of Staff or
-   another PLSI hub with the user's request in plain words ("save my mother's reports", "add the new chemistry
-   panel"); the `result` then says who relayed it and what was recorded, so the user sees it. A consent line with
-   neither a quote nor a relayed request is not consent:
+   without asking only when the request carries an `approval` for these items (`shared/team`, Handoff format: the
+   user's card answer, or their own words asking to record them, also when the user's Chief of Staff passed them on)
+   or names a standing approval; the `result` then says what was recorded and on whose words. Record only what the
+   approved words say: an answer that does not mention side effects records none, never "no side effects". Anything
+   else is not consent:
 
    ```bash
    plsi ingest --instance <instance> --file obs.norm.json --dry-run
    plsi ingest --instance <instance> --file obs.norm.json
    ```
+
+   `conflicts` in the dry run, each with the recorded event it meets (`with`), go in the same question, both sides
+   named: `status` (the same item active and stopped at one time: "Stopped / Still taking"), `stated` (a value the
+   user told or PLSI assumed, now on the report: "Replace 'about 5.4' with the report's 5.38?"), `same_draw` (one
+   result dated by its day and by its time), `month` (a second mean for a month). Ingest refuses a conflict with the
+   record (`INGEST_CONFLICT`) until it is resolved: the answer that takes the new row adds `--replace <event id>`
+   (one per event; the event is retracted for the row in the same write), one that keeps the record drops the row,
+   and a genuine second reading gets `"repeat": true`. A conflict between two rows of this input (`with`
+   "index <n>") is not refused: fix the rows.
 
 5. **Project and return.** Any ingest or retraction makes every saved state stale: project the maps that cover the
    new items and every map already listed in `plsi status` `states`, then send ONE `result` to PLSI:
@@ -209,8 +226,18 @@ After ingesting any `lifestyle` item, project `lifestyle_context` with the other
 From PLSI Reviewer (`reviewer/review`) or the weekly check-in, relayed by PLSI. No dedicated kind exists; use these:
 
 - Adherence: kind `intervention`, one item per action and period; `original_text` "adherence: <action> (plan
-  <plan_id>)", `value_quantity` the count done, `unit` "sessions" or "doses", `effective_at` / `effective_end` the
-  period, `value_text` "of <n> planned; gaps: <dates>". Record the counts as stated; unknown is not recorded.
+  <plan_id>)", `effective_at` / `effective_end` the period, and the one value `value_text` "<done> of <n> sessions
+  planned" (or "doses"), then "; gaps: <dates>". Record the counts as stated; unknown is not recorded. For a
+  medication or supplement recorded with a `schedule`, `<n>` is `plsi doses planned --instance <instance> --event
+  <its event id> --from <period start> --to <period end>` (`planned`), within the item's own start and end.
+- Medications from Apple Health: PLSI reads them in an open iPhone chat when the user asks (31 days a read), keeps
+  the JSON with `plsi inbox save` and hands it over; run `plsi ingest --apple-medications <file>` (dry run first). Each shared medication is an item active as of the
+  read's last day (archived: stopped), with the schedule its scheduled doses show (the weekdays only from a read
+  of 14 days or more, so a shorter one gives the times alone: ask the days); Apple Health gives no strength,
+  so ask for the dose on the record card. The logged doses become one adherence item per medication: a dose not
+  logged is not a dose missed, so say "as logged". `NO_MEDICATIONS`: tell the user that either none is recorded or
+  none is shared (Health -> Medications -> the medication -> Options -> Data Sources & Access -> Grok Bot), and that
+  a PDF or a screenshot of the list works too. `DOSES_WITHOUT_MEDICATION`: a logged item not shared; say which.
 - Side effect or adverse event: kind `symptom`, `original_text` the effect as stated, `effective_at` the onset,
   `clinical_status` `active` or `resolved`, `value_text` "reported during plan <plan_id>; action stopped: yes|no".
   The link to the action is the user's report, not a diagnosis.

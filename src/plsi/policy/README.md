@@ -12,7 +12,7 @@ model-derived oracles. Commands are listed in `src/plsi/commands.py` (`plsi evid
 | `screen` | each drug or supplement action against its openFDA label (ingredient via `plsi.rxnav`) |
 | `gates` | G1-G8, run by `plan check`, `plan record` and `plan adopt` |
 | `fold` | plans folded from the log with their status history and scores |
-| `plan` | `plan record/adopt/review/list` |
+| `plan` | `plan record/adopt/reschedule/review/list` |
 | `score` | `due`, `score` and calibration |
 | `mcp` | a minimal MCP streamable-HTTP client |
 | `oracles` | PandaClaw and PandaOmics over MCP: outbound text built in code, the egress ledger, the daily call cap |

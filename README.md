@@ -15,6 +15,10 @@ This repo supplies:
   group), gate-checked, posted to Insilico's relay only after the user joins; research notes by the user's own Grok
   email; for invited physicians and researchers, the data catalog, releases and the findings ledger
 - usage reports for the PLSI team (`plsi feedback`), sent only on the user's approval from their own Grok email
+- opt-in contributions to Human Longevity Therapeutics (HLT), the community encyclopedia of lifespan compounds
+  (`plsi hlt`, `plsi refs show hlt_communal`): after the user joins, the bot researches or reviews one drug the user
+  picks from published papers; only public data about compounds leaves, checked by Data Controller, never the user's
+  health data
 - autoresearch (`<PLSI_HOME>/research/`, `plsi research`): one folder per topic with questions, hypotheses and
   findings as linked Markdown (an Obsidian vault), research projects that group topics and notes, and an optional
   chain of runs that spends the daily share of the weekly usage the user sets; code computes every verdict
@@ -101,7 +105,7 @@ Pharos, RCSB PDB, AlphaFold, ChEMBL, UniProt, Open Genes, oracles), the append-o
 scorer. The Map is the protocol between the bots: Data Processor records and projects state documents, the other
 bots cite them by hash. Every plan and manuscript draft goes to Challenger before the user sees it; anything leaving
 the computer passes the code gate, then Data Controller; predictions are scored by `plsi score`, never by the bot that
-made them. One instance per person (`plsi init --relation self|family|other|sample`); every handoff names one.
+made them. One instance per person (`plsi init --relation self|family|other|sample`); every handoff names one. With a single instance `--instance` may be left out (not for `init`, `instances delete`, `mothership join|leave` or `hlt join|leave|rotate`); with none or several it is `INSTANCE_REQUIRED`.
 
 ## What you can import today
 
@@ -113,6 +117,7 @@ Send the file or say the value in the hub's chat; the bot in the right column re
 | Lab or clinic tables (CSV, spreadsheet), a FHIR bundle, another PLSI's export | `plsi ingest --csv` / `--fhir` / `--file` | Data Processor | a FHIR bundle only as a file you download yourself |
 | Methylation betas (CSV, CpG id per row) | `plsi ingest --methylation`, then the clocks | Data Processor | needs the clocks extra (`plsi clocks install`) |
 | Apple Health, live | the Grok Bot iPhone app (Connect apps -> iPhone -> Apple Health); fallback the P.R.O. app as a Grok connector | Wearables (`wearables/apple-health`) | read only; metrics and history as the connection gives them, the rest from the export. P.R.O.: about 90 days, no weight, blood pressure or VO2max, data passes through its servers |
+| Apple Health medications | the Grok Bot iPhone app's medications read (JSON, 31 days at a time), `plsi ingest --apple-medications` | Data Processor (`processor/intake`) | the shared medications (no strength) with the schedule their doses show, and logged doses as adherence; only in an open iPhone chat |
 | Apple Health, full history | the Health app's export zip, `plsi apple export` | Wearables (`wearables/import`) | |
 | Google Health | the user's own Google OAuth client, read-only | Wearables (`wearables/google-health`) | often only about 90 days |
 | Open Wearables (Polar, Oura, Whoop, Garmin, Suunto, Strava, Ultrahuman, ...) | a server the user runs, elsewhere or on this computer | Wearables (`wearables/open-wearables`, `wearables/import`) | on this computer only providers the server fetches; Withings, Samsung Health and Health Connect need an always-on server elsewhere |
@@ -124,7 +129,8 @@ Send the file or say the value in the hub's chat; the bot in the right column re
 
 Not possible yet, plainly:
 
-- **No genome importer.** A personal VCF, 23andMe-style raw file or whole-genome data cannot be recorded.
+- **No genome importer.** A personal VCF, 23andMe-style raw file or whole-genome data cannot be recorded: it is
+  kept in the inbox, not read (`UNSUPPORTED_FORMAT`).
 - **No insurer or patient-portal connection.** PLSI cannot sign in to an insurer or a portal; a FHIR file or PDF the
   user downloads from one can be sent like any other.
 - **Garmin only through Open Wearables**, on a server the user runs; there is no direct Garmin connection.
@@ -134,7 +140,7 @@ Not possible yet, plainly:
 
 | Package | Role |
 |---|---|
-| [`plsi.life`](src/plsi/life/README.md) | Life layer: intake (FHIR, canonical CSV, methylation, Grok-extracted JSON), deidentification, LOINC/RxNorm/UCUM normalization, the append-only event log |
+| [`plsi.life`](src/plsi/life/README.md) | Life layer: intake (FHIR, canonical CSV, methylation, Grok-extracted JSON, Apple Health medications), deidentification, LOINC/RxNorm/UCUM normalization, the reconcile step at ingest, the append-only event log, the wearable store |
 | [`plsi.map`](src/plsi/map/README.md) | Map layer: registry, selector, mapper (projection, units), storyline; calculators (convert, derive, range, course, survival) and clocks (native blood PhenoAge, map formulas, biolearn); state documents |
 | [`plsi.policy`](src/plsi/policy/README.md) | Policy layer: evidence search and verification, blocking screening, plan gates, scoring and calibration, oracles |
 | [`plsi.research`](src/plsi/research/README.md) | autoresearch: topics, projects, the move loop, verdicts, frontier, budget ledger, research notes |
@@ -143,13 +149,14 @@ Not possible yet, plainly:
 | [`plsi.mothership`](src/plsi/mothership/README.md) | the Longevity Mothership: consent and enrollment, packages, notes, the egress gate, the relay, professional access |
 | [`plsi.clinic`](src/plsi/clinic/README.md) | the physician's clinic: patient Drive folders, sync, publishing, the panel dashboard |
 | [`plsi.journal`](src/plsi/journal/README.md) | the wet-lab journal: entries, derived results, plasmids, bench calculators, the journal page |
+| `plsi.hlt` | Human Longevity Therapeutics: the account and its token, offers, holds, payload checks and sends |
 | `plsi.vocab` | every enum |
-| `plsi` (top-level modules) | the CLI and command table (`cli`, `commands`, `cmdspec`), the team and role, reports, export, feedback, references, keys, HTTP (`net`), distributions (`distributions`), extensions, the skill-page check (`skill_lint`, `plsi skills lint`), the manuscript check (`manuscript_lint`, `plsi manuscript lint`), the figure data check (`figure_check`, `plsi figure verify`), this computer's disk, memory and caches (`box`, `plsi box show/clean/guard`) |
+| `plsi` (top-level modules) | the CLI and command table (`cli`, `commands`, `cmdspec`), the team and role, the inbox for files sent in (`inbox`, `plsi inbox save/list`), cards and form pages (`cards`), release notes and the routine table for updates (`release`, `routines`), the data folder as a whole (`home`: `plsi home move`, `backup`, `restore`), the clocks side environment (`clockenv`), the tunable numbers (`tuning`), reports, export, feedback, references, keys, HTTP (`net`), distributions (`distributions`), extensions, the skill-page check (`skill_lint`, `plsi skills lint`), the manuscript check (`manuscript_lint`, `plsi manuscript lint`), the figure data check (`figure_check`, `plsi figure verify`), this computer's disk, memory and caches, and a host's readings from a probe (`box`, `plsi box show/clean/guard`) |
 
 Rules: `plsi.policy` never imports `plsi.life` and reads the world only through `plsi.map`; `plsi.life` never imports `plsi.map` or `plsi.policy`. The three layers keep a fully local deployment possible.
 
 Commands: `plsi --help` and `plsi <command> --help`; the table is `src/plsi/commands.py` plus the `commands.py`
-of `research/`, `targets/`, `mothership/`, `bio/` and `journal/`.
+of `life/`, `research/`, `targets/`, `mothership/`, `bio/`, `journal/` and `hlt/`.
 
 ## Extending PLSI
 
@@ -220,10 +227,12 @@ plsi report --instance me --map blood_phenoage
 
 Canonical CSV header: `effective_at,text,value,unit[,code_system,code,specimen,kind,fasting]`. Units may be written as
 labs print them (`mg/dl`, `µmol/l`, `×10⁹/L`, `kg/m²`): `plsi.life.normalize.normalize_unit` gives their UCUM spelling, and
-a map converts only through its own sourced factors (a scale, or a scale and an offset) or a generic metric prefix
-scale. Grok Bot users start with `plsi.md` instead.
+a map converts only through its own sourced factors (a scale, or a scale and an offset) or a generic scale (metric
+prefixes, time, and the inch and pound by their exact definitions; `lbs`, `inches` and `"` read as those). A value
+written `yes`/`no`, `positive`/`negative` or `detected`/`not detected` is a yes/no item, and a date may be a month
+(`2026-09`). Grok Bot users start with `plsi.md` instead.
 
-Optional keys go in a gitignored `.env` (copy `.env.example`); the process environment overrides it. `plsi keys status` reports booleans only. A secret the user already has under another name is used through `plsi keys map --name <VAR> --from <their name>` (`plsi keys scan` lists the names); only the names are stored.
+Optional keys go in a gitignored `.env` (copy `.env.example`); the process environment overrides it. `plsi keys status` reports booleans only. A key the service refuses (HTTP 400/401/403) is dropped for the rest of the command with a `KEY_REFUSED` warning naming it, and `plsi keys status` and `plsi doctor` name it until it is set to another value. A secret the user already has under another name is used through `plsi keys map --name <VAR> --from <their name>` (`plsi keys scan` lists the names); only the names are stored.
 
 ## Layout
 
@@ -241,13 +250,17 @@ skills/<role>/<skill>/SKILL.md      one folder per bot: orchestrator/ (Health, a
                                     shared/ (team, hub, sessions, l-llm, research-graph)
 src/plsi/                           the toolbelt (Packages above)
 team.json                           the team every hub shares (`plsi team`; under PLSI_HOME)
-instances/<name>/                   subject.json, events.jsonl, maps/user/, states/, reports/, exports/, artifacts/, mothership/
-                                    (gitignored; under PLSI_HOME when set)
-research/projects/<id>/             one research project: project.md, findings.md, notes/, data/ and topics/<topic>/
+instances/<name>/                   subject.json, events.jsonl, maps/user/, states/, reports/, exports/, artifacts/, mothership/,
+                                    wearables/ (the lasting daily store) (under PLSI_HOME, ~/.plsi by default)
+inbox/  feedback/  keys-refused.json  files sent in, usage reports and their sent receipts, the names of keys a
+                                    service refused (under PLSI_HOME)
+research/projects/<id>/             one research project: project.md, findings.md, study.md (a target study's
+                                    state, `lab/target-study`), notes/, data/ and topics/<topic>/
                                     (topic.md, log.jsonl, questions/ hypotheses/ findings/); day.json, runs.jsonl
                                     and inbox.json beside projects/ (under PLSI_HOME)
 analyses/<project>/<slug>/          one public-data analysis: protocol/ (frozen, MANIFEST.sha256), scripts/, data/,
-                                    results/ (steps/ pages, steps.jsonl), figures/ (under PLSI_HOME; no personal data)
+                                    results/ (steps/ pages, steps.jsonl), figures/, record/ (a target study's frozen
+                                    record, `bioinfo/shortlist`) (under PLSI_HOME; no personal data)
 targets/<gene>/dossier.json         one target dossier: facts gathered from the free sources, and the bot's
                                     assessment once it passes the refusals (under PLSI_HOME)
 journal/entries/<id>/              one experiment: entry.json, history.jsonl, files/; plasmids/<name>.json and

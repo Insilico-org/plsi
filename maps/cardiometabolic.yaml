@@ -5,7 +5,7 @@ kind: plsi_map
 schema_version: 1
 id: cardiometabolic
 title: Cardiometabolic markers
-map_version: 1.3.3
+map_version: 1.3.4
 claim_level: instantiated
 summary: Lipids, apolipoproteins, glycaemia, insulin resistance (HOMA-IR), blood pressure, adiposity and hs-CRP.
 tags: [cardiometabolic, lipids, glycaemia, blood_pressure]
@@ -256,16 +256,6 @@ coordinates:
     - {system: loinc, code: 8302-2, display: Body height}
     - {system: loinc, code: 8306-3, display: Body height --lying}
     - {system: loinc, code: 3137-7, display: Body height Measured}
-  conversions:
-  - from_unit: cm
-    factor: 0.01
-    source: &id003 {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}
-  - from_unit: in
-    factor: 0.0254
-    source: *id003
-  - from_unit: '[in_i]'
-    factor: 0.0254
-    source: *id003
   correspondence_type: terminology
 - id: weight
   label: Body weight
@@ -275,13 +265,6 @@ coordinates:
     codes:
     - {system: loinc, code: 29463-7, display: Body weight}
     - {system: loinc, code: 3141-9, display: Body weight Measured}
-  conversions:
-  - from_unit: lb
-    factor: 0.45359237
-    source: *id003
-  - from_unit: '[lb_av]'
-    factor: 0.45359237
-    source: *id003
   correspondence_type: terminology
 - id: bmi
   label: Body mass index
@@ -312,13 +295,6 @@ coordinates:
   label: Waist circumference
   kind: measured
   unit: cm
-  conversions:
-  - from_unit: in
-    factor: 2.54
-    source: *id003
-  - from_unit: '[in_i]'
-    factor: 2.54
-    source: *id003
   accepts:
     codes:
     - {system: loinc, code: 8280-0, display: Waist Circumference at umbilicus by Tape measure}
@@ -369,4 +345,4 @@ inference_boundaries:
 sources:
 - *id002
 - *id001
-- *id003
+- {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}

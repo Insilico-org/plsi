@@ -10,19 +10,16 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
-from plsi.events import NewEvent
-from plsi.files import parse_input_json
-from plsi.errors import UsageError, ValidationError
-from plsi.life import importers
-from plsi.life.ingest import check_document, dedupe_key, read_source, to_observation
-from plsi.life.models import Observation, Origin, Retraction
-from plsi.life.store import EventStore
+from plsi.errors import ValidationError
+from plsi.events import Event, NewEvent
+from plsi.life.ingest import check_document, dedupe_key, import_text, one_source, to_observation
+from plsi.life.models import Observation, Origin, Retraction, item_key
+from plsi.life.store import EventStore, retracted_ids
 from plsi.vocab import EventType
 
 
 def _identity(obs: Observation) -> tuple[Any, ...]:
-    code = (obs.code.system.value, obs.code.code) if obs.code else obs.original_text.lower()
-    return obs.kind.value, code, obs.effective_at.isoformat(), obs.specimen
+    return obs.kind.value, item_key(obs), obs.effective_at.isoformat(), obs.specimen
 
 
 def _content(obs: Observation) -> tuple[str, Any, Any, Any]:
@@ -32,34 +29,12 @@ def _content(obs: Observation) -> tuple[str, Any, Any, Any]:
     return key, obs.ref_low, obs.ref_high, obs.flag
 
 
-def revise(instance: str, document: str, file: str | None = None, csv: str | None = None, fhir: str | None = None,
-           dry_run: bool = False) -> dict[str, Any]:
-    """Apply the new version of `document` (ObservationInput JSON list, canonical CSV or FHIR Bundle; exactly one).
-
-    Returns {document, counts: {unchanged, replaced, added, removed, rejected}, replaced: [{old, new}], added: [id],
-             removed: [id], rejected: [{index, error}], dry_run} (dry_run writes nothing; new ids are then indexes).
-    """
-    sources = [x for x in (file, csv, fhir) if x is not None]
-    if len(sources) != 1:
-        raise UsageError("give exactly one of --file, --csv, --fhir")
-    text, sha = read_source(sources[0])
-    if file is not None:
-        imported = importers.from_json(text)
-    elif csv is not None:
-        imported = importers.from_csv(text, sha)
-    else:
-        imported = importers.from_fhir(parse_input_json(text), sha)  # Patient fields are left to plsi ingest --update
-    if imported.rejected and not dry_run:  # a rejected row would otherwise read as dropped, and be retracted
-        raise ValidationError(f"{len(imported.rejected)} row(s) of the new version are invalid; fix them first",
-                              code="REVISE_REJECTED", hint="the dry run lists them under rejected")
-    check_document(document)
-    rows = [(i, to_observation(o.model_copy(update={"origin": o.origin.model_copy(update={"document": document})})))
-            for i, o in imported.rows]
-
-    store = EventStore(instance)
-    before: dict[tuple[Any, ...], list[Any]] = defaultdict(list)
-    for e in store.observations():
-        if e.payload.origin.document == document:
+def _compare(rows: list[tuple[int, Observation]], events: list[Event], document: str) -> tuple[list, list, list, list[str]]:
+    """(unchanged, replaced, added, removed) of the new version against the document's active observations."""
+    gone = retracted_ids(events)
+    before: dict[tuple[Any, ...], list[Event]] = defaultdict(list)
+    for e in events:
+        if e.type == EventType.OBSERVATION and e.id not in gone and e.payload.origin.document == document:
             before[_identity(e.payload)].append(e)
     unchanged, replaced, added = [], [], []
     for i, obs in rows:
@@ -69,25 +44,48 @@ def revise(instance: str, document: str, file: str | None = None, csv: str | Non
             continue
         old = olds.pop(0)
         (unchanged if _content(old.payload) == _content(obs) else replaced).append((i, obs, old.id))
-    removed = [e.id for olds in before.values() for e in olds]
+    return unchanged, replaced, added, [e.id for olds in before.values() for e in olds]
 
-    fresh = [(i, obs) for i, obs, _ in replaced] + added
+
+def revise(instance: str, document: str, file: str | None = None, csv: str | None = None, fhir: str | None = None,
+           dry_run: bool = False) -> dict[str, Any]:
+    """Apply the new version of `document` (ObservationInput JSON list, canonical CSV or FHIR Bundle; exactly one;
+    a Bundle's Patient fields are left to `plsi ingest --update`). The log is read, compared and appended to under
+    one lock.
+
+    Returns {document, counts: {unchanged, replaced, added, removed, rejected}, replaced: [{old, new}], added: [id],
+             removed: [id], rejected: [{index, error}], dry_run} (dry_run writes nothing; new ids are then indexes).
+    """
+    check_document(document)
+    imported = import_text(*one_source(file=file, csv=csv, fhir=fhir))
+    if imported.rejected and not dry_run:  # a rejected row would otherwise read as dropped, and be retracted
+        raise ValidationError(f"{len(imported.rejected)} row(s) of the new version are invalid; fix them first",
+                              code="REVISE_REJECTED", hint="the dry run lists them under rejected")
+    rows = [(i, to_observation(o.model_copy(update={"origin": o.origin.model_copy(update={"document": document})})))
+            for i, o in imported.rows]
+
+    store = EventStore(instance)
     if dry_run:
-        new_ids: list[Any] = [f"index {i}" for i, _ in fresh]
+        unchanged, replaced, added, removed = _compare(rows, store.events(active=False), document)
+        new_ids: list[Any] = [f"index {i}" for i, _, _ in replaced] + [f"index {i}" for i, _ in added]
     else:
-        written = store.append_many([NewEvent(EventType.OBSERVATION, obs, dedupe_key=dedupe_key(obs)) for _, obs in fresh]) if fresh else []
-        new_ids = [event_id for event_id, _ in written]
-        reason = f"new version of document {document}"
-        retractions = [Retraction(target_event_id=old, reason=reason, replacement_event_id=new)
-                       for (_, _, old), new in zip(replaced, new_ids, strict=False)]
-        retractions += [Retraction(target_event_id=old, reason=f"not in the {reason}") for old in removed]
-        if retractions:
-            store.append_many([NewEvent(EventType.RETRACTION, r) for r in retractions])
+        with store.locked() as events:
+            unchanged, replaced, added, removed = _compare(rows, events, document)
+            fresh = [obs for _, obs, _ in replaced] + [obs for _, obs in added]
+            written = store.append_locked(events, [NewEvent(EventType.OBSERVATION, obs, dedupe_key=dedupe_key(obs))
+                                                   for obs in fresh]) if fresh else []
+            new_ids = [event_id for event_id, _ in written]
+            reason = f"new version of document {document}"
+            retractions = [Retraction(target_event_id=old, reason=reason, replacement_event_id=new)
+                           for (_, _, old), new in zip(replaced, new_ids[:len(replaced)], strict=True)]
+            retractions += [Retraction(target_event_id=old, reason=f"not in the {reason}") for old in removed]
+            if retractions:
+                store.append_locked(events, [NewEvent(EventType.RETRACTION, r) for r in retractions])
     return {
         "document": document,
         "counts": {"unchanged": len(unchanged), "replaced": len(replaced), "added": len(added), "removed": len(removed),
                    "rejected": len(imported.rejected)},
-        "replaced": [{"old": old, "new": new} for (_, _, old), new in zip(replaced, new_ids, strict=False)],
+        "replaced": [{"old": old, "new": new} for (_, _, old), new in zip(replaced, new_ids[:len(replaced)], strict=True)],
         "added": new_ids[len(replaced):],
         "removed": removed,
         "rejected": imported.rejected,

@@ -16,7 +16,9 @@ night, and predictions are scored on months. The raw data stays where it came fr
   scale. A FHIR bundle or a value stated in chat is not yours: say so in a `result` so PLSI hands it to the Data
   Processor (`processor/intake`).
 - Daily rows from `wearables/google-health` step 4 or `wearables/apple-health` step 4 (a file under
-  `<PLSI_HOME>/work/<thread>/`): start at step 3.
+  `<PLSI_HOME>/work/<thread>/`): start at step 2.
+- "Keep recent days" (the "PLSI workout" routine): steps 1 and 2 only, then a `result` with `plsi wearables status
+  --instance <instance>`; nothing is recorded.
 
 ## Steps
 
@@ -29,35 +31,41 @@ the user for an export file while one is connected. A pull refused for an expire
      read through its MCP connector or the REST API with its key from the secret store; a server on this computer
      only between the start and stop of **Sync on demand** below): list users and pick the one the request names (one
      Open Wearables user per instance, remembered by PLSI). Read the sleep summary, activity summary and time series
-     (resting heart rate, weight, blood pressure, glucose) for the range in the request. No server or no key: say so
+     (resting heart rate, weight, blood pressure, glucose) for the range in the request, and write them as daily rows
+     (`date,metric,value,unit,source`, the source a kind as in `wearables/apple-health` step 4) in one script under
+     `<PLSI_HOME>/work/<thread>/daily.csv`. No server or no key: say so
      in a `result` so PLSI hands it to `wearables/open-wearables`; a 401 or 403: the same, naming the code (its step
      8), with no second read on the same key.
    - **Google Health** (no Open Wearables): pull with `wearables/google-health`, then continue here with its daily
      rows. **Apple Health** (Grok Bot's iPhone connection, or P.R.O.): pull with `wearables/apple-health`, the same way. A source already linked to Open Wearables is read there only, never pulled twice.
    - **Apple Health export** (`export.zip`, any size): never open it yourself; `plsi apple export --file <zip>
      --out <PLSI_HOME>/work/<thread>/daily.csv` streams it into daily rows (`date,metric,value,unit,source`, the
-     source a kind: watch, phone or other, numbered when one kind has several apps) and lists the record types it
-     did not read; its `sha256` is the export's hash for step 2. Continue at step 3 with `daily.csv`, and pick one
-     source per metric there.
+     source a kind: watch, phone, cuff, scale or other, numbered when one kind has several apps) and lists the record
+     types it did not read. An export too big to attach in chat comes through the user's Drive, the route
+     `orchestrator/conduct` (Files back to the user) uses for large files.
    - **Export file:** open only the inbox path; list metrics, units, time zone, date range and sampling. A CSV
      export (any size, and every file of one app at once: never ask the user to split or batch it) becomes daily rows
      with `plsi wearables daily`: the header and a few rows tell you the date column and its format, and each metric
      the map uses gets one `--column` with how its readings make a day (`sum` for steps or minutes recorded in parts,
      `mean` for a heart rate sampled through the day, `one` for a value the app gives once a day). A reading repeated
      across exports counts once (`duplicates_dropped`); a `one` metric with two values on a day is in `conflicts`,
-     a question, never a guess. Continue at step 3 with its `daily.csv`. Binary or other formats need an `importer`
-     extension (`plsi ext list`); none installed: ask PLSI in a `result` for the PLSI Engineer (`engineer/extend`),
+     a question, never a guess; `--source` is the device's kind (watch, ring, strap, phone, cuff, scale). Binary or
+     other formats need an `importer` extension (`plsi ext list`); none installed: ask PLSI in a `result` for the PLSI Engineer (`engineer/extend`),
      then step 5 with `--ext <id> --input <file>`.
 
      ```bash
      plsi wearables daily --file <export.csv> [--file <older export.csv>] --date-col <column> --date-format <format> \
-       --column "<column>=<metric>,<unit>,<sum|mean|max|min|last|one>" --source "<app>" --out <PLSI_HOME>/work/<thread>/daily.csv
+       --column "<column>=<metric>,<unit>,<sum|mean|max|min|last|one>" --source <kind> --out <PLSI_HOME>/work/<thread>/daily.csv
      ```
 
-2. **Hash an export file** for `origin.file_sha256` (Open Wearables and Google Health reads need none):
+2. **Keep the days.** Every pull's `daily.csv` goes into the instance's lasting store first, so a work folder or a
+   rebuilt server loses no day already pulled; a day pulled again replaces the older one. `--app` is where it came
+   from (`apple-health`, `google-health`, `open-wearables`, or the exporting app in lowercase); each source is kept
+   as `<app>/<kind>`. An export's `origin.file_sha256` is the `sha256` that `plsi apple export` or `plsi wearables
+   daily` returned.
 
    ```bash
-   python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" export.zip
+   plsi wearables keep --instance <instance> --daily <PLSI_HOME>/work/<thread>/daily.csv --app <app>
    ```
 
 3. **Only what a map uses.** Record only the metrics an installed map has a coordinate for (`plsi maps show
@@ -65,14 +73,15 @@ the user for an export file while one is connected. A pull refused for an expire
    oxygen saturation, walking metrics, ...) stays in the export, listed by name in the `result`; one the user or a
    plan needs goes in the `result` as a `processor/add-map` request, and is imported once the map exists. A five-year export is then about 4 rows a month plus the weight and height readings.
 
-   **Calendar-month means** from a `daily.csv`, by `plsi wearables months` (never by hand): `--metric
+   **Calendar-month means** from the store, by `plsi wearables months` (never by hand): `--metric
    <metric>=mean` for a mean of the days, `weekly` for a weekly total (exercise minutes), `weekly-days-at-least:30`
-   for active days; `--min-days 15`; `--through` the last closed month. A month below 15 days is in `skipped`, months
-   after `--through` in `later`; each row keeps its source, for the one-app rule below, and its `how`.
+   for active days; `--through` the last closed month. A month with fewer days than PLSI's minimum (`min_days` in
+   the reply) is in `skipped`, never recorded; months after `--through` are in `later`; each row keeps its source
+   and its `how`.
 
    ```bash
-   plsi wearables months --daily daily.csv --metric sleep_min=mean --metric exercise_min=weekly \
-     --metric "exercise_min=weekly-days-at-least:30" --min-days 15 --through <YYYY-MM> --out months.csv
+   plsi wearables months --instance <instance> --metric sleep_duration=mean --metric exercise_minutes=weekly \
+     --metric "exercise_minutes=weekly-days-at-least:30" --through <YYYY-MM> --out months.csv
    ```
 
    Per metric, group by calendar month (nights dated by wake-up day;
@@ -84,30 +93,34 @@ the user for an export file while one is connected. A pull refused for an expire
    / 7), min/wk), active days (days with 30 or more of those minutes, / (days in the month / 7), d/wk), VO2max
    estimate (mL/min/kg); `cardiometabolic` for blood pressure and weight. Sleep efficiency has no code: keep it as an uncoded row with a precise label. SDNN and RMSSD
    are different measures: record each under its own coordinate, never one as the other; an HRV that names neither
-   stays uncoded unless the device's documentation says which. **One source per metric:** when a watch, a phone or another app report the same metric (an Apple
-   Health export usually does), use the device's own merged value if the export has one, else one source per metric
-   (for sleep the device worn at night); never add or average overlapping sources, and say the app and the kind of
-   source in the label ("Apple Health, watch"). An overlap you cannot resolve is a question, not a row.
+   stays uncoded unless the device's documentation says which.
 
-   **One app per metric across apps.** Google Health, Apple Health, Open Wearables and export files often
-   carry the same device's data, and their monthly means differ a little, so `plsi ingest` does not see them as
-   duplicates. Each metric has ONE primary app, kept in your permanent memory ("Steps: Apple Health"): the app that
-   reads the device worn at night for sleep, resting heart rate and HRV, the watch's app for steps and exercise
-   minutes, else the phone's. Unclear which: put it in the step's `question` (per metric, the apps that carry it).
-   Rows of another app for that metric are not recorded; list them as skipped in the `result`. Before recording a
-   month, read what is there (`plsi events list --instance <instance> --kind measurement`): a row for that metric
-   and month from another app means skip, never a second row. Two rows already recorded for one metric and month:
-   keep the primary app's and ask PLSI in the `result` to have the Data Processor retract the other
-   (`processor/intake`, Correct or retract), naming both rows.
+   **One source per metric** (the rule every wearables skill follows). A watch, a phone and the apps (Google Health,
+   Apple Health, Open Wearables, export files) often carry the same device's data, and their months differ a
+   little, so `plsi ingest` does not see them as duplicates; never add or average them. Each metric has ONE primary
+   source, stored with the instance: the device worn at night for sleep, resting heart rate and HRV, the watch for
+   steps and exercise minutes, else the phone. `plsi wearables months` refuses a metric with two sources and no
+   primary (`PRIMARY_REQUIRED`, its sources in `violations`): one clear choice by that rule is set at once, an
+   unclear one goes in the step's `question` (per metric, its sources). Months come from the primary only; the
+   other sources are in `not_primary`, listed as skipped in the `result`. The label names the app and the kind
+   ("Apple Health, watch").
+
+   ```bash
+   plsi wearables status --instance <instance>
+   plsi wearables primary --instance <instance> --metric <metric> --source <app>/<kind>
+   ```
+
+   A `primary` reply with `previous` set (the user changed device or app): the new source's months replace the
+   recorded months of `previous` that they cover, in the same ingest (step 5); earlier months stay.
+
    **Sleep duration is time asleep:** sum only the asleep segments (Apple Health `AsleepCore`, `AsleepDeep`,
    `AsleepREM`, `AsleepUnspecified`), never `InBed` or `Awake`, and merge overlapping segments before adding them up.
    A monthly mean outside 3-11 h, or a jump of more than 2 h between months, means the parsing is wrong: fix it or
    ask, never record it.
 
-   Record **closed months only**: a month still under way is not recorded until it ends. Daily device files that
-   keep arriving meanwhile are kept, and the `result` says once that they become that month's mean when it ends.
-   One row per metric and month, only with at least **15** nights (sleep, HRV SDNN or RMSSD) or **15** days (resting heart rate, steps, exercise minutes, active days); fewer:
-   skip it, never invent a mean. `effective_at` = the month's last day; `original_text` e.g. `Sleep duration
+   Record **closed months only**: a month still under way is not recorded until it ends. Days that keep arriving
+   meanwhile are kept in the store (step 2), and the `result` says once that they become that month's mean when it
+   ends. One row per metric and month, never a mean invented for a skipped one. `effective_at` = the month's last day; `original_text` e.g. `Sleep duration
    (calendar-month mean of 30 nights, 2026-09)`. A month already recorded comes back as `duplicate`. A time a
    device or app stamped is `effective_basis: document` (there is no `device` basis); a reading's time the user
    gave is `user_stated`.
@@ -115,8 +128,9 @@ the user for an export file while one is connected. A pull refused for an expire
 4. **Code once per metric, not per row.** One ObservationInput per distinct metric in `labels.json`, normalize, pick
    the candidate that matches the map coordinate when it clearly fits (label, unit, method), and copy its `code` into
    the `code_system,code` columns of every row of that metric. A scale or analyser's impedance readings go to
-   `body_composition` (`plsi maps show body_composition`): a reading with no LOINC candidate (fat-free mass, the
-   ECW/TBW ratio, a visceral fat rating) takes the map's free code as listed there; a muscle mass the device names
+   `body_composition` (`plsi maps show body_composition`): fat-free or lean body mass is `fat_free_mass` (its LOINC when
+   the search finds one, else the map's free code); a reading with no LOINC candidate (the ECW/TBW ratio, a visceral
+   fat rating) takes the map's free code as listed there; a muscle mass the device names
    skeletal or soft lean is `muscle_mass` either way, with the device's name in the label. Basal metabolic rate and
    metabolic age are the device's formula from the other readings: not recorded. Units only via `plsi calc convert`.
 
@@ -140,13 +154,14 @@ the user for an export file while one is connected. A pull refused for an expire
    plsi ingest --instance <instance> --csv device.csv
    ```
 
-   `conflicts` in the dry run: a metric and month that already has a value (or two in this file). Drop the row
-   unless it is the primary app's; then keep it and name the other row for retraction (step 3). Never ingest a
-   conflict you did not resolve.
+   A metric and month that already has a value (or two in this file) is a conflict: `plsi ingest` refuses it
+   (`INGEST_CONFLICT`, the recorded event ids in `violations`). A row of the primary source replaces the recorded
+   one: ingest again with `--replace <event id>` for each (repeatable; one ingest under one lock, never a separate
+   retraction). Any other row is dropped from the CSV. Never ingest a conflict you did not resolve.
 
 6. **Project and return.** Any ingest makes every saved state stale: project `sleep_activity` (and `cardiometabolic`
    for blood pressure or weight) and every map already listed in `plsi status` `states`, then ONE `result`: counts
-   per metric, months covered, months skipped (fewer than 15 days), uncoded rows, every projected map in `states`
+   per metric, months covered, months skipped (`skipped` and `not_primary`), months replaced, uncoded rows, every projected map in `states`
    with its hash and the gaps.
 
    ```bash
@@ -162,8 +177,8 @@ running**, which sets `$s`: a computer without systemd does not start Docker by 
 http://localhost:8000/openapi.json` answers (up to 2 minutes; still nothing: a `result` naming
 `wearables/open-wearables`), have it fetch each connected provider as the guide says, read (step 1), then `$s docker
 compose stop`, also when the read failed. Providers keep a short history (Polar about 28 days of sleep), so PLSI's
-weekly check-in sends a request every week, a sync only when no closed month is due; the fetched data stays in the
-server for the monthly import.
+weekly check-in sends a request every week, a sync only when no closed month is due; each sync's read is kept in the
+store (step 2), so a server rebuilt with a new database loses nothing already pulled.
 
 ## Rules
 
@@ -173,5 +188,5 @@ server for the monthly import.
   canonical columns. Open Wearables user ids stay in PLSI's memory, never in a record.
 - Consumer devices are not diagnostic: say so in the `result` when a value looks abnormal, and flag it `uncertain`
   (`orchestrator/urgent`) instead of judging it; never treat a CGM, cuff or ring reading as a diagnosis.
-- Never compare across devices or HRV methods; a device change is a `note` ("wearable changed 2026-10"). A new
-  primary app for a metric starts with the next closed month; months already recorded stay.
+- Never compare across devices or HRV methods; a device change is a `note` ("wearable changed 2026-10"), and its
+  new primary source replaces only the recorded months it has its own data for (step 3).

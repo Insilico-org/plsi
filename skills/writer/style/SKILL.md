@@ -122,6 +122,10 @@ acronyms already defined. The target journal's rules come first; this page fills
 - Figures are drawn by Visualizer (`visualizer/figures`) from the results files; the Writer writes their legends
   (the title, what each panel shows, n, abbreviations, icon credits) and asks for a redraw when a number, an order
   or a term in a figure no longer matches the text.
+  A figure from an analysis step page, or one the Writer drew with its own script, is never a paper figure: it goes
+  to Visualizer for a redraw, without step names, amendment numbers, seeds, banners or file paths.
+- Each main figure goes after the paragraph that first cites it in the Results, its legend directly under it;
+  never a figures or legends section after the Methods. Figures are numbered in the order the text first cites them.
 
 ## Deliverables
 

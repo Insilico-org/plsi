@@ -1,25 +1,31 @@
-"""Modality importers (JSON, FHIR, canonical CSV, methylation) -> Imported. No network calls."""
+"""Modality importers (JSON, FHIR, canonical CSV) -> Imported; files PLSI keeps but cannot read. No network calls."""
 
 from __future__ import annotations
 
 import csv
-import gzip
 import io
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import pydantic
 
+from plsi.errors import ValidationError
+from plsi.files import parse_input_json
+from plsi.life.deid import (
+    contains_identifier,
+    patient_identifiers,
+    patient_subject_fields,
+)
 from plsi.life.models import ORIGINAL_TEXT_MAX, ObservationInput
-from plsi.life.deid import contains_identifier, patient_identifiers, patient_subject_fields
-from plsi.clock import now
-from plsi.errors import CLOCKS_EXTRA, DependencyMissing, ValidationError
-from plsi.files import atomic_write_bytes, parse_input_json, sha256_hex
 from plsi.models import violations_from
-from plsi.vocab import ClinicalStatus, CodeSystem, Comparator, ObservationKind, OriginKind, TimeBasis
+from plsi.vocab import (
+    ClinicalStatus,
+    CodeSystem,
+    Comparator,
+    ObservationKind,
+    OriginKind,
+)
 
 CSV_COLUMNS = ("effective_at", "text", "value", "unit", "code_system", "code", "specimen", "kind", "fasting", "dose_quantity", "dose_unit")
 CSV_REQUIRED = ("effective_at", "text", "value", "unit")
@@ -40,8 +46,23 @@ _KINDS = {
     "Condition": ObservationKind.CONDITION, "AllergyIntolerance": ObservationKind.ALLERGY,
 }
 _NUMBER_RE = re.compile(r"(<=|>=|<|>)?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
-_CSV_BOOL = {"true": True, "yes": True, "1": True, "false": False, "no": False, "0": False}
-METHYLATION_CHUNK_ROWS = 200_000  # CpG rows read at a time
+CSV_BOOL = {"true": True, "yes": True, "1": True, "positive": True, "detected": True,
+             "false": False, "no": False, "0": False, "negative": False, "not detected": False}
+# files PLSI keeps but cannot read (README, Not possible yet): a VCF, or a raw genotype table (23andMe, AncestryDNA,
+# MyHeritage) whose header names rsid, chromosome and position
+_VCF_NAME_RE = re.compile(r"\.[bv]cf(\.gz)?$", re.IGNORECASE)
+_GENOTYPE_RE = re.compile(rb"^#?\s*\"?rsid\"?\s*[\t,]\s*\"?chromosome\"?\s*[\t,]\s*\"?position", re.IGNORECASE | re.MULTILINE)
+SNIFF_BYTES = 8192  # the head of a file read for its format
+UNSUPPORTED_HINT = ("kept, not read: PLSI has no genome importer, so a VCF, 23andMe-style raw file or whole-genome data "
+                    "cannot be recorded")
+
+
+def unsupported_format(data: bytes, name: str = "") -> str | None:
+    """The kind of a file PLSI cannot read, from its first bytes and its name (never stored), else None."""
+    head = data[:SNIFF_BYTES]
+    if head.startswith(b"##fileformat=VCF") or _VCF_NAME_RE.search(name):
+        return "a VCF genotype file"
+    return "a raw genotype file" if _GENOTYPE_RE.search(head) else None
 
 
 @dataclass
@@ -146,18 +167,21 @@ def _status(res: dict[str, Any]) -> ClinicalStatus:
     return _STATUS.get(str(raw or "").lower(), ClinicalStatus.UNKNOWN)
 
 
-def _fhir_items(res: dict[str, Any]) -> list[dict[str, Any]]:
-    """Allowlisted fields of one resource -> partial ObservationInput dicts (no origin)."""
+def _fhir_items(res: dict[str, Any]) -> list[dict[str, Any] | str]:
+    """Allowlisted fields of one resource -> partial ObservationInput dicts (no origin), or the error of a part
+    that cannot be one ("NO_VALUE: ...")."""
     rtype = res.get("resourceType")
     if rtype == "Observation":
         start, end = _effective(res, "effective")
         base = {"kind": ObservationKind.MEASUREMENT.value, "effective_at": start, "effective_end": end}
         parts = [(res.get("code"), res)] if _value(res) is not None or not res.get("component") else []
         parts += [(c.get("code"), c) for c in res.get("component") or []]
-        out = []
+        out: list[dict[str, Any] | str] = []
         for concept, holder in parts:
             code, label = _code(concept)
-            out.append({**base, "code": code, "original_text": label, **(_value(holder) or {"__error": "NO_VALUE: no supported value[x]"})})
+            value = _value(holder)
+            out.append({**base, "code": code, "original_text": label, **value} if value is not None
+                       else "NO_VALUE: no supported value[x]")
         return out
     kind = _KINDS[rtype]
     if kind == ObservationKind.MEDICATION:
@@ -204,13 +228,15 @@ def from_fhir(bundle: dict[str, Any], file_sha256: str) -> Imported:
             continue
         items = _fhir_items(res)
         for j, item in enumerate(items):
+            if isinstance(item, str):
+                out.rejected.append({"index": index, "error": item})
+                continue
             item = {k: v for k, v in item.items() if v is not None}
             if (text := item.get("original_text")) and len(text) > ORIGINAL_TEXT_MAX:
                 item["original_text"] = text[:ORIGINAL_TEXT_MAX]
+                out.warnings.append(f"TEXT_CUT: {index} (label cut to {ORIGINAL_TEXT_MAX} characters)")
             texts = [str(item.get(k)) for k in ("original_text", "value_text", "dose", "dose_unit", "unit") if item.get(k)]
-            if error := item.pop("__error", None):
-                out.rejected.append({"index": index, "error": error})
-            elif any(contains_identifier(t, identifiers) for t in texts):
+            if any(contains_identifier(t, identifiers) for t in texts):
                 out.rejected.append({"index": index, "error": "IDENTIFIER_IN_TEXT: text contains a patient identifier"})
             elif not item.get("effective_at"):
                 out.rejected.append({"index": index, "error": "MISSING_DATE: no effective[x], onset[x] or recorded date"})
@@ -226,7 +252,8 @@ def from_fhir(bundle: dict[str, Any], file_sha256: str) -> Imported:
 def from_csv(text: str, file_sha256: str) -> Imported:
     """Canonical long CSV, header required: CSV_COLUMNS, the first four (CSV_REQUIRED) present.
 
-    A numeric value (optionally prefixed by <, <=, >, >=) -> value_quantity (+ value_comparator); otherwise value_text.
+    A numeric value (optionally prefixed by <, <=, >, >=) -> value_quantity (+ value_comparator); yes/no, positive/
+    negative or detected/not detected -> value_bool; otherwise value_text.
     kind defaults to measurement. Other columns -> dropped_columns (names only). origin record_id = data row index.
     """
     reader = csv.DictReader(io.StringIO(text))
@@ -243,9 +270,11 @@ def from_csv(text: str, file_sha256: str) -> Imported:
             continue
         if m := _NUMBER_RE.fullmatch(cell["value"]):
             value: dict[str, Any] = {"value_quantity": float(m[2]), "value_comparator": m[1]}
+        elif (flag := CSV_BOOL.get(cell["value"].lower())) is not None:
+            value = {"value_bool": flag}
         else:
             value = {"value_text": cell["value"] or None}
-        fasting = _CSV_BOOL.get(cell["fasting"].lower())
+        fasting = CSV_BOOL.get(cell["fasting"].lower())
         data = {
             "kind": cell["kind"] or ObservationKind.MEASUREMENT.value, "original_text": cell["text"],
             "code": {"system": system, "code": code} if code else None, "unit": cell["unit"] or None,
@@ -254,57 +283,4 @@ def from_csv(text: str, file_sha256: str) -> Imported:
             "origin": {"kind": OriginKind.CSV.value, "file_sha256": file_sha256, "record_id": str(i)}, **value,
         }
         out.add(i, {k: v for k, v in data.items() if v is not None})
-    return out
-
-
-# ---------------------------------------------------------------- methylation
-
-def from_methylation(path: Path, instance_dir: Path, sample: str | None, file_sha256: str, effective_at: datetime | None) -> Imported:
-    """Methylation beta matrix CSV (first column CpG id, then one column per sample). Requires pandas (clocks extra).
-
-    Streams the file; several sample columns require `sample`. Drops rs* and ch.* probes; sample names are not stored.
-    Writes artifacts/methylation/<sha256>.csv.gz (columns: cpg,beta) and returns ONE artifact observation whose
-    value_text is the artifact sha256. Without effective_at the time is now() with basis assumed (never scores).
-    """
-    try:
-        import pandas as pd
-    except ImportError:
-        raise DependencyMissing("methylation import needs pandas from the clocks extra", hint=CLOCKS_EXTRA) from None
-    columns = list(pd.read_csv(path, nrows=0).columns)
-    samples = columns[1:]
-    if not samples:
-        raise ValidationError("methylation file needs a CpG id column and at least one sample column", code="METHYLATION_FORMAT")
-    if sample is None and len(samples) > 1:
-        raise ValidationError(f"the file has {len(samples)} sample columns", code="SAMPLE_REQUIRED", hint="pass --sample COL")
-    column = sample if sample is not None else samples[0]
-    if column not in samples:
-        raise ValidationError("--sample does not name a sample column", code="SAMPLE_NOT_FOUND")
-    buf, kept, dropped = io.StringIO(), 0, 0
-    buf.write("cpg,beta\n")
-    try:
-        for chunk in pd.read_csv(path, usecols=[columns[0], column], index_col=0, dtype={column: "float64"}, chunksize=METHYLATION_CHUNK_ROWS):
-            betas = chunk[column].dropna()
-            probe = betas.index.astype(str)
-            keep = ~(probe.str.startswith("rs") | probe.str.startswith("ch."))
-            dropped += int((~keep).sum())
-            betas = betas[keep]
-            if ((betas < 0) | (betas > 1)).any():
-                raise ValidationError("beta values must lie in [0, 1] (M-values are not supported)", code="METHYLATION_FORMAT")
-            betas.to_csv(buf, header=False, lineterminator="\n")
-            kept += len(betas)
-    except ValueError as exc:
-        raise ValidationError(f"unreadable methylation matrix: {exc}", code="METHYLATION_FORMAT") from None
-    if not kept:
-        raise ValidationError("no CpG beta values left after dropping rs*/ch.* probes", code="METHYLATION_FORMAT")
-    data = gzip.compress(buf.getvalue().encode("utf-8"), mtime=0)
-    artifact = sha256_hex(data)
-    atomic_write_bytes(instance_dir / "artifacts" / "methylation" / f"{artifact}.csv.gz", data)
-    out = Imported(warnings=[f"DROPPED_PROBES: {dropped}"] if dropped else [])
-    out.add(0, {
-        "kind": ObservationKind.ARTIFACT.value, "code": {"system": CodeSystem.CPG.value, "code": "methylation_betas"},
-        "original_text": "DNA methylation beta values", "value_text": artifact,
-        "effective_at": effective_at or now(),
-        "effective_basis": (TimeBasis.USER_STATED if effective_at else TimeBasis.ASSUMED).value,
-        "origin": {"kind": OriginKind.METHYLATION.value, "file_sha256": file_sha256},
-    })
     return out

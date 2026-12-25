@@ -66,6 +66,9 @@ none named: Nature and Cell guidelines, below). The Insilico house style of `vis
   descriptive arm (another subtype, a descriptive cohort) goes to a supplementary figure. Axes within the valid
   range (an AUC from 0.5 or 0 to 1, never past 1). A figure with one panel has no panel letter. A panel whose
   points all sit at one value (every FDR at 1) shows nothing: plot the effect sizes instead.
+  One quantity per axis: a second quantity (a correlation beside a percentage) gets its own axis, never a rescale
+  (rho x 100) on the first. A reference line marks a threshold or an expectation on that axis, never a count taken
+  from another analysis.
 - **Final check:** look at every PNG at final size: no label, word or point overlapping, clipped, truncated or
   touching the edge.
 - **Files:** vector PDF and SVG with text kept as text, and a 300 dpi PNG (600 dpi for line art). The SVG is the

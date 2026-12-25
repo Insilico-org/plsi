@@ -23,7 +23,7 @@ save · `status` status · `propose` propose · `discover` discover · `notes`, 
 - `chain`, `watchdog` and `runs`: the research chain. `research run --start` picks the project and `--end --run
   <id>` charges that run, rebuilds the project's `findings.md` (`findings`, from the status view) and asks for the next
   run by a POST to the "PLSI research run" webhook (through `plsi.net`, with the keys from `plsi.keys.get`); the
-  hourly watchdog restarts dead runs and starts the day, and runs one in place while the webhook is missing or
+  watchdog restarts dead runs and starts the day, and runs one in place while the webhook is missing or
   refused. Every run event is a line of `research/runs.jsonl`; each `next` and save inside a run logs a `beat`, so
   a run is dead only after 30 silent minutes, and `next` ends it with `time_box` after 10. The watchdog wakes the
   bot's computer once an hour but cannot keep it awake: Grok pauses it minutes after a routine run ends, so

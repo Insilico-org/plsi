@@ -7,6 +7,9 @@
   follows an https -> http downgrade.
 - Non-2xx -> NetworkError(status=..., body=...); `get_json` and `get_text` answer None for a status listed in
   `missing` (e.g. 404: the record does not exist).
+- `get_json_keyed` sends the user's key as a query parameter; a 400/401/403 with the key sent is retried once
+  without it (KEY_REFUSED warning naming the variable, never the value), and the key is skipped for the rest of
+  the process.
 - A body that is not JSON where JSON is read (`Reply.json`), or a GraphQL reply carrying `errors`, raises
   BAD_RESPONSE even at HTTP 200.
 - Error messages are redacted and carry URLs without query strings.
@@ -26,18 +29,19 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from plsi import __version__
-from plsi.errors import NetworkError
+from plsi import __version__, keys
+from plsi.errors import NetworkError, warn
 from plsi.files import loads_json
-from plsi.keys import redact
 from plsi.models import CAP_FIELD, sanitize_external
 
 CONNECT_TIMEOUT_S = 10.0
 TOTAL_TIMEOUT_S = 60.0
 MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 MAX_REDIRECTS = 5
+ERROR_BODY_CHARS = 1_000_000  # a refusal's body kept for the caller: some name a whole entry or every gate error
 DOWNLOAD_TIMEOUT_S = 3600.0  # a multi-GB export over a slow link
 USER_AGENT = f"plsi/{__version__}"
+KEY_REFUSED_STATUS = (400, 401, 403)  # how NCBI, openFDA and FoodData Central answer a key they do not accept
 
 
 @dataclass(frozen=True)
@@ -134,7 +138,7 @@ def _once(method: str, url: str, headers: dict[str, str], body: bytes | None, ti
                 return Reply(resp.status, {k.lower(): v for k, v in resp.getheaders()}, "", url)
             data = _read_capped(resp, deadline, shown)
         except (OSError, http.client.HTTPException) as exc:
-            raise NetworkError(redact(f"{method} {shown} failed: {exc}")) from None
+            raise NetworkError(keys.redact(f"{method} {shown} failed: {exc}")) from None
         finally:
             conn.close()
         location = resp.getheader("Location")
@@ -154,7 +158,7 @@ def _once(method: str, url: str, headers: dict[str, str], body: bytes | None, ti
         text = data.decode(resp.headers.get_content_charset() or "utf-8", errors="replace")
         if 200 <= resp.status < 300:
             return Reply(resp.status, {k.lower(): v for k, v in resp.getheaders()}, text, url)
-        raise NetworkError(redact(f"HTTP {resp.status} from {shown}"), status=resp.status, body=redact(text[:2000]))
+        raise NetworkError(keys.redact(f"HTTP {resp.status} from {shown}"), status=resp.status, body=keys.redact(text[:ERROR_BODY_CHARS]))
     raise NetworkError(f"too many redirects from {strip_query(url)}")
 
 
@@ -222,6 +226,27 @@ def get_json(url: str, params: dict[str, Any] | None = None, headers: dict[str, 
     """GET and parse JSON (NaN rejected); a status in `missing` answers None."""
     reply = _get(url, params, {"Accept": "application/json", **(headers or {})}, missing)
     return None if reply is None else reply.json()
+
+
+def get_json_keyed(url: str, params: dict[str, Any], key_env: str, *, param: str = "api_key",
+                   anonymous: str | None = None, missing: tuple[int, ...] = ()) -> Any:
+    """`get_json` with the key in `key_env` sent as `param` (`anonymous`, e.g. a demo key, when unset or refused).
+    A refusal is retried once without the key; when that answers, the key is the cause: it is kept as refused
+    (`keys.mark_refused`, not sent again until it changes) with a KEY_REFUSED warning. Other errors raise as usual."""
+    key = keys.get(key_env)
+    if key and keys.is_refused(key_env, key):
+        key = None
+    try:
+        return get_json(url, {**params, param: key or anonymous}, missing=missing)
+    except NetworkError as exc:
+        if not key or exc.status not in KEY_REFUSED_STATUS:
+            raise
+        status = exc.status
+    answer = get_json(url, {**params, param: anonymous}, missing=missing)
+    keys.mark_refused(key_env, key)
+    warn("KEY_REFUSED", f"{strip_query(url)} refused {key_env} (HTTP {status}); the call ran without it. "
+                        f"Replace {key_env} with a valid key, or remove it")
+    return answer
 
 
 def post_json(url: str, body: Any, headers: dict[str, str] | None = None, *, token: str | None = None,

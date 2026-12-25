@@ -1,5 +1,42 @@
 {
   "$defs": {
+    "Approval": {
+      "additionalProperties": false,
+      "description": "The user's OK as they gave it, relayed by a hub: the card's question, the option tapped or the words typed,\nunchanged, and the hash of the file it approves when it approves one. A worker acts on this, never on a summary.",
+      "properties": {
+        "choice": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Choice",
+          "type": "string"
+        },
+        "file_hash": {
+          "anyOf": [
+            {
+              "pattern": "^(sha256:)?[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File Hash"
+        },
+        "question": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "choice"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
     "BotRole": {
       "description": "The PLSI team on Grok Bot; the roster (slug -> display name, core vs opt-in specialists, skills) is skills/shared/team.\nThe hubs (HUBS) talk to the user; the workers are shared by all hubs. Every handoff has a hub on at least one end.",
       "enum": [
@@ -126,6 +163,17 @@
       "default": {},
       "title": "Answers",
       "type": "object"
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Approval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "files": {
       "default": [],

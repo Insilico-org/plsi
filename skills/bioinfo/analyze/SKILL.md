@@ -32,6 +32,10 @@ scratch/    intermediates a script rebuilds, git-ignored
 One environment per analysis (a `uv` venv; R packages into the folder's own library), never PLSI's own install;
 package caches stay in their shared default places, never a pip, uv or conda cache inside the folder;
 `results/versions.txt` holds R `sessionInfo()`, `pip freeze` and the OS, written at the freeze and at the end.
+Before the first step, load every package the plan names in a fresh session; one that does not install or load
+(a missing system library) is fixed or the step is `blocked` naming it, never replaced by a fallback the plan does
+not name (raw library sizes for TMM, a hand-written test for a package's). Loading is not running: two packages
+that load can still break each other's calls, so a step runs one sample end to end before it runs all of them.
 Commit after every step, the message naming the step.
 
 ## 1. Plan (the first request)
@@ -52,11 +56,11 @@ Read the request's question, the project (`plsi research project --show <id>`) a
 4. **Freeze.** `plsi bio freeze --dir <folder>`; its `manifest_sha256` goes in the `result`. The protocol names
    which steps get a blind stage review (`challenger/stage`): every step with a confirmatory criterion, at least.
 
-The `result`: the plan as a short table (step, question, method, criterion; at most 8 rows, one line per cell),
-the datasets kept, held and dropped with one reason each, the manifest hash, and `questions` for anything only the
-researcher can decide (a comparator, a cohort to drop). A criterion is the rule and its numbers in one or two
-sentences (code refuses one over 400 characters); the conditions behind it live in `protocol.md`. Work the steps
-only after the hub's next request.
+The `result`: the plan as a short table (step, question, method, criterion; one line per cell, at most 8 rows except
+in a target study, which lists every step), the datasets kept, held and dropped with one reason each, the manifest
+hash, and `questions` for anything only the researcher can decide (a comparator, a cohort to drop). A criterion is
+the rule and its numbers in one or two sentences (code refuses one over 400 characters); the conditions behind it
+live in `protocol.md`. Work the steps only after the hub's next request.
 
 | Method page | For |
 |---|---|
@@ -66,6 +70,7 @@ only after the hub's next request.
 | `bioinfo/profile-similarity` | agreement of effect profiles across studies, study-aware nulls and intervals |
 | `bioinfo/reference-reliability` | comparing with a reference: split-half reliability, ceilings, disattenuation, feature classes |
 | `bioinfo/validity` | testing a model-derived score on experimental ground truth before it ranks or filters anything |
+| `bioinfo/shortlist` | an analysis that ends in candidate targets: the sweep, the evidence lines, the frozen gate, the matrix, the tiers and the study record |
 | `bioinfo/campaign` | a long job on a remote machine that runs unwatched: the charter, check-ins, faults and hours |
 | `bioinfo/bulk` | bulk expression: differential expression, covariates, replication, pooling across cohorts |
 | `bioinfo/pathways` | pathway and gene-set enrichment (over-representation, preranked), its universe and its biases |
@@ -126,7 +131,8 @@ each input with its URL and sha256, the environment (`results/versions.txt`, the
 outputs expected by name, and the memory, disk and hours estimated, with a `README.md` saying all of it. Run its dry
 run on two small samples here, then return `hold` with "needs a larger machine", the estimate (memory, disk, GPU,
 hours) and the folder in `files`. A remote host in the request, or "Remote compute: ..." in your memory: run it there
-at once (`bioinfo/remote`) instead of stopping. Returned
+at once (`bioinfo/remote`) instead of stopping: one sample end to end on the host first, its log read, then the
+whole job, and again after any change to the scripts. Returned
 outputs go in `results/` only once their sha256 are listed and the dry-run samples' rows match the returned ones;
 the step page says where the job ran.
 
@@ -163,7 +169,9 @@ check (an unstable order, a broken null) is not sent as a file, even when asked:
 - **Held-out data stay unread** until their step: downloading is fine, loading, plotting or summarising is not.
 - **A needed change**: write it in `protocol/amendments.md` (date, what, why, which data were already open), then
   `plsi bio freeze` again (code refuses a second freeze with no new amendment). A change made after the affected
-  data were opened marks every later step `"post_hoc": true`, and a post-hoc step never supports.
+  data were opened marks every later step `"post_hoc": true`, and a post-hoc step never supports. Opened means a
+  result was seen: a test, a statistic, a plot, or a per-gene or per-group summary of the values. Reading values to
+  load, reshape, map donors or check the scale and dimensions is not opening; the amendment lists what was read.
 - **Nothing swapped or added without asking** (`shared/team` rule 16): the user's yes to another tool, dataset or
   decision rule is an amendment (above), frozen before it runs.
 - **Notes at the moment of the decision.** A planned step not run gets a deviation note when it is dropped, not

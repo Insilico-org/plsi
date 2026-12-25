@@ -15,9 +15,8 @@ from plsi import extensions, net, references
 from plsi.errors import ValidationError
 from plsi.models import CAP_ABSTRACT, SourceRef, parse, sanitize_external
 from plsi.policy import ctgov
-from plsi.policy.ledger import Found, _log
-from plsi.policy.records import (ID_PATTERNS, Result, _esummary, _ncbi_params, _retracted, _titled, cite_url,
-                                 label_query)
+from plsi.policy.ledger import Found, record
+from plsi.policy.records import ID_PATTERNS, Result, cite_url, esummary, label_query, ncbi, retracted, titled
 from plsi.vocab import SearchSource, SourceKind
 
 MAX_RESULTS = 50
@@ -50,17 +49,16 @@ def _total(value: Any) -> int | None:
 
 
 def _pubmed(query: str, limit: int) -> Page:
-    base = references.api_base("ncbi_eutils")
-    found = net.get_json(f"{base}/esearch.fcgi", _ncbi_params(db="pubmed", term=query, retmode="json", retmax=limit, sort="relevance"))
+    found = ncbi("esearch", db="pubmed", term=query, retmax=limit, sort="relevance")
     ids = found.get("esearchresult", {}).get("idlist", [])[:limit]
     total = _total(found.get("esearchresult", {}).get("count"))
     if not ids:
         return [], total
-    summary = _esummary(ids)
+    summary = esummary(ids)
     out = []
     for pmid in ids:
         item = summary.get(pmid) or {}
-        if _titled(item):
+        if titled(item):
             out.append(_result(SourceKind.PMID, pmid, item["title"], "pubmed",
                                year=str(item.get("pubdate", ""))[:4], pub_types=item.get("pubtype")))
     return out, total
@@ -151,8 +149,8 @@ def search(source: str, query: str, limit: int = 10) -> dict[str, Any]:
             raise ValidationError(f"unknown source {source!r}", hint=f"one of {', '.join(SearchSource)} or ext:<extension id>")
         (results, total), note = SOURCES[SearchSource(source)](query, limit), None
         for r in results:
-            ok = not _retracted([t["text"] for t in r.get("pub_types", [])])
-            _log(SourceKind(r["ref"]["kind"]), r["ref"]["id"], Found(ok, r["title"]["text"]), r["ref"].get("url"))
+            ok = not retracted([t["text"] for t in r.get("pub_types", [])])
+            record(SourceKind(r["ref"]["kind"]), r["ref"]["id"], Found(ok, r["title"]["text"]), r["ref"].get("url"))
     out: dict[str, Any] = {"source": source, "query": query, "count": len(results), "total": total,
                            "more": total is not None and total > len(results), "results": results}
     if note:

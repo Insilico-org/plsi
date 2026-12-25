@@ -11,7 +11,7 @@ from plsi import files
 from plsi.errors import UsageError, ValidationError
 from plsi.policy import oracles
 from plsi.research import store
-from plsi.research.meter import _load_object
+from plsi.research.meter import load_object
 
 RESERVATIONS_FILE = "reservations.json"  # in research/, beside day.json
 BILLED = "pandaclaw"  # the oracle family a session's runs are reserved from
@@ -23,7 +23,7 @@ def _reservations_path() -> Path:
 
 def _reservations(day: str) -> dict[str, int]:
     """Today's reservations by project id; yesterday's are gone with the UTC day's cap."""
-    saved = _load_object(_reservations_path(), "remove it; each session reserves again: "
+    saved = load_object(_reservations_path(), "remove it; each session reserves again: "
                                                "plsi research budget --reserve <runs> --project <p>")
     return {k: int(v) for k, v in (saved.get("runs") or {}).items()} if saved.get("day") == day else {}
 

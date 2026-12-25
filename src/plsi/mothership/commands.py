@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from plsi.cmdspec import FILE, HASH, INSTANCE, SENDER, A, Cmd, V
+from plsi.cmdspec import FILE, HASH, INSTANCE, NAMED_INSTANCE, SENDER, A, Cmd, V
 from plsi.vocab import ContributionKind
 
 COMMANDS: dict[str, Cmd] = {
     "mothership join": Cmd("plsi.mothership.enroll:join",
-                           (INSTANCE, A("--kind", action="append", choices=V(ContributionKind),
+                           (NAMED_INSTANCE, A("--kind", action="append", choices=V(ContributionKind),
                                          help="a kind the user picked; none keeps the kinds of the active enrollment"),
                             A("--consent-version", required=True, help="version marker of mothership/consent.md shown to the user"),
                             A("--code", help="one-time enrollment code from the relay's /join page (first join only)"),
@@ -77,7 +77,7 @@ COMMANDS: dict[str, Cmd] = {
                                A("--summary", required=True, help="plain-language summary of the result")),
                               "run the preregistered analysis and build the finding (gate-checked, not sent)",
                               ("plsi mothership send --file <file>",)),
-    "mothership leave": Cmd("plsi.mothership.enroll:leave", (INSTANCE, A("--delete", action="store_true", help="also ask to delete everything"),
+    "mothership leave": Cmd("plsi.mothership.enroll:leave", (NAMED_INSTANCE, A("--delete", action="store_true", help="also ask to delete everything"),
                                                               A("--anyway", action="store_true", help="delete while a receipt is pending (user agreed)")),
                             "stop sharing; writes the withdrawal file for plsi mothership send"),
 }

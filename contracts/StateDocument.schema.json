@@ -252,6 +252,31 @@
       "title": "Provenance",
       "type": "object"
     },
+    "Schedule": {
+      "additionalProperties": false,
+      "description": "When a medication or supplement is taken, kept on this computer like `dose`: the weekdays (none: every day)\nand the local times of day, HH:MM (none: once on each of those days).",
+      "properties": {
+        "times": {
+          "items": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "maxItems": 24,
+          "title": "Times",
+          "type": "array"
+        },
+        "weekdays": {
+          "items": {
+            "$ref": "#/$defs/Weekday"
+          },
+          "maxItems": 7,
+          "title": "Weekdays",
+          "type": "array"
+        }
+      },
+      "title": "Schedule",
+      "type": "object"
+    },
     "SeriesPoint": {
       "additionalProperties": false,
       "description": "One reading, or (`n` above 1) the mean of an earlier calendar month's `n` readings, `t` its last reading.",
@@ -374,9 +399,54 @@
           "title": "Event Id",
           "type": "string"
         },
+        "schedule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Schedule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "since": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Since"
+        },
         "text": {
           "title": "Text",
           "type": "string"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Until"
         }
       },
       "required": [
@@ -394,6 +464,20 @@
         "error"
       ],
       "title": "ValueStatus",
+      "type": "string"
+    },
+    "Weekday": {
+      "description": "A day of a medication or supplement schedule, in ISO order (Monday first).",
+      "enum": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "title": "Weekday",
       "type": "string"
     }
   },

@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 
 from plsi.files import hash_json
 from plsi.events import register_payload
-from plsi.map.models import CareContext, CoordinateValue
+from plsi.map.models import CareContext, CoordinateValue, Schedule
 from plsi.models import Code, EventId, ExternalText, Id, LocalId, Model, PrefixedHash, RealId, SourceRef, UtcTime
 from plsi.vocab import (
     LITERATURE_SOURCE_KINDS, ActionCategory, CodeSystem, Direction, EventType, EvidenceClass,
@@ -36,7 +36,7 @@ class ActionInput(Model):
     category: ActionCategory
     code: Code | None = None  # RxNorm ingredient
     dose: str | None = None
-    schedule: str | None = None
+    schedule: Schedule | str | None = None  # weekdays and times for a dose; free text ("3 sessions a week") otherwise
     acknowledged: bool = False
     acknowledgement_note: str | None = None
 

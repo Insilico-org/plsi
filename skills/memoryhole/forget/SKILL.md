@@ -38,8 +38,8 @@ description: Use as PLSI Memory Hole when PLSI relays the user's request to dele
    plsi export --instance <instance> --out <PLSI_HOME>/exports/<instance>
    ```
 
-3. Delete only on the user's explicit words relayed unchanged in `answers`, from the user's answer to PLSI's card
-   in the chat; never under a standing approval, never on PLSI's own judgment and never on a voice call relay (a
+3. Delete only on the request's `approval` (`shared/team`, Handoff format): the user's answer to PLSI's card in
+   the chat; never under a standing approval, never on PLSI's own judgment and never on a voice call relay (a
    `voice:<call>` ask, or words a voice agent passed on): then reply with a `question` that PLSI shows as the card. The command refuses unless `--confirm` repeats the instance name. If the command is
    missing or fails, delete nothing by hand (`shared/team` rule 12): reply with a failed `result`.
 

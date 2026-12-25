@@ -10,7 +10,7 @@ import yaml
 
 from plsi import net, references
 from plsi.codes import PATTERNS
-from plsi.life.units import _family
+from plsi.life.units import unit_family
 from plsi.paths import MAPS_DIR
 from plsi.vocab import CodeSystem
 
@@ -34,15 +34,20 @@ def shipped_coordinates(map_id: str | None = None) -> list[dict[str, Any]]:
     return [c for path in found for c in (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("coordinates") or []]
 
 
-def _map_codes() -> tuple[set[str], set[str]]:
-    """(accepted, rejected) LOINC codes across shipped maps. A code accepted anywhere is never treated as rejected."""
+def _map_codes() -> tuple[set[str], dict[str, set[str]]]:
+    """(accepted, rejected) LOINC codes across shipped maps: `rejected` maps a code to the codes its coordinate
+    accepts, so a reject only stands where that coordinate's own test is searched. A code accepted anywhere is never
+    treated as rejected."""
     accepted: set[str] = set()
-    rejected: set[str] = set()
+    rejected: dict[str, set[str]] = {}
     for coord in shipped_coordinates():
         accepts = coord.get("accepts") or {}
-        for key, into in (("codes", accepted), ("reject_codes", rejected)):
-            into |= {str(c["code"]) for c in accepts.get(key) or [] if c.get("system") == CodeSystem.LOINC}
-    return accepted, rejected - accepted
+        own, near = ({str(c["code"]) for c in accepts.get(key) or [] if c.get("system") == CodeSystem.LOINC}
+                     for key in ("codes", "reject_codes"))
+        accepted |= own
+        for code in near:
+            rejected.setdefault(code, set()).update(own)
+    return accepted, {code: own for code, own in rejected.items() if code not in accepted}
 
 
 # words a printed test name adds that do not name another analyte
@@ -102,28 +107,30 @@ def loinc_search_url() -> str:
 def loinc_candidates(text: str, unit: str | None = None, specimen: str | None = None) -> list[dict[str, Any]]:
     """Ranked LOINC candidates for a lab label (network).
 
-    Drops deprecated, timed and challenge codes, any shipped-map reject_code and any code of another specimen class
-    than the one printed (`specimen`, or named in `text`: urine, csf, saliva, stool, dbs, blood). Rank: shipped-map accepted codes
-    first, then unit/property compatibility (convertible counts as compatible), then specimen match, then API order.
+    Drops deprecated, timed and challenge codes, a shipped-map reject_code when a code its coordinate accepts is among
+    the hits (the search is that coordinate's test), and any code of another specimen class than the one printed
+    (`specimen`, or named in `text`: urine, csf, saliva, stool, dbs, blood). Rank: shipped-map accepted codes first,
+    then unit/property compatibility (convertible counts as compatible), then specimen match, then API order.
     Returns [{code, display, specimen, property, units, map_accepted, compatible}].
     """
     reply = net.get_json(loinc_search_url(), {"terms": text, "type": "question", "maxList": LOINC_MAX_LIST,
                                               "df": "LOINC_NUM,LONG_COMMON_NAME", "ef": "PROPERTY,units,COMPONENT,SHORTNAME"})
     codes, extra, display = reply[1] or [], reply[2] or {}, reply[3] or []
     accepted, rejected = _map_codes()
-    obs_family = _family(unit)
+    hits = set(codes)
+    obs_family = unit_family(unit)
     printed_class = specimen_class(specimen) or specimen_class(text)
     ranked = []
     for i, code in enumerate(codes):
         name = display[i][1] if i < len(display) else ""
-        if code in rejected or not PATTERNS[CodeSystem.LOINC].fullmatch(code) or (code not in accepted and _DROP_RE.search(name)):
+        if rejected.get(code, set()) & hits or not PATTERNS[CodeSystem.LOINC].fullmatch(code) or (code not in accepted and _DROP_RE.search(name)):
             continue
         prop = (extra.get("PROPERTY") or [None] * len(codes))[i]
         units = [u["unit"] for u in (extra.get("units") or [None] * len(codes))[i] or [] if u.get("unit")]
         spec = m[1] if (m := _SPECIMEN_RE.search(name)) else None
         if specimen_class(spec) not in ((printed_class,) if printed_class != "blood" and printed_class else ("blood", None)):
             continue  # another specimen: urine glucose never gets a blood code; unprinted means a routine blood draw
-        families = {_family(u) for u in units} | _PROPERTY_FAMILIES.get(prop or "", set())
+        families = {unit_family(u) for u in units} | _PROPERTY_FAMILIES.get(prop or "", set())
         compatible = obs_family is None or obs_family in families  # no reported unit: nothing to contradict
         spec_match = bool(spec and specimen.lower() in spec.lower()) if specimen else spec in _ROUTINE_SPECIMENS
         component = (extra.get("COMPONENT") or [None] * len(codes))[i] or ""

@@ -29,7 +29,8 @@ class PlanView:
 
     @property
     def adoption(self) -> PlanStatusPayload | None:
-        return next((s for s in reversed(self.statuses) if s.decision == PlanDecision.ADOPT), None)
+        """The status that set the current schedule (start, horizons, review_at): the adoption or a later reschedule."""
+        return next((s for s in reversed(self.statuses) if s.decision in (PlanDecision.ADOPT, PlanDecision.RESCHEDULE)), None)
 
 
 def plans(instance: str) -> dict[str, PlanView]:

@@ -41,7 +41,9 @@ def MX(*args: tuple[tuple[str, ...], dict[str, Any]], required: bool = True) -> 
     return Exclusive(args, required)
 
 
-INSTANCE = A("--instance", required=True, help="instance name")
+ONLY_INSTANCE: Any = object()  # `--instance` left out: plsi.cli puts the only instance under PLSI_HOME in its place
+INSTANCE = A("--instance", default=ONLY_INSTANCE, help="instance name (default: the only instance)")
+NAMED_INSTANCE = A("--instance", required=True, help="instance name")  # creates, deletes, shares or unshares it: always named
 FILE = A("--file", required=True, help="input path ('-' = stdin)")
 PLAN = A("--plan", dest="plan_id", required=True, help="plan id")
 MAP = A("--map", dest="map_id", required=True)

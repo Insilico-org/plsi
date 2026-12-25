@@ -68,3 +68,17 @@ google_drive:
     folders live in a Google Workspace shared drive where the account is a Manager. Sharing a folder with a patient's
     personal Google account needs the Workspace settings "Allow users outside your organization to access files in
     shared drives" and "Allow people who aren't shared drive members to be added to files".
+
+hlt_communal:
+  title: Human Longevity Therapeutics (HLT) communal server
+  url: https://hlt.insilicomedicine-enterprise.workers.dev
+  api_base: https://hlt.insilicomedicine-enterprise.workers.dev
+  key_env: [PLSI_HLT_URL]
+  notes: >-
+    The community encyclopedia of lifespan compounds; PLSI_HLT_URL overrides api_base (a staging or local server).
+    plsi hlt join registers the bot at POST /register and keeps the token in <instance>/hlt/account.json; plsi hlt
+    offers asks POST /offers once a day; plsi hlt take / release hold an item at POST /take and give it back at
+    POST /release; plsi hlt item reads GET /item/<id>; plsi hlt send POSTs a cleared payload
+    to /research, /review, /flag, /suggest or /request-update with the token as Authorization Bearer. Public data
+    about compounds only, never the user's health data. The entry template is GET /schema.json; the API reference
+    is GET /docs.

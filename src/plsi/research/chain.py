@@ -3,7 +3,7 @@ picks the project and reads the meter, works that one project through lab/run, a
 charges the run's rise to the moves it saved, rebuilds the project's findings.md, gives the room its line and
 asks for the next run while the day's target is not spent: a POST to the routine's webhook (`kick`), whose address
 and key are the user's secrets PLSI_RESEARCH_HOOK_URL and PLSI_RESEARCH_HOOK_KEY. Every step logs itself in
-runs.jsonl (runs.py); the hourly check is watchdog.py."""
+runs.jsonl (runs.py); the scheduled check is watchdog.py."""
 
 from __future__ import annotations
 

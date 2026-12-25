@@ -52,6 +52,9 @@ genes as bars of Z, signed by the predicted direction, with the knocked-out gene
 - **Several knockouts in one run:** the raw distances share a baseline (hub genes move in every knockout); read
   each gene as a z-score across the run's knockouts before calling it perturbed, and flag ribosomal and other
   housekeeping responders. A gene below detection in an arm is not evaluable there, with the threshold.
+- **Responder counts across seeds:** count a responder when it passes in at least 2 of 3 seeds (and, separately,
+  in all 3), and name the column after that rule. A per-seed median of counts is a different number; never put both
+  under one name.
 - **What the genes have in common:** over-representation of the perturbed genes (`bioinfo/pathways`,
   `plsi bio enrich`) with the network's genes as the universe, never the genome.
 - **A known target as the positive control:** a gene with a verified link to the knocked-out gene (a literature

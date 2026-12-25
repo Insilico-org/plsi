@@ -6,6 +6,9 @@ from __future__ import annotations
 from enum import StrEnum
 
 __all__ = [
+    "AppleDoseStatus",
+    "BY_HAND_KINDS",
+    "DeviceKind",
     "EventType",
     "ObservationKind",
     "ClinicalStatus",
@@ -13,6 +16,9 @@ __all__ = [
     "OriginKind",
     "ExtensionKind",
     "TimeBasis",
+    "DatePrecision",
+    "Weekday",
+    "ConflictKind",
     "Sex",
     "Ethnicity",
     "LabFlag",
@@ -87,6 +93,34 @@ class TimeBasis(StrEnum):
     DOCUMENT = "document"
     USER_STATED = "user_stated"
     ASSUMED = "assumed"
+
+
+class ConflictKind(StrEnum):
+    """`plsi ingest`: why a new observation conflicts with a recorded one (plsi.life.reconcile)."""
+
+    MONTH = "month"  # a second mean for one monthly metric and month
+    STATUS = "status"  # the same item active and stopped (or resolved) at the same time
+    STATED = "stated"  # a value the user stated or PLSI assumed, now given by a document
+    SAME_DRAW = "same_draw"  # one result dated by its day and by its time
+
+
+class Weekday(StrEnum):
+    """A day of a medication or supplement schedule, in ISO order (Monday first)."""
+
+    MON = "mon"
+    TUE = "tue"
+    WED = "wed"
+    THU = "thu"
+    FRI = "fri"
+    SAT = "sat"
+    SUN = "sun"
+
+
+class DatePrecision(StrEnum):
+    """How much of `effective_at` the source gave: a day (stored at 12:00 UTC) or a month (its first day)."""
+
+    DAY = "day"
+    MONTH = "month"
 
 
 class MealBasis(StrEnum):
@@ -178,3 +212,27 @@ class HevySetType(StrEnum):
     NORMAL = "normal"
     FAILURE = "failure"
     DROPSET = "dropset"
+
+
+class DeviceKind(StrEnum):
+    """What a wearable source is, in a daily row's `source` (numbered when one kind has several apps: 'watch-2')."""
+
+    WATCH = "watch"
+    PHONE = "phone"
+    CUFF = "cuff"  # measured now and then by hand: never stale
+    SCALE = "scale"  # measured now and then by hand: never stale
+    OTHER = "other"
+
+
+BY_HAND_KINDS = frozenset({DeviceKind.CUFF, DeviceKind.SCALE})
+
+
+class AppleDoseStatus(StrEnum):
+    """A logged dose in the Grok iPhone app's Apple Health medications read."""
+
+    TAKEN = "taken"
+    SKIPPED = "skipped"
+    SNOOZED = "snoozed"
+    NO_RESPONSE = "no_response"
+    REMINDER_NOT_DELIVERED = "reminder_not_delivered"
+    CLEARED = "cleared"

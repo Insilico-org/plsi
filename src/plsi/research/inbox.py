@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from plsi import files
+from plsi.cards import CARD_OPTIONS, FORM_PAGES
 from plsi.research import cursor, frontier, ledger, projects, runs, store
-from plsi.research.tuning import FORM_OPTIONS, FORM_PAGES, HELD_DAYS, STALLED_DAYS
+from plsi.research.tuning import HELD_DAYS, STALLED_DAYS
 from plsi.vocab.research import InboxKind, ProjectStatus, ResearchStop
 
 INBOX_FILE = "inbox.json"  # in research/, beside day.json: {told: {key: day}, last_notice: day}
@@ -136,7 +137,7 @@ def _starving_page(hold: int) -> dict[str, Any]:
         ranked = frontier.rank(store.load(store.active_name(directory)))
         far.append((min((e["steps_to_a_verdict"] for e in ranked), default=len(frontier.STEPS)), meta))
     far.sort(key=lambda f: (-f[0], str(f[1].get("title"))))
-    options = [_option(m["title"], f"plsi research project --hold {m['id']}") for _, m in far[:FORM_OPTIONS]]
+    options = [_option(m["title"], f"plsi research project --hold {m['id']}") for _, m in far[:CARD_OPTIONS]]
     pick = min(hold, len(options))
     more = f" ({hold - pick} more after these)" if hold > pick else ""
     return {"question": f"Which projects should go on hold? Picking {pick} lets the others make real progress{more}.",
@@ -176,12 +177,12 @@ def every_form() -> dict[str, Any]:
              for m in open_}
     if len(open_) < 2:
         return _as_form(list(pages.values()))
-    chunks = [open_[i:i + FORM_OPTIONS] for i in range(0, len(open_), FORM_OPTIONS)][:FORM_PAGES - 1]
+    chunks = [open_[i:i + CARD_OPTIONS] for i in range(0, len(open_), CARD_OPTIONS)][:FORM_PAGES - 1]
     opening = [{"question": "Which projects do you want to change?" + (f" ({n} of {len(chunks)})" if len(chunks) > 1
                                                                         else ""),
                 "multi": True, "options": [{"label": m["title"], "page": m["id"]} for m in chunk]}
                for n, chunk in enumerate(chunks, 1)]
-    if len(open_) < FORM_OPTIONS:  # room on the one opening page; past that, the user ticks projects
+    if len(open_) < CARD_OPTIONS:  # room on the one opening page; past that, the user ticks projects
         opening[0]["options"].append({"label": "All of the above", "pages": [m["id"] for m in open_]})
     left = FORM_PAGES - len(opening)
     return {**_as_form(opening), "pages_by_project": pages,

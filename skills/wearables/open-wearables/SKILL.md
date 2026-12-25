@@ -56,7 +56,7 @@ Two setups:
    Without root (`id -u` is not 0 and `sudo -n true` fails), Docker cannot run here: stop and say so. Without Docker,
    install it from Docker's static release, not the package manager (on a Grok computer it cannot download over
    plain http): the Docker binaries into `/usr/local/bin` and the Compose plugin into
-   `/usr/local/lib/docker/cli-plugins/` (Docker 28.5.1 and Compose v2.40.3 worked). Start Docker as **Docker
+   `/usr/local/lib/docker/cli-plugins/`. Start Docker as **Docker
    running** below says; when its log `/tmp/dockerd.log` names iptables, switch to `iptables-legacy`
    (`update-alternatives --set iptables /usr/sbin/iptables-legacy`). Name every version you installed. Clone the
    guide's repository at a release tag into `~/open-wearables` and use its compose file with the published images.
@@ -80,7 +80,8 @@ Two setups:
    **Portal origin.** The portal refuses its own sign-in form (403) unless it knows the address the browser uses: set
    `ORIGIN=http://localhost:3000` on the frontend service (the guide does not mention it), and
    `CORS_ORIGINS=["http://localhost:3000"]` and `FRONTEND_URL=http://localhost:3000` in the backend env file. Never
-   set the services to start at boot: the server runs only for syncs, and its data stays in its Docker volumes.
+   set the services to start at boot: the server runs only for syncs. Its data stays in its Docker volumes, and every
+   day read from it is also kept in the instance's store (`wearables/import` step 2), so a rebuild loses none.
 
 4. **Start it for this setup** (this computer): **Docker running** below, then `$s docker compose up -d` in the compose
    folder; it is up when `curl -fsS http://localhost:8000/openapi.json` succeeds and the portal page loads.
@@ -125,8 +126,8 @@ Two setups:
    PY
    ```
 
-   The key goes in the `X-Open-Wearables-API-Key` header. The portal's Credentials page says
-   `Authorization: Bearer <key>`, which the server (0.11.0) answers with 401: never switch to it.
+   The key goes in the `X-Open-Wearables-API-Key` header, never as the `Authorization: Bearer <key>` the portal's
+   Credentials page shows (the server answers it with 401).
 
    Elsewhere: REST only. This computer: the bundled MCP server runs here and reads both names from the process
    environment only, never from the repository `.env`: a name `plsi keys status` shows set but `printenv` does not

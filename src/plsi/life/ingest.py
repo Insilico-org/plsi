@@ -10,56 +10,31 @@ from pathlib import Path
 from typing import Any
 
 from plsi import clock, extensions
-from plsi.errors import NotFound, UsageError, ValidationError
+from plsi.errors import NotFound, UsageError, ValidationError, violation
 from plsi.events import Event, NewEvent
-from plsi.files import canonical_json, decode_input, load_json, parse_input_json, read_input_bytes, sha256_file, sha256_hex
-from plsi.life import importers
-from plsi.life.models import DOCUMENT_RE, Observation, ObservationInput, RetractionInput
-from plsi.life.normalize import normalize_unit, shipped_coordinates
-from plsi.life.store import EventStore, _retracted
+from plsi.files import (
+    canonical_json,
+    decode_input,
+    load_json,
+    parse_input_json,
+    read_input_bytes,
+    sha256_file,
+    sha256_hex,
+)
+from plsi.life import apple, importers, reconcile
+from plsi.life.methylation import from_methylation
+from plsi.life.models import (
+    DOCUMENT_RE,
+    Observation,
+    ObservationInput,
+    Retraction,
+    RetractionInput,
+    item_key,
+)
+from plsi.life.normalize import normalize_unit
+from plsi.life.store import EventStore, retracted_ids
 from plsi.models import parse
 from plsi.vocab import EventType, OriginKind
-
-# A wearable or imported metric holds one mean per closed calendar month: the coordinates of MONTHLY_MAP whose label
-# says MONTHLY_LABEL. A second value for the same metric and month is reported as a conflict, never refused.
-MONTHLY_MAP = "sleep_activity"
-MONTHLY_LABEL = "calendar-month mean"
-MONTHLY_ORIGINS = (OriginKind.DEVICE, OriginKind.CSV, OriginKind.EXTENSION)  # the wearable import paths
-
-
-def _monthly_codes() -> dict[tuple[str, str], str]:
-    """(system, code) -> coordinate id of every code a calendar-month-mean coordinate accepts (not vo2_max)."""
-    out = {(str(k["system"]), str(k["code"])): c["id"] for c in shipped_coordinates(MONTHLY_MAP)
-           if MONTHLY_LABEL in c.get("label", "") for k in (c.get("accepts") or {}).get("codes") or []}
-    if not out:  # the check keys on the label text: a relabelled map must not switch it off silently
-        raise ValidationError(f"{MONTHLY_MAP}.yaml has no {MONTHLY_LABEL!r} coordinate", code="MAP_INVALID")
-    return out
-
-
-def _month(obs: ObservationInput, codes: dict[tuple[str, str], str]) -> tuple[str, str] | None:
-    """(coordinate id, YYYY-MM) of a device or CSV-imported monthly mean, else None."""
-    if obs.code is None or obs.origin.kind not in MONTHLY_ORIGINS:
-        return None
-    coordinate = codes.get((obs.code.system.value, obs.code.code))
-    return (coordinate, obs.effective_at.strftime("%Y-%m")) if coordinate else None
-
-
-def _conflicts(recorded: list[Event], fresh: list[tuple[int, Observation, str]]) -> list[dict[str, str | int]]:
-    """New monthly means for a metric and month that already has a value (recorded or earlier in this input)."""
-    codes = _monthly_codes()
-    taken: dict[tuple[str, str], str] = {}
-    for e in recorded:
-        if (k := _month(e.payload, codes)) is not None:
-            taken.setdefault(k, e.id)
-    out = []
-    for i, obs, _ in fresh:
-        if (k := _month(obs, codes)) is None:
-            continue
-        if k in taken:
-            out.append({"index": i, "with": taken[k], "coordinate": k[0], "month": k[1]})
-        else:
-            taken[k] = f"index {i}"
-    return out
 
 
 def check_document(document: str) -> None:
@@ -70,13 +45,16 @@ def check_document(document: str) -> None:
 
 def dedupe_key(obs: ObservationInput) -> str:
     """sha256 hex of canonical_json({kind, code or lower(original_text), effective_at, value fields, normalized unit,
-    specimen, fasting, clinical_status, effective_end}): the same value of the same test at the same time is one
-    reading whatever file it came from (a re-exported report has a new hash); a real second reading sets `repeat`.
+    specimen, fasting, clinical_status, effective_end}; a yes/no word as text counts as value_bool): the same value of
+    the same test at the same time is one reading whatever file it came from (a re-exported report has a new hash); a
+    real second reading sets `repeat`.
     Ingest recomputes it from stored payloads, so a change here applies to existing events too."""
-    d = obs.model_dump(mode="json")
+    d, (system, code) = obs.model_dump(mode="json"), item_key(obs)
+    if d["value_bool"] is None and (flag := importers.CSV_BOOL.get((d["value_text"] or "").strip().lower())) is not None:
+        d["value_bool"], d["value_text"] = flag, None  # "negative" as text and as a yes/no are one reading
     return sha256_hex(canonical_json({
         "kind": d["kind"],
-        "code": {"system": d["code"]["system"], "code": d["code"]["code"]} if obs.code else obs.original_text.lower(),
+        "code": {"system": system, "code": code} if obs.code else code,
         **{k: d[k] for k in ("effective_at", "value_quantity", "value_text", "value_bool", "value_comparator", "specimen", "fasting")},
         "unit": normalize_unit(obs.unit),
         "clinical_status": d.get("clinical_status"),
@@ -92,9 +70,34 @@ def to_observation(obs: ObservationInput) -> Observation:
 
 
 def read_source(path: str) -> tuple[str, str]:
-    """(utf-8 text, sha256 hex of the raw bytes) of an input file ('-' = stdin)."""
+    """(utf-8 text, sha256 hex of the raw bytes) of an input file ('-' = stdin). A genome file PLSI cannot read is
+    refused as UNSUPPORTED_FORMAT."""
     data = read_input_bytes(path)
+    if kind := importers.unsupported_format(data, path):
+        raise ValidationError(f"{kind}: PLSI has no importer for it", code="UNSUPPORTED_FORMAT", hint=importers.UNSUPPORTED_HINT)
     return decode_input(data), sha256_hex(data)
+
+
+def one_source(**given: str | None) -> tuple[str, str]:
+    """(flag, path) of the one source given, else USAGE naming every flag."""
+    sources = [(k, v) for k, v in given.items() if v is not None]
+    if len(sources) != 1:
+        raise UsageError("give exactly one of " + ", ".join(f"--{k}" for k in given))
+    return sources[0]
+
+
+def import_text(source: str, path: str) -> importers.Imported:
+    """Read a text source ('-' = stdin) with its importer: `file` an ObservationInput JSON list, `fhir` a Bundle,
+    `csv` the canonical CSV, `apple_medications` the Grok iPhone app's Apple Health medications read (the sources
+    `plsi ingest` and `plsi revise` share)."""
+    text, sha = read_source(path)
+    if source == "file":
+        return importers.from_json(text)
+    if source == "fhir":
+        return importers.from_fhir(parse_input_json(text), sha)
+    if source == "apple_medications":
+        return apple.medications(parse_input_json(text), sha)
+    return importers.from_csv(text, sha)
 
 
 def _from_extension(ext_id: str, path: str) -> importers.Imported:
@@ -109,8 +112,9 @@ def _from_extension(ext_id: str, path: str) -> importers.Imported:
 
 def _plan(rows: list[tuple[int, Observation]], events: list[Event],
           ) -> tuple[list[tuple[int, Observation, str]], list[str | int], list[dict[str, Any]]]:
-    """(fresh rows, duplicates, conflicts) against the log `events`, read once."""
-    gone = _retracted(events)
+    """(fresh rows, duplicates, conflicts) against the log `events`, read once: duplicates by dedupe_key, then the
+    reconcile step (plsi.life.reconcile) over the fresh rows."""
+    gone = retracted_ids(events)
     recorded = [e for e in events if e.type == EventType.OBSERVATION and e.id not in gone]
     seen: dict[str, str | int] = {dedupe_key(e.payload): e.id for e in recorded}  # keys recomputed from stored payloads
     fresh: list[tuple[int, Observation, str]] = []
@@ -122,7 +126,35 @@ def _plan(rows: list[tuple[int, Observation]], events: list[Event],
         else:
             seen.setdefault(key, len(fresh))
             fresh.append((i, obs, key))
-    return fresh, dupes, _conflicts(recorded, fresh)  # conflicts are reported, never refused
+    return fresh, dupes, reconcile.conflicts(recorded, [obs for _, obs, _ in fresh])
+
+
+def _replacing(conflicts: list[dict[str, Any]], replace: list[str], fresh: list[tuple[int, Observation, str]],
+               dry_run: bool) -> dict[str, int]:
+    """{recorded event id to retract: position in `fresh` of the row that replaces it}. Every --replace id must be a
+    recorded event a new row conflicts with; a conflict with a recorded event no --replace names is INGEST_CONFLICT
+    (a dry run lists it and goes on). Conflicts between rows of this input are reported only."""
+    blocking = [c for c in conflicts if isinstance(c["with"], str)]
+    if stray := sorted(set(replace) - {c["with"] for c in blocking}):
+        raise ValidationError(f"--replace names events no new row conflicts with: {', '.join(stray)}",
+                              code="REPLACE_NOT_IN_CONFLICT", hint="the dry run lists the conflicts")
+    if (open_ := [c for c in blocking if c["with"] not in replace]) and not dry_run:
+        raise ValidationError(f"{len(open_)} new row(s) conflict with recorded events", code="INGEST_CONFLICT",
+                              hint="--replace <event id> retracts a recorded event for the new row; or drop the row",
+                              violations=[{**violation(f"index {fresh[c['row']][0]}", f"ingest.conflict_{c['kind']}",
+                                                       f"conflicts with {c['with']} ({c['kind']})"),
+                                           "event_id": c["with"]} for c in open_])
+    out: dict[str, int] = {}
+    for c in blocking:
+        if c["with"] in replace:
+            out.setdefault(c["with"], c["row"])
+    return out
+
+
+def _shown(c: dict[str, Any], fresh: list[tuple[int, Observation, str]]) -> dict[str, Any]:
+    """A conflict as ingest returns it: the rows by their source index ("index <n>" for one of this input)."""
+    other = c["with"] if isinstance(c["with"], str) else f"index {fresh[c['with']][0]}"
+    return {"index": fresh[c["row"]][0], "with": other, **{k: v for k, v in c.items() if k not in ("row", "with")}}
 
 
 def ingest(
@@ -132,52 +164,50 @@ def ingest(
     csv: str | None = None,
     methylation: str | None = None,
     ext: str | None = None,
+    apple_medications: str | None = None,
     input: str | None = None,  # noqa: A002 - CLI dest name
     sample: str | None = None,
     effective_at: datetime | None = None,
     update: bool = False,
     document: str | None = None,
+    replace: list[str] | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Validate, normalize unit strings, assign ids and append observations (exactly one source; '-' = stdin).
 
     Returns {counts: {accepted, duplicate, rejected}, accepted: [event_id], duplicates: [event_id],
-             rejected: [{index, error}], conflicts: [{index, with, coordinate, month}],
+             rejected: [{index, error}], conflicts: [{index, with, kind, coordinate?, month?}], replaced: [{old, new}],
              warnings: ["UNCODED: <index>", "CONFLICT: <index>", "FUTURE: <index>", ...], dropped_columns?,
              subject_updated?}
-    (dry_run writes nothing; accepted then holds indexes). document: stamped on every row's origin, so a later
-    `plsi revise --document` can take the next version of the same source.
+    (dry_run writes nothing; accepted and new then hold indexes). document: stamped on every row's origin, so a later
+    `plsi revise --document` can take the next version of the same source. A row that conflicts with a recorded
+    event (plsi.life.reconcile) is refused, with everything else, as INGEST_CONFLICT unless `replace` names that
+    event: it is then retracted, with the row as its replacement, under the lock the append holds.
     """
-    sources = {k: v for k, v in {"file": file, "fhir": fhir, "csv": csv, "methylation": methylation, "ext": ext}.items() if v is not None}
-    if len(sources) != 1:
-        raise UsageError("give exactly one of --file, --fhir, --csv, --methylation, --ext")
+    source, path = one_source(file=file, fhir=fhir, csv=csv, methylation=methylation, ext=ext,
+                              apple_medications=apple_medications)
     if (ext is None) != (input is None):
         raise UsageError("--ext and --input go together")
     if document is not None:
         check_document(document)
+    replace = replace or []
+    if len(set(replace)) != len(replace):
+        raise ValidationError("an event id is listed twice in --replace", code="DUPLICATE_TARGET")
     store = EventStore(instance)
     result: dict[str, Any] = {}
-    if methylation is not None:
-        path = Path(methylation)
-        if not path.is_file():
-            raise NotFound(f"input file not found: {path.name}", code="FILE_NOT_FOUND")
+    if source == "methylation":
+        artifact = Path(path)
+        if not artifact.is_file():
+            raise NotFound(f"input file not found: {artifact.name}", code="FILE_NOT_FOUND")
         # a dry run writes the artifact to a throwaway dir
         with tempfile.TemporaryDirectory() if dry_run else contextlib.nullcontext(store.dir) as target:
-            imported = importers.from_methylation(path, Path(target), sample, sha256_file(path), effective_at)
-    elif ext is not None:
-        imported = _from_extension(ext, input)  # type: ignore[arg-type]
+            imported = from_methylation(artifact, Path(target), sample, sha256_file(artifact), effective_at)
+    elif source == "ext":
+        imported = _from_extension(path, input)  # type: ignore[arg-type]
     else:
-        text, sha = read_source(next(iter(sources.values())))
-        if file is not None:
-            imported = importers.from_json(text)
-        elif fhir is not None:
-            imported = importers.from_fhir(parse_input_json(text), sha)
-        else:
-            imported = importers.from_csv(text, sha)
+        imported = import_text(source, path)
+        if source == "csv":
             result["dropped_columns"] = imported.dropped_columns
-    if imported.subject and not dry_run:
-        _, changed = store.update_subject(**imported.subject, update=update)
-        result["subject_updated"] = changed
 
     if document is not None:
         imported.rows = [(i, o.model_copy(update={"origin": o.origin.model_copy(update={"document": document})}))
@@ -190,17 +220,27 @@ def ingest(
 
     if dry_run:
         fresh, dupes, conflicts = _plan(rows, store.events(active=False))
+        retracting = _replacing(conflicts, replace, fresh, dry_run=True)
         ids: list[str] = [f"index {i}" for i, _, _ in fresh]
         accepted: list[Any] = [i for i, _, _ in fresh]
     else:  # the log is read once, under the lock that the append holds too, so a concurrent ingest cannot slip in
         with store.locked() as events:
             fresh, dupes, conflicts = _plan(rows, events)
+            retracting = _replacing(conflicts, replace, fresh, dry_run=False)
             written = store.append_locked(events, [NewEvent(EventType.OBSERVATION, obs, dedupe_key=key, dedupe=not obs.repeat)
                                                    for _, obs, key in fresh]) if fresh else []
-        ids = [event_id for event_id, _ in written]
+            ids = [event_id for event_id, _ in written]
+            if retracting:
+                store.append_locked(events, [NewEvent(EventType.RETRACTION, Retraction(
+                    target_event_id=old, reason=f"replaced at ingest by {ids[n]}", replacement_event_id=ids[n]))
+                    for old, n in retracting.items()])
         accepted = [event_id for event_id, created in written if created]
         dupes.sort(key=lambda d: isinstance(d, int))  # log duplicates first, then same-file repeats
         dupes += [event_id for event_id, created in written if not created]
+    if imported.subject and not dry_run:
+        _, changed = store.update_subject(**imported.subject, update=update)
+        result["subject_updated"] = changed
+    conflicts = [_shown(c, fresh) for c in conflicts]
     warnings += [f"CONFLICT: {c['index']}" for c in conflicts]
     duplicates = [ids[d] if isinstance(d, int) else d for d in dupes]
     return {
@@ -209,6 +249,7 @@ def ingest(
         "duplicates": duplicates,
         "rejected": imported.rejected,
         "conflicts": conflicts,
+        "replaced": [{"old": old, "new": ids[n]} for old, n in retracting.items()],
         "warnings": warnings,
         "dry_run": dry_run,
         **result,

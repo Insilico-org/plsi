@@ -3,7 +3,7 @@ kind: plsi_map
 schema_version: 1
 id: routine_blood
 title: Routine blood tests
-map_version: 0.2.1
+map_version: 0.3.0
 claim_level: designed
 summary: Routine blood results no other map reads - hemoglobin, platelets, liver enzymes, lab-reported eGFR, uric acid, TSH, vitamin D, vitamin B12, ferritin and homocysteine.
 tags: [blood, liver, kidney, thyroid, vitamins, iron]
@@ -111,6 +111,15 @@ coordinates:
   - {from_unit: mL/min/1.73 m2, factor: 1, source: *id002}
   - {from_unit: ml/min/1.73m2, factor: 1, source: *id002}
   - {from_unit: mL/min/1.73m², factor: 1, source: *id002}
+  correspondence_type: terminology
+- id: egfr_cystatin
+  label: eGFR with cystatin C (cystatin C alone, or creatinine and cystatin C, CKD-EPI), as reported by the lab
+  kind: measured
+  unit: mL/min/{1.73_m2}
+  accepts:
+    codes:
+    - {system: loinc, code: 50210-4, display: 'Glomerular filtration rate [Volume Rate/Area] in Serum, Plasma or Blood by Cystatin C-based formula/1.73 sq M'}
+    - {system: loinc, code: 98980-6, display: 'Glomerular filtration rate [Volume Rate/Area] in Serum, Plasma or Blood by Creatinine and Cystatin C-based formula (CKD-EPI 2021)/1.73 sq M'}
   correspondence_type: terminology
 - id: uric_acid
   label: Uric acid

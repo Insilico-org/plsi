@@ -8,22 +8,24 @@ import shutil
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from datetime import date
 from typing import Any
 
 import pydantic
 from pydantic import BaseModel
 
 from plsi.clock import now
-from plsi.errors import NotFound, ValidationError
+from plsi.errors import NotFound, UsageError, ValidationError
 from plsi.files import append_jsonl_many, atomic_write_json, load_json, lock, read_jsonl
 from plsi.events import Event, NewEvent, PAYLOAD_TYPES
 from plsi.life.deid import deid_subject_fields
-from plsi.life.models import Retraction, Subject
+from plsi.life.models import Observation, Retraction, Subject
 from plsi.paths import instance_dir, new_id, plsi_home, validate_id
 from plsi.vocab import Ethnicity, EventType, Relation, Sex
 
 
-def _retracted(events: Iterable[Event]) -> set[str]:
+def retracted_ids(events: Iterable[Event]) -> set[str]:
+    """Ids of the events a retraction targets."""
     return {e.payload.target_event_id for e in events if e.type == EventType.RETRACTION}  # type: ignore[union-attr]
 
 
@@ -76,7 +78,7 @@ class EventStore:
         with lock(self.dir):
             events = self.events(active=False)
             by_id = {e.id: e for e in events}
-            gone = _retracted(events)
+            gone = retracted_ids(events)
             for event_id in targets:
                 target = by_id.get(event_id)
                 if target is None:
@@ -101,7 +103,7 @@ class EventStore:
         """Append under a lock the caller holds (`locked`), deduping against the log it read under it."""
         out: list[tuple[str, bool]] = []
         new: list[dict[str, Any]] = []
-        gone = _retracted(events)
+        gone = retracted_ids(events)
         active_keys = {e.dedupe_key: e.id for e in events if e.dedupe_key and e.id not in gone}
         subject_id = self.subject.subject_id
         for item in items:
@@ -133,7 +135,7 @@ class EventStore:
             except pydantic.ValidationError as exc:  # refuse rather than silently skip a real event
                 raise ValidationError(f"events.jsonl record {n} is not a valid event: {exc.errors()[0]['msg']}", code="CORRUPT_EVENT") from None
             events.append(event)
-        gone = _retracted(events) if active else set()
+        gone = retracted_ids(events) if active else set()
         wanted = EventType(type) if type is not None else None
         return [e for e in events if e.id not in gone and (wanted is None or e.type == wanted)]
 
@@ -146,7 +148,7 @@ class EventStore:
     def log(self) -> tuple[list[Event], set[str]]:
         """Every event in log order, retracted ones included, and the ids a retraction targets."""
         events = self.events(active=False)
-        return events, _retracted(events)
+        return events, retracted_ids(events)
 
     def observations(self) -> list[Event]:
         return self.events(EventType.OBSERVATION)
@@ -210,11 +212,25 @@ def init_instance(instance: str, birth_year: int | None = None, sex: Sex | str |
     return {"instance": instance, "created": created, "path": str(path), "subject": subject.dump(), "updated_fields": changed}
 
 
+def instance_names() -> list[str]:
+    return sorted(path.parent.name for path in plsi_home().glob("*/subject.json"))
+
+
+def only_instance() -> str:
+    """The instance a command means when `--instance` is left out: the only one under PLSI_HOME."""
+    names = instance_names()
+    if len(names) == 1:
+        return names[0]
+    found = f"instances here: {', '.join(names)}" if names else "there is no instance yet"
+    raise UsageError(f"--instance is required: {found}", code="INSTANCE_REQUIRED",
+                     hint="add --instance <name>" if names else "plsi init --instance <name>")
+
+
 def list_instances() -> list[dict[str, Any]]:
     """`plsi instances list`: every instance under PLSI_HOME with its subject, relation and activity, sorted by name."""
     out = []
-    for path in sorted(plsi_home().glob("*/subject.json")):
-        store = EventStore(path.parent.name)
+    for name in instance_names():
+        store = EventStore(name)
         counts = event_counts(store.instance)
         out.append({"instance": store.instance, "subject": store.subject.dump(),
                     "active_observations": counts["active_observations"], "last_recorded_at": counts["last_recorded_at"],
@@ -266,3 +282,16 @@ def event_counts(instance: str) -> dict[str, Any]:
         "last_recorded_at": events[-1].recorded_at.isoformat() if events else None,
     }
 
+
+
+def planned_doses(instance: str, event_id: str, start: date, end: date | None = None) -> dict[str, Any]:
+    """`doses planned`: the doses a medication or supplement's schedule plans from `start` to `end` (default today),
+    within the item's own dates (its effective_at to its effective_end), for adherence ("9 of 12")."""
+    obs = EventStore(instance).get(event_id).payload
+    if not isinstance(obs, Observation) or obs.schedule is None:
+        raise ValidationError(f"{event_id} has no schedule", code="NO_SCHEDULE",
+                              hint="record the item again with its schedule (weekdays, times of day)")
+    first = max(start, obs.effective_at.date())
+    last = min(end or now().date(), obs.effective_end.date() if obs.effective_end else date.max)
+    return {"event_id": event_id, "item": obs.original_text, "from": first.isoformat(), "to": last.isoformat(),
+            "planned": obs.schedule.planned(first, last) if first <= last else 0}

@@ -12,19 +12,17 @@ from plsi.clock import now, parse_time
 from plsi.errors import UsageError, ValidationError
 from plsi.mothership import gate
 from plsi.mothership.relay import SCHEMA_VERSION
+from plsi.tuning import IDLE_GAP_MIN
 from plsi.vocab import FeedbackMark, FeedbackStage, MothershipMessage
 
 ADDRESS = "longevity_mothership_feedback"
 MARKS = (*FeedbackStage, *FeedbackMark)
 SUBJECT = "PLSI feedback:"
-IDLE_GAP_MIN = 60  # a longer gap between two marks is a pause: only this much of it counts as time on the stage
 LABELS = {"install": "Install and environment", "team": "Identity, persona and core team", "choices": "Setup choices",
           "interview": "Onboarding interview", "specialists": "Specialists", "connectors": "Evipedia connector",
           "instance": "Your record", "routines": "Check-in, digest and routines", "mothership": "Longevity Mothership",
           "welcome": "Welcome", "records": "Sending records", "plans": "Plans", "research": "Research",
-          "other": "Other"}
-if set(LABELS) != set(FeedbackStage):  # the report names every stage by its label
-    raise RuntimeError("feedback.LABELS must name every FeedbackStage exactly once")
+          "other": "Other"}  # every FeedbackStage, by its label in the report
 
 
 def _folder() -> Path:
@@ -33,6 +31,10 @@ def _folder() -> Path:
 
 def _timeline() -> Path:
     return _folder() / "timeline.jsonl"
+
+
+def _receipts() -> Path:
+    return _folder() / "sent.jsonl"
 
 
 def mark(stage: str, at: datetime | None = None) -> dict[str, Any]:
@@ -67,10 +69,23 @@ def timeline() -> dict[str, Any]:
             "paused": paused}
 
 
-def _sent_before(stages: list[dict[str, Any]]) -> bool:
-    """Whether an earlier report already carried these measured times (a finished setup run's times never change)."""
-    return bool(stages) and any(files.load_json(f).get("stages", [])[:len(stages)] == stages
-                                for f in _folder().glob("usage-report_*.json"))
+def _sent_stages(run: str | None) -> set[str]:
+    """The timed stages of setup run `run` (its `started_at`) that a report the user sent already carried."""
+    return {s for r in files.read_jsonl(_receipts()) if r["setup_run"] == run for s in r["stages"]}
+
+
+def sent(file: str) -> dict[str, Any]:
+    """`feedback sent`: record that the user sent this report, so its timed stages of the last setup run are never
+    sent again. A report that was only saved is not a receipt."""
+    path = Path(file)
+    doc = files.load_json(path)
+    if path.parent.resolve() != _folder().resolve() or not path.name.startswith("usage-report_") \
+            or not isinstance(doc, dict) or doc.get("kind") != MothershipMessage.FEEDBACK:
+        raise UsageError("not a usage report from `feedback report`", hint="the .json that `plsi feedback report` wrote")
+    entry = {"report": path.name, "setup_run": timeline()["started_at"], "at": now().isoformat(timespec="seconds"),
+             "stages": [s["stage"] for s in doc.get("stages", []) if s.get("measured")]}
+    files.append_jsonl(_receipts(), entry)
+    return entry
 
 
 def _markdown(doc: dict[str, Any], day: str | None = None) -> str:
@@ -111,15 +126,16 @@ def check(file: str) -> dict[str, Any]:
 
 
 def report(file: str) -> dict[str, Any]:
-    """`feedback report`: the draft plus measured times (left out once an earlier report sent them) -> .json and .md
+    """`feedback report`: the draft plus measured times (left out once a sent report carried them) -> .json and .md
     copies stamped to the second (a later report never overwrites an earlier one) and the email."""
     draft = files.load_json(file)
     if not isinstance(draft, dict) or not set(draft) <= {"frustrations", "suggestions", "stages"}:
         raise ValidationError("the draft holds frustrations, suggestions and optional estimated stages only",
                               code="BAD_DRAFT")
-    measured = timeline()["stages"]
-    timed = {e["stage"] for e in measured}  # before the sent-before drop, so an estimate never resends a timed stage
-    measured = [] if _sent_before(measured) else measured
+    run = timeline()
+    timed = {e["stage"] for e in run["stages"]}  # before the sent drop, so an estimate never resends a timed stage
+    done = _sent_stages(run["started_at"])
+    measured = [e for e in run["stages"] if e["stage"] not in done]
     estimated = [{**e, "measured": False} if isinstance(e, dict) else e for e in draft.get("stages") or []
                  if not (isinstance(e, dict) and e.get("stage") in timed)]
     doc = {"kind": MothershipMessage.FEEDBACK.value, "schema_version": SCHEMA_VERSION, "plsi_version": __version__, "role": role.show()["role"],

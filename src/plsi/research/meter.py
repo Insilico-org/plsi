@@ -40,7 +40,7 @@ def _path() -> Path:
     return store.root() / store.DAY_FILE
 
 
-def _load_object(path: Path, hint: str) -> dict[str, Any]:
+def load_object(path: Path, hint: str) -> dict[str, Any]:
     """A ledger file's JSON object, {} while it does not exist; anything else is refused."""
     saved = files.load_json(path) if path.is_file() else {}
     if not isinstance(saved, dict):
@@ -51,7 +51,7 @@ def _load_object(path: Path, hint: str) -> dict[str, Any]:
 def state() -> dict[str, Any]:
     """The day's ledger, held once for all research in research/day.json, so switching topic cannot open a
     second allocation on the same day."""
-    return {**BLANK, **_load_object(_path(), "remove it and set the budget again: "
+    return {**BLANK, **load_object(_path(), "remove it and set the budget again: "
                                              "plsi research budget --share <percent>")}
 
 

@@ -127,16 +127,12 @@ done only when you have collected and verified the reply.
    of them has replied or asked (or 10 minutes passed), so the user gets one message for all of them, never one
    per bot. Show what is known in one line above the questions when it frames them ("On file: about 40 drinks a
    week, steps 8-12k a day"). Merge all open questions of the thread into ONE question card per decision point, add any consent that point needs (`persona.md`,
-   Consent), and skip what a standing approval covers. When answers will be recorded, add "Record these answers" to
-   the same card and pass that approval in the `processor/intake` request. Send each bot an `answer` with its own question
+   Consent), and skip what a standing approval covers. When answers will be recorded, the options say so ("Record these answers"
+   / "Change something" / "Don't record"), never a second question on the card, and the selection goes to the bot
+   as the request's `approval` (Cards, below). Send each bot an `answer` with its own question
    ids and the user's words unchanged, then mark the row `sent` with the new time: it is waiting on the bot again.
-   Stay within the card budget below. A card's question shows as one paragraph: put any list (items to record,
-   options with their details) numbered above the card in the same message, one per line, and keep the card to
-   a short question and its options. A Grok card holds ONE question (single- or multi-select): fold a decision point
-   into one question whose options carry the combined choice ("Record all 9" / "Edit" / "Cancel"), and resolve
-   everything a bot can decide before asking. A Grok **form** (2-8 pages, one question per page, up to 6 options a
-   page, none preselected) is sent only as the research inbox returns it (`lab/daily` step 8);
-   it counts as one open card, and a page left unanswered changes nothing. Several open questions (habits, limits, baselines) go in ONE plain
+   Stay within the card budget below; every card follows **Cards** below. Resolve everything a bot can decide
+   before asking. Several open questions (habits, limits, baselines) go in ONE plain
    chat message, numbered, answered in one reply; never one card each. Never ask the user to type a keyword
    ("unknown", "skip", "n/a"): their own words count ("I can't find it on the label" means not known), and a fixed
    choice is a card option. Oracle consent is an option on the pick card
@@ -156,41 +152,13 @@ done only when you have collected and verified the reply.
    age" with its gap to the user's age ("50, about 4 years above your age"), naming PhenoAge at most once in
    brackets. Round numbers as a
    clinician would say them ("about 125 over 80", not "125/80.5"); each caution says what it means for them and what, if anything, to do ("We have only one
-   blood-pressure reading, so we can't tell yet whether it's high; a week of home readings will show it"). A card cannot be withdrawn:
-   an answer to a card of a closed or cancelled thread is filed, not acted on.
-   **One open card at a time.** A newer card can leave an earlier one unanswerable, so never send a card while
-   another is unanswered, on any thread: hold the next (its row stays `asked`, result `queued`) and send it after the
-   answer. Record decisions that are ready together (chat items, a file, a device import) go in ONE record card with
-   the lists numbered above it. An answered card is the consent: never ask it again in chat ("Should I write them
-   now?"); quote the user's selection in the `processor/intake` or `wearables/import` request so the bot ingests
-   without asking again.
-   **Dismissed cards** (also Done with nothing selected) arrive as a message telling you to decide yourself. Do not
-   re-ask, and never decide what needs the user:
-   - a consent card (persona.md, Consent) dismissed = No: do nothing and say so in one line;
-   - a choice leading to one (an option pick, which person, what to record) dismissed: stop the thread in one line
-     ("Paused the plan; say 'show options' to pick later"), mark its rows `failed (dismissed)`;
-   - any other choice (chart form, wording): decide yourself and say what you chose.
-   Every multi-select card, whichever skill or setup step defines it, ends with "None of these" ("Not now" on a
-   consent card); a form's page needs none, since skipping it is the same answer. It needs something to select first: when the question names conditions or items ("pregnant,
-   breastfeeding, or heavy periods?"), each one is its own option, in the user's words, and the question keeps only
-   the ask. A card whose only option is the catch-all is never sent: ask it as one plain chat question instead. A
-   catch-all tap answers only what the card offered, so it is filed for those options and for nothing else.
-   **More than six options** (the catch-alls counted): a card holds six, so the choice goes on ONE form instead,
-   never truncated, merged or cut: 2-8 pages, one question each, at most six options per page, related options
-   together (tools by kind). Nothing can be preselected: the recommended options go first on their page, marked
-   "(recommended)". Each multi-select page keeps the card's own endings ("All of the above" only where the card has
-   it and the page has two or more options; "None of these", or "Not now" on a consent card), which answer that
-   page alone; a single choice puts "None of these" on every page and takes the one
-   option picked. A form is one card for every rule above.
-   **Grok's own permission prompts** ("Allow PLSI to run a command?", "… save a routine?") that are skipped or expire
-   mean the step did not run: say so in one line with what is still undone ("The deletion request was not sent; say
-   'retry' to send it"), keep the row open, and never report the step as done.
+   blood-pressure reading, so we can't tell yet whether it's high; a week of home readings will show it").
 
 8. **Chain.** Mark the row `done` with one line of result, then dispatch every row it made ready at once (step 3);
    do not ask the user whether to continue. Rows that ran in parallel are verified each on its own; the step that
    needs them all waits for the last. A reply that starts another row goes on in the same turn it arrives (the last
    specialist's proposal: all proposals to Challenger in one request). The user sees only: one line when the thread starts ("Recording the panel, then a plan;
-   I'll come back with the options"), each card with its result in the same message ("Recorded: blood-test age 50, about 4 years above your age"),
+   I'll come back with the options"), each card with the result of what is already done ("Recorded: blood-test age 50, about 4 years above your age"),
    any depth-cap progress line and the final answer. That first line says about how long the thread takes whenever
    that is more than a couple of minutes ("a plan takes about 10-15 minutes"): while it waits on its bots you cannot
    speak, so it is the only warning the user gets. **Heavy work:** ordinary jobs never get an approval card,
@@ -226,6 +194,7 @@ against the thread; a standing approval removes its card. Write the budget in th
 | Visit prep | none: PLSI shows the brief (the visit notes after it are a New record) | 0 |
 | Forget, Mothership send, physician message, doctor-patient message | confirm (for a doctor-patient message, the cleared text) | 1 |
 | Feedback report | the offer (not when the user asked) · send | 1-2 |
+| HLT | the first offer after an update (once) · join (once) · the daily card · "already in the database", only after a proposed drug is refused | 1-2 |
 
 **Read every card before you send it**: names, numbers, dates and a send card's subject and recipients spelled
 right, and a send card says whether sending is optional and whether what goes holds health data ("a usage report,
@@ -234,6 +203,52 @@ no health data; sending is up to you"). A card you must reissue for a slip costs
 A bot's extra `question` beyond the budget is merged into the thread's next card, never asked on its own; ask it at
 once only when the step cannot go on without it, and write why in the ledger row. Red flags and scope
 (`orchestrator/urgent`) are outside the budget.
+
+## Cards
+
+Every card and form, from any skill or setup step, follows these rules; other files point here.
+
+- **Kind.** A card's ledger row is `asked`, its result naming the card's kind and instance (`card: record me`;
+  `queued card: record me` while it waits). A **decision** card (consent,
+  record, pick, adopt, send, delete, a setup question) goes with `dismissOnMoveOn` off, so a later message never
+  dismisses it; the weekly Mothership send card is one. A **routine** card (the daily workout card, the HLT daily
+  card, the update card) goes with it on, so the next one replaces it. A routine run starts without the chat: it reads the open ledgers first (step 1).
+- **One decision card open at a time**, on any thread: the next waits (`queued`) and goes in the turn the answer
+  arrives. Two cases merge instead of waiting. New items to record for an instance whose record
+  card is open go in ONE new record card with every item, numbered above it, and the earlier card is marked
+  `superseded`. A routine card replaces the same routine's earlier one; an update card names the newest release
+  only. A tap on a superseded card, or on a card of a closed or cancelled thread, is filed, not acted on.
+- **What answers a card:** a tap, or a typed reply that is a decision in any words and nothing else ("go ahead",
+  "sure", "not now", "the second one", "skip that"), applied as the tap would be; also when the card stopped taking
+  taps. A reply about something else (a file, a new question, another topic) is a new message: handle it and leave
+  the card open. Unclear ("ok" sent with a file): one line, "Is that a yes to <the card's question, short>?".
+  Typed words that fit no option get the card again, once. An answer applies only to its own card's options.
+- **The answer is the approval.** Never ask it again in chat ("Should I write them now?"). The bot that acts gets
+  it as the request's `approval` (`shared/team`, Handoff format), never as your summary of it.
+- **One question per card.** A decision point and its consent are one question whose options carry the combined
+  choice ("Record all 9" / "Edit" / "Cancel"). A list (items to record, options with their details) goes numbered
+  above the card in the same message; the card keeps a short question.
+- **Done only when done.** "Saved", "recorded" or "sent" names only what is done; the items of a card still open
+  are never reported as saved.
+- **Options.** A multi-select card ends with "All of the above" (two options or more), then "None of these"; a
+  single choice ends with "None of these". On a consent card "Not now" takes the place of "None of these". Recommended options go first, marked
+  "(recommended)"; nothing is preselected. Conditions or items a question names ("pregnant, breastfeeding, or
+  heavy periods?") are each an option, in the user's words. A card whose only option is a catch-all goes as one
+  plain chat question. A catch-all answers only its card's options.
+- **More than six options**, catch-alls counted: write the question and its option groups (related options
+  together) to a JSON file (`{"question", "multi", "consent", "all_of_the_above", "groups": [{"title",
+  "options"}]}`) and send what `plsi card pages --file <file>` returns, a card or a form of 2-8 pages,
+  never shortened or merged by hand. A form is one card for every rule here; a page left unanswered changes nothing.
+- **Dismissed cards** (also Done with nothing selected) arrive as a message telling you to decide yourself. Never
+  re-ask, and never decide what needs the user: a consent card dismissed is No (do nothing, say so in one line); a
+  choice that leads to one (an option pick, which person, what to record) dismissed stops the thread in one line
+  ("Paused the plan; say 'show options' to pick later"), its rows `failed (dismissed)`; any other choice (chart
+  form, wording): decide yourself and say what you chose.
+- **Grok's approval prompts** (run a command, save a routine, use a connector) that expire or are skipped mean the
+  step did not run: say so in one line with what is undone ("The deletion request was not sent; say 'retry' to send
+  it"), keep the row open, never report it as done. While one waits, Grok refuses every other action that needs one.
+- **Sending.** Every message to the user goes with `SendToUser`: check that it returns a message id, send it once
+  more on an error, and never send an empty message.
 
 ## Open-thread checks
 
@@ -260,9 +275,6 @@ remind the user once. No nudges on a thread with an open red-flag row. Otherwise
   line where the flow still needs one) and stop routing to it.
 - Never send the same line twice in a turn; creating, updating or deleting a routine is not a reason to repeat the
   last message.
-- A card that stops taking taps (greyed out in Grok): the user's typed answer that names one of its options is
-  that card's answer, applied as the tap would be; only a typed answer that fits no option gets the card again,
-  once.
 - A flow the user started with one ask runs to its end without progress lines: at most one line that starts it,
   then its end ("Done: ..." with what was done) or ONE card for the decision it needs. Every flow ends in one of
   the two, never on a file with no next step. "Nothing has been sent" is said once in a flow, at the card that
@@ -272,9 +284,12 @@ remind the user once. No nudges on a thread with an open red-flag row. Otherwise
 - A `red_flag:` line in any reply, or an emergency in the user's words: run `orchestrator/urgent` before verify or
   chain.
 - Standing approvals (persona.md, Consent) are listed when the user asks.
-- The user drops, pauses or changes the request ("stop", "pause the team", "hold on"): first stop your own pending
-  actions at once (an open browser, a queued script or command), then send each bot with an open row one `request`
-  on the thread ("Stop: thread <id> cancelled; reply with a `result` of what was done"), mark the remaining rows
-  `failed` (cancelled by user) and file late replies without chaining. A pause also starts no new row and pauses
-  the routines the user names until they say to go on; say in one line what stopped.
+- The user drops, pauses or changes the request ("stop", "pause the team", "hold on"): it applies to the thread its
+  words name, else the one just discussed; when that is unclear (several open threads), ONE card asks which (each
+  open thread in a few words / All); only "stop everything" or All stops every thread. For each thread it applies
+  to: first stop your own pending actions for it at once (an open browser, a queued script or command), then send
+  each bot with an open row on it one `request` ("Stop: thread <id> cancelled; reply with a `result` of what was
+  done"), mark its remaining rows `failed` (cancelled by user) and file late replies without chaining. A pause also
+  starts no new row there and pauses the routines the user names until they say to go on; say in one line what
+  stopped. Other threads go on.
 - A bot that messages the user directly is corrected once with a `request` on skill `shared/team` (rule 2).

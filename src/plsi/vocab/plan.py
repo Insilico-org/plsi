@@ -30,6 +30,7 @@ CLOSED_PLAN_STATES = frozenset({PlanState.STOPPED, PlanState.SUPERSEDED})  # no 
 
 class PlanDecision(StrEnum):
     ADOPT = "adopt"
+    RESCHEDULE = "reschedule"  # an adopted plan's start moved before it came
     CONTINUE = "continue"
     MODIFY = "modify"
     STOP = "stop"
@@ -56,6 +57,7 @@ class ManuscriptRule(StrEnum):
     RECORD_WORD = "record_word"  # research-record or lab wording ("frozen", "precomputed", "backup", "nominee")
     REPEATED = "repeated"  # the same parenthetical five or more times
     STRUCTURE = "structure"  # abstract over the limit, headings in the Discussion, main text or Discussion too long
+    FIGURE = "figure"  # a main figure cited out of order, or cited with no image placed in the text
 
 
 class FigureRule(StrEnum):

@@ -1,8 +1,9 @@
 """`plsi` CLI: one COMMANDS table (plsi.commands), one JSON envelope on stdout, fixed exit codes.
 
 Each command names ONE library function ("module:function"); it is called with the parsed arguments, each of which
-must be one of its parameters; an absent flag passes nothing, so the function's own default applies. Exit codes: 0 ok,
-1 refused (gate/validation/not found), 2 usage, 3 environment.
+must be one of its parameters; an absent flag passes nothing, so the function's own default applies, and an absent
+`--instance` (cmdspec.INSTANCE) is the only instance under PLSI_HOME. Exit codes: 0 ok, 1 refused
+(gate/validation/not found), 2 usage, 3 environment.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from typing import Any
 import pydantic
 
 from plsi import __version__, errors, keys, paths
-from plsi.cmdspec import Cmd, Exclusive
+from plsi.cmdspec import ONLY_INSTANCE, Cmd, Exclusive
 from plsi.commands import COMMANDS
 from plsi.models import Model, validation_error
 from plsi.vocab import LivePage
@@ -74,9 +75,10 @@ def _call(cmd: Cmd, ns: argparse.Namespace) -> Any:
     return func(**{k: v for k, v in given.items() if v is not None})
 
 
-def _next(cmd: Cmd, ns: argparse.Namespace) -> list[str]:
+def _next(cmd: Cmd, ns: argparse.Namespace, data: Any) -> list[str]:
+    """The command's follow-ups whose fields are all known, from its arguments or else its reply."""
     out = []
-    values = vars(ns)
+    values = {**(data if isinstance(data, dict) else {}), **{k: v for k, v in vars(ns).items() if v is not None}}
     for template in cmd.next:
         fields = [f for _, f, _, _ in string.Formatter().parse(template) if f]
         if all(values.get(f) is not None for f in fields):
@@ -144,11 +146,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         command = ns._command
         cmd = COMMANDS[command]
         paths.require_repo_data()
+        if getattr(ns, "instance", None) is ONLY_INSTANCE:
+            ns.instance = _resolve("plsi.life.store:only_instance")()
         data = _call(cmd, ns)
         if cmd.refresh:  # the page's package loads only for a command that changes what it shows
             _resolve(LIVE_PAGES[cmd.refresh])(dry_run=bool(getattr(ns, "dry_run", False)))
         warnings = [{**w, "message": keys.redact(w["message"])} for w in errors.drain_warnings()]
-        envelope = {"ok": True, "command": command, "data": data, "warnings": warnings, "next": _next(cmd, ns)}
+        envelope = {"ok": True, "command": command, "data": data, "warnings": warnings, "next": _next(cmd, ns, data)}
         out, code = _dumps(envelope), 0  # serialised before writing: unserializable data fails here, not mid-write
     except SystemExit as exc:  # --help / --version
         return int(exc.code or 0)

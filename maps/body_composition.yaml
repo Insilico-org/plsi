@@ -1,12 +1,13 @@
 # LOINC codes checked against the NLM Clinical Tables LOINC API on 2026-10-25, the impedance codes on 2026-12-14
-# (fat-free mass, the ECW/TBW ratio and a visceral fat rating have no LOINC code: free codes). Body
+# (fat-free mass takes LOINC lean body weight and a free code; the ECW/TBW ratio and a visceral fat rating have no
+# LOINC code: free codes). Body
 # weight, waist and BMI stay in cardiometabolic; this map adds what tells fat from muscle, so a recomposition plan
 # is not read as "no change".
 kind: plsi_map
 schema_version: 1
 id: body_composition
 title: Body composition and strength
-map_version: 0.2.0
+map_version: 0.3.0
 claim_level: designed
 summary: Body fat percentage and the key bioimpedance readings (fat and fat-free mass, muscle mass, body water and
   its extracellular share, phase angle, visceral fat, bone mass estimate), one method and device kept per person, and
@@ -46,9 +47,6 @@ coordinates:
     - {system: loinc, code: 73708-0, display: 'Body fat [Mass] Calculated'}
   recency_days: 90
   score_window_days: {before: 14, after: 45}
-  conversions:
-  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
-  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
   correspondence_type: terminology
 - id: fat_free_mass
   label: Fat-free mass (impedance or DEXA)
@@ -57,11 +55,10 @@ coordinates:
   accepts:
     codes:
     - {system: free, code: body_composition.fat_free_mass, display: 'Fat-free mass'}
+    - {system: loinc, code: 91557-9, display: 'Lean body weight'}
+    - {system: loinc, code: 88334-8, display: 'Lean body weight Calculated'}
   recency_days: 90
   score_window_days: {before: 14, after: 45}
-  conversions:
-  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
-  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
   correspondence_type: terminology
 - id: muscle_mass
   label: Muscle mass, as the device reports it (skeletal or soft lean; one device kept per person)
@@ -72,9 +69,6 @@ coordinates:
     - {system: loinc, code: 73964-9, display: 'Body muscle mass Calculated'}
   recency_days: 90
   score_window_days: {before: 14, after: 45}
-  conversions:
-  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
-  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
   correspondence_type: terminology
 - id: body_water_pct
   label: Total body water, percentage of body weight (impedance)
@@ -135,9 +129,6 @@ coordinates:
     - {system: loinc, code: 101685-6, display: 'Body bone mass'}
   recency_days: 180
   score_window_days: {before: 14, after: 45}
-  conversions:
-  - {from_unit: lb, factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
-  - {from_unit: '[lb_av]', factor: 0.45359237, source: {kind: doi, id: 10.6028/NIST.SP.330e2008, title: 'NIST SP 330: The International System of Units (SI)'}}
   correspondence_type: terminology
 inference_boundaries:
   supports:

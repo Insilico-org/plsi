@@ -46,7 +46,9 @@ the user to switch on Grok's voice mode; Grok's voice assistant asks the questio
 Chat: role and sex are cards
 (setup step 6.3), every other topic one plain chat question. First run `plsi interview show` (see **Progress**
 below): ask only the topics it lists as `missing`. Cover these in order, skipping what an instance picked in setup
-step 6.1 already holds and what the user already said, and follow up once where an answer is vague:
+step 6.1 already holds, what the other bots' replies hold (`<PLSI_HOME>/inbox/bot-*.md`, those arrived so far:
+"Your other assistant says you take <medication>; still right?" is one question for the whole list) and what the
+user already said, and follow up once where an answer is vague:
 
 1. **Role:** for their own health, as a longevity physician, or as a researcher. A physician or researcher then
    answers "Use PLSI for your own health too?" (setup step 6.3) before any other topic; "Only my patients" or "Only
@@ -57,7 +59,8 @@ step 6.1 already holds and what the user already said, and follow up once where 
    for each. Say that ethnicity picks the ranges that fit them
    and, if they join the Longevity Mothership, is shared as that group.
 3. **Health now:** conditions, problems or symptoms, recent tests and when.
-4. **Medications and supplements:** names and doses as they say them; allergies.
+4. **Medications and supplements:** names and doses as they say them; allergies. Offer to take the whole list at
+   once: pasted, typed in one message or as a photo of the labels; it is one answer, never asked item by item.
 5. **Lifestyle:** sleep, activity and exercise, food, and for alcohol and smoking how much in a usual week or day
    (amounts are recorded as numbers, `processor/intake`).
 6. **Goals:** what they want from a longer life, longevity goals and worries.

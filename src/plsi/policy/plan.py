@@ -1,4 +1,4 @@
-"""Plan lifecycle: record, adopt, review and list. Gates: plsi.policy.gates; plan state: plsi.policy.fold."""
+"""Plan lifecycle: record, adopt, reschedule, review and list. Gates: plsi.policy.gates; plan state: plsi.policy.fold."""
 
 from __future__ import annotations
 
@@ -67,17 +67,34 @@ def as_input(plan: Plan) -> PlanInput:
     return PlanInput.model_validate(data)
 
 
+def _schedule(instance: str, plan: Plan, decision: PlanDecision, start: date, rationale: str | None = None) -> dict[str, Any]:
+    """Append plan_status(decision -> adopted) with `start` and the horizons and review_at that follow from it."""
+    horizons = {p.id: start + timedelta(days=p.horizon_days) for p in plan.predictions}
+    review_at = start + timedelta(days=plan.revision_rule.review_after_days)
+    status = PlanStatusPayload(plan_id=plan.id, decision=decision, state_after=PlanState.ADOPTED, at=now(),
+                               rationale=rationale, start=start, horizons=horizons, review_at=review_at)
+    mapper.event_store(instance).append(EventType.PLAN_STATUS, status)
+    return {"plan_id": plan.id, "state": PlanState.ADOPTED.value, "start": start, "horizons": horizons, "review_at": review_at}
+
+
 def adopt(instance: str, plan_id: str, start_on: date | None = None) -> dict[str, Any]:
     """`plan adopt`: re-run G1-G7 now; append plan_status(adopt -> adopted) with start, horizons and review_at."""
     view = _view(instance, plans(instance), plan_id, (PlanState.PROPOSED,))
     gates.require(instance, as_input(view.plan), skip=frozenset({GateId.G8}))
-    start = start_on or now().date()
-    horizons = {p.id: start + timedelta(days=p.horizon_days) for p in view.plan.predictions}
-    review_at = start + timedelta(days=view.plan.revision_rule.review_after_days)
-    status = PlanStatusPayload(plan_id=plan_id, decision=PlanDecision.ADOPT, state_after=PlanState.ADOPTED, at=now(),
-                               start=start, horizons=horizons, review_at=review_at)
-    mapper.event_store(instance).append(EventType.PLAN_STATUS, status)
-    return {"plan_id": plan_id, "state": PlanState.ADOPTED.value, "start": start, "horizons": horizons, "review_at": review_at}
+    return _schedule(instance, view.plan, PlanDecision.ADOPT, start_on or now().date())
+
+
+def reschedule(instance: str, plan_id: str, start: date) -> dict[str, Any]:
+    """`plan reschedule`: move an adopted plan's start, with its horizons and review_at, before the plan has started.
+    Nothing else changes, so no gate runs again."""
+    view = _view(instance, plans(instance), plan_id, (PlanState.ADOPTED,))
+    today, old = now().date(), view.adoption.start if view.adoption else None
+    if old is None or old <= today:
+        raise PlsiError(f"plan {plan_id} started on {old}; only a plan that has not started can be rescheduled",
+                        code="PLAN_STARTED", hint="a change to a started plan is plsi plan review (modify)")
+    if start < today:
+        raise PlsiError(f"the new start {start} is in the past", code="START_IN_PAST", hint=f"today ({today}) or later")
+    return _schedule(instance, view.plan, PlanDecision.RESCHEDULE, start, f"start moved from {old} to {start}")
 
 
 def _voidable(instance: str, view: PlanView) -> list[str]:

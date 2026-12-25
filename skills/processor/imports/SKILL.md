@@ -14,7 +14,7 @@ plsi ingest --instance <instance> --fhir bundle.json --dry-run
 plsi ingest --instance <instance> --fhir bundle.json
 ```
 
-The bundle's Patient birth year and sex fill an empty instance; to replace existing values, put it in the step's `question` handoff first, then add `--update`. Items rejected with `IDENTIFIER_IN_TEXT` contained a name or identifier; re-enter them by hand without it. Confirm and return as in steps 4-5 (also for CSV and methylation).
+The bundle's Patient birth year and sex fill an empty instance; to replace existing values, put it in the step's `question` handoff first, then add `--update`. Items rejected with `IDENTIFIER_IN_TEXT` contained a name or identifier; re-enter them by hand without it. A `TEXT_CUT` warning is a label longer than 200 characters, cut: check that the item still names its test. Then steps 3-3c as for a PDF (codes for the uncoded items, the sanity check, and values, dates and medications against what is recorded: an imported medication list is checked against the active set like any other source), and confirm and return as in steps 4-5 (also for CSV and methylation).
 
 ### PLSI export
 
@@ -48,8 +48,9 @@ above, or as `obs.json` when it has doses, statuses or reference ranges:
   values never go into any item;
 - no unit printed for a test reported in more than one common unit (mmol/L or mg/dL): ask once per test, never
   guess the unit from the size of the value;
-- a result in words ("positive", "trace", "see note") is `value_text`, never a number; an empty cell or "n/a" is no
-  row;
+- a result in words is never a number: "positive"/"negative" (or "detected"/"not detected", "yes"/"no") is
+  `value_bool` (the CSV importer reads them so), others ("trace", "see note") `value_text`; an empty cell or "n/a"
+  is no row;
 - dates as printed: a day-month order you cannot tell from the file (03/04) goes in the step's ONE `question`, once
   for the whole file;
 - a label that could mean two tests (glucose in serum or by meter, fasting or not) needs the specimen, fasting,
@@ -60,7 +61,9 @@ above, or as `obs.json` when it has doses, statuses or reference ranges:
 
 ### Methylation betas
 
-Needs the clocks extra (`plsi doctor` shows `extras.clocks`). First column CpG id, one column per sample.
+First column CpG id, one column per sample. Without the clocks (`DEPENDENCY_MISSING` with the hint
+`plsi clocks install`), record nothing and return a `question` that the clocks are needed; the hub installs them
+(`shared/hub`, New record) and hands the file over again.
 
 ```bash
 plsi ingest --instance <instance> --methylation betas.csv --sample <column> --effective-at 2026-09-14 --dry-run

@@ -10,11 +10,17 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from plsi import errors, paths
+from plsi import errors, files, paths
 
+LOCAL_HINT = ("wait for the running heavy job to end, end leftover processes (plsi box show), free caches "
+              "(plsi box clean), or hand the job to a larger machine")
+HOST_HINT = "wait for the host's running job, ask the user for a larger share of it, or split the step"
 DISK_LOW_GB = 10.0  # free disk below this on a volume PLSI writes to is reported as low
 RAM_LOW_GB = 2.0  # available memory below this is reported as low
 TOP = 10  # folders and processes listed
+STATUS_KEYS = ("keys machine, path, ram_available_gb and disk_free_gb (the probe's readings), project_used_gb (du -s), "
+               "grant_ram_gb and grant_disk_gb (the share the user granted)")
+LABEL_CHARS = 60  # a host's own name for itself or its folder, as far as a message repeats it
 CLEAN_TIMEOUT_S = 600
 CACHE_DIRS = (("pip", ".cache/pip"), ("uv", ".cache/uv"), ("npm", ".npm/_cacache"))
 CONDA_ROOTS = ("micromamba", "mamba-root", "miniforge3", "mambaforge", "miniconda3", "anaconda3", ".conda")
@@ -195,23 +201,63 @@ def clean(yes: bool = False) -> dict[str, Any]:
     return {"removed": True, "free_gb": freed, "caches": before, "failed": failed}
 
 
-def guard(ram: float | None = None, disk: float | None = None, path: str | None = None) -> dict[str, Any]:
-    """Refuse when less memory is available or less disk is free (at `path`, else PLSI_HOME) than the job needs."""
+def _here(path: str | None) -> dict[str, Any]:
+    """What this computer has where the job would write."""
     start = Path(path) if path else paths.plsi_home()
     where = next(p for p in (start, *start.parents) if p.exists())
-    free = _gb(shutil.disk_usage(where).free)
     memory = _memory()
-    available = memory["available_gb"] if memory else None
+    return {"machine": "this computer", "path": str(where), "disk_free_gb": _gb(shutil.disk_usage(where).free),
+            "ram_available_gb": memory["available_gb"] if memory else None}
+
+
+def _label(value: Any, fallback: str) -> str:
+    """One line of a host's own words, kept short: it is written from a probe's output and ends up in a message."""
+    text = " ".join(str(value).split())[:LABEL_CHARS] if value else ""
+    return text or fallback
+
+
+def _number(doc: dict[str, Any], key: str) -> float | None:
+    value = doc.get(key)
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _reported(status: str) -> dict[str, Any]:
+    """Another machine's readings as `bioinfo/remote` copies them from a probe (what the machine has free, what the
+    project already holds there) and the share the user granted; the job's share is computed here: memory, the smaller
+    of the grant and what is free; disk, the smaller of the grant less what the project holds and what is free. A
+    reading or grant the file lacks is None and refuses a job that needs it."""
+    doc = files.load_json(status)
+    if not isinstance(doc, dict):
+        raise errors.ValidationError(f"{Path(status).name} is not a JSON object", code="BAD_TABLE", hint=STATUS_KEYS)
+    ram, free = _number(doc, "ram_available_gb"), _number(doc, "disk_free_gb")
+    grant_ram, grant_disk, used = _number(doc, "grant_ram_gb"), _number(doc, "grant_disk_gb"), _number(doc, "project_used_gb")
+    share_ram = min(ram, grant_ram) if ram is not None and grant_ram is not None else None
+    share_disk = (min(free, max(grant_disk - used, 0.0)) if None not in (free, grant_disk, used) else None)
+    return {"machine": _label(doc.get("machine"), "the host"), "path": _label(doc.get("path"), "the job's folder"),
+            "ram_available_gb": round(share_ram, 2) if share_ram is not None else None,
+            "disk_free_gb": round(share_disk, 2) if share_disk is not None else None}
+
+
+def guard(ram: float | None = None, disk: float | None = None, path: str | None = None,
+          status: str | None = None) -> dict[str, Any]:
+    """Refuse a job that does not fit where it would run: this computer (at `path`, else PLSI_HOME), or the machine
+    whose readings `status` holds. Unreadable memory on this computer warns, because /proc is missing on some
+    systems; a reading missing from a status file refuses, because an unread check is not a pass."""
+    seen = _reported(status) if status else _here(path)
+    available, free = seen["ram_available_gb"], seen["disk_free_gb"]
     short = []
     if ram is not None and available is not None and available < ram:
         short.append(f"{available} GB of memory available, the job needs {ram}")
-    if disk is not None and free < disk:
-        short.append(f"{free} GB free at {where}, the job needs {disk}")
+    if disk is not None and free is not None and free < disk:
+        short.append(f"{free} GB free at {seen['path']}, the job needs {disk}")
+    if status:
+        short += [f"no reading or grant of {name} in {Path(status).name}"
+                  for name, need, got in (("memory", ram, available), ("disk", disk, free))
+                  if need is not None and got is None]
     if short:
-        raise errors.EnvironmentProblem("this computer cannot take the job now: " + "; ".join(short), code="NO_ROOM",
-                                        hint="wait for the running heavy job to end, end leftover processes "
-                                             "(plsi box show), free caches (plsi box clean), or hand the job to a "
-                                             "larger machine")
-    if ram is not None and available is None:
+        raise errors.EnvironmentProblem(f"{seen['machine']} cannot take the job now: " + "; ".join(short),
+                                        code="NO_ROOM", hint=HOST_HINT if status else LOCAL_HINT)
+    if not status and ram is not None and available is None:
         errors.warn("MEMORY_UNKNOWN", "available memory cannot be read on this computer")
-    return {"ok": True, "ram_available_gb": available, "disk_free_gb": free, "path": str(where)}
+    return {"ok": True, "machine": seen["machine"], "ram_available_gb": available, "disk_free_gb": free,
+            "path": seen["path"]}

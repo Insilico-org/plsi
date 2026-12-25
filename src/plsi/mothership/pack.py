@@ -2,7 +2,8 @@
 prediction scores, gate-checked into the instance's outbox. Coded fields only: items and events go as their code, a
 free or cpg code only when a map declares it, never a plsi.codes.NEVER_SHARED code (the subject is sex, a five-year age
 band and the ethnicity group); a unit only when it is a map's canonical unit or in the unit table (plsi.life.normalize),
-else its value stays too; a dose as {value, unit} only with a DOSE_UNITS or canonical unit, never as written.
+else its value stays too; a dose as {value, unit} only with a DOSE_UNITS or canonical unit, never as written
+or its schedule.
 No age leaves: every coordinate plsi.map.derive.kept_local finds in the state's map stays on this computer."""
 
 from __future__ import annotations
@@ -14,8 +15,9 @@ from typing import Any
 from plsi import codes, files
 from plsi.clock import now
 from plsi.errors import PlsiError
+from plsi.life.reconcile import status_clashes
 from plsi.life.store import EventStore
-from plsi.life.normalize import known_unit
+from plsi.life.normalize import DOSE_UNITS, known_unit
 from plsi.map import derive, mapper, registry
 from plsi.map.models import CoordinateValue
 from plsi.models import Code
@@ -29,9 +31,6 @@ from plsi.vocab import ContributionKind, EventType, MothershipMessage, Observati
 LIFE_KINDS = frozenset({ObservationKind.CONDITION, ObservationKind.INTERVENTION, ObservationKind.LIFESTYLE,
                         ObservationKind.SYMPTOM, ObservationKind.MEDICATION, ObservationKind.ALLERGY})
 MIN_SCORES = 5
-# UCUM symbols a dose may carry on the wire (annotations for counted forms)
-DOSE_UNITS = frozenset({"mg", "g", "ug", "ng", "mL", "L", "uL", "[iU]", "[IU]", "U", "mmol", "umol", "meq", "%",
-                        "{tablet}", "{capsule}", "{puff}", "{drop}", "{spray}", "{patch}", "{dose}"})
 
 
 def _month(t: datetime | None) -> str | None:
@@ -101,8 +100,12 @@ class _Wire:
         return out
 
     def life_events(self, store: EventStore) -> list[dict[str, Any]]:
+        """Coded life events; a status that clashes with another at the same time (plsi.life.reconcile) is left out,
+        as the projection reads it unknown."""
         out = []
-        for e in store.events(EventType.OBSERVATION):
+        events = store.events(EventType.OBSERVATION)
+        clashing = status_clashes(events)
+        for e in events:
             o = e.payload
             if o.kind not in LIFE_KINDS:
                 continue
@@ -113,7 +116,7 @@ class _Wire:
                 item = {"kind": o.kind.value, "year": o.effective_at.year,
                         "until": o.effective_end.year if o.effective_end else None, "basis": o.effective_basis.value,
                         "code": code, "value": o.value_quantity if measured else None, "unit": o.unit if measured else None,
-                        "clinical_status": o.clinical_status.value if o.clinical_status else None}
+                        "clinical_status": o.clinical_status.value if o.clinical_status and e.id not in clashing else None}
                 out.append({k: v for k, v in item.items() if v is not None} | self.dose(o.dose_quantity, o.dose_unit))
         return sorted(out, key=lambda i: (i["year"], i["kind"], i["code"]["system"], i["code"]["code"]))
 

@@ -32,6 +32,13 @@ tests/*
 !tests/test_note_gate.py
 !tests/test_units.py
 !tests/test_hevy.py
+!tests/test_orchestration_tools.py
+!tests/test_instance_plan.py
+!tests/test_wearables.py
+!tests/test_home.py
+!tests/test_clockenv.py
+!tests/test_records.py
+!tests/test_hlt.py
 !tests/test_net.py
 !tests/test_note_email.py
 !tests/test_skill_lint.py

@@ -12,12 +12,12 @@ from plsi.files import atomic_write_json, load_json
 from plsi.life.importers import observation_items
 from plsi.life.loinc import LOINC_MAX_LIST, loinc_candidates, loinc_search_url, same_analyte, shipped_coordinates, specimen_class
 from plsi.life.models import ObservationInput
-from plsi.life.units import UNIT_BASES, UNIT_PREFIXES, known_unit, normalize_unit
+from plsi.life.units import DOSE_UNITS, UNIT_BASES, UNIT_PREFIXES, known_unit, normalize_unit
 from plsi.models import Code, parse
 from plsi.vocab import CodeSystem, ObservationKind
 
 __all__ = [
-    "normalize_unit", "known_unit", "UNIT_BASES", "UNIT_PREFIXES",
+    "normalize_unit", "known_unit", "DOSE_UNITS", "UNIT_BASES", "UNIT_PREFIXES",
     "shipped_coordinates", "loinc_search_url", "loinc_candidates", "specimen_class", "same_analyte", "LOINC_MAX_LIST",
     "normalize_observations",
 ]

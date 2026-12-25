@@ -67,6 +67,8 @@ comes back.
   Give an interval at the precision of its estimate (−2.31 to 0.00, not 0.00006). Name statistics correctly (the SE
   of an estimate is not a residual SE). A change that is not significant is "did not rise significantly (+0.46)",
   not "did not rise".
+  A total is the sum of its per-cohort rows (donors, cells), checked before it is written. A number that differs
+  from the previous draft without a new analysis is traced to the results file before it stays.
 - **Completeness.** "All sensitivities are reported" only when every fitted row of the results table is in the
   text; otherwise "all are in the results table". A result that goes against the main direction is reported, not
   only the ones that fit. Each feature or gene a filter dropped is named per analysis, and a control is reported in

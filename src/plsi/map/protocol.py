@@ -36,6 +36,15 @@ class StateCite(Model):
     state_hash: PrefixedHash
 
 
+class Approval(Model):
+    """The user's OK as they gave it, relayed by a hub: the card's question, the option tapped or the words typed,
+    unchanged, and the hash of the file it approves when it approves one. A worker acts on this, never on a summary."""
+
+    question: str = Field(min_length=1, max_length=300)
+    choice: str = Field(min_length=1, max_length=500)
+    file_hash: str | None = Field(default=None, pattern=r"^(sha256:)?[0-9a-f]{64}$")
+
+
 class Handoff(Model):
     """One message between PLSI bots, sent as JSON in the handoff text. `thread` ties a request to its questions,
     answers and result. `summary` is deidentified; records travel as `files` (paths on the shared computer)."""
@@ -52,6 +61,7 @@ class Handoff(Model):
     plan_id: str | None = None
     questions: list[Question] = []
     answers: dict[str, str | list[str]] = {}
+    approval: Approval | None = None
 
     @model_validator(mode="after")
     def _route(self) -> Handoff:
@@ -70,6 +80,8 @@ class Handoff(Model):
             raise ValueError("questions travel in a question or result")
         if self.answers and self.type != HandoffKind.ANSWER:
             raise ValueError("answers travel in an answer")
+        if self.approval and self.type not in FROM_HUB:
+            raise ValueError("an approval travels from a hub, in a request or an answer")
         doer, hub = (self.recipient, self.sender) if self.type in FROM_HUB else (self.sender, self.recipient)
         if self.skill.split("/")[0] not in (doer.value, hub.value, BotRole.ORCHESTRATOR.value, "shared"):
             raise ValueError(f"{self.skill} is not a skill of {doer.value} (skills/{doer.value}/) or {hub.value}")

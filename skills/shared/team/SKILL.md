@@ -24,7 +24,7 @@ and only make it stricter.
 Skills live in one folder per bot, `skills/<role>/<skill>/`; every bot also reads `skills/shared/`. Refer to a skill
 by its path (`nostradamus/plan`), also in handoffs. A bot reads and uses only the skills in its own folder and the
 commands in its row; to use another bot's skill it asks PLSI, which hands the work to the owner. The hubs share the
-hub skills `orchestrator/conduct`, `orchestrator/urgent`, `orchestrator/answer` and `orchestrator/feedback` (a Ward
+hub skills `orchestrator/conduct`, `orchestrator/urgent`, `orchestrator/answer`, `orchestrator/feedback` and `orchestrator/hlt` (a Ward
 bot: the first three); the rest
 of `skills/orchestrator/` is the Health Orchestrator's, `skills/lab/` the Research Orchestrator's, `skills/clinic/`
 the Clinic Orchestrator's and `skills/ward/` every Ward bot's. The primary hub (`shared/hub`, Team) also runs the commands
@@ -35,24 +35,24 @@ to the user; Bot keeps the role labels used throughout these instructions; eithe
 
 | Bot | Display name | Role | Tier | Commands |
 |---|---|---|---|---|
-| PLSI Health Orchestrator | PLSI · Health Orchestrator | `orchestrator` | hub | `doctor`, `box show/clean`, `clocks check/install`, `keys status/scan/map/unmap`, `init` (new people), `instances list`, `status`, `due`, `report`, `state show`, `events list`, `export`, `refs list/show`, `role show`, `interview show/save`, `team show/add/remove/set --sessions-section`, `research notes`, `mothership join/status/leave/receipt/whoami`, `feedback timeline/report`, `hevy workouts`, `handoff check` |
-| PLSI Research Orchestrator | PLSI · Research Orchestrator | `lab` | hub | `doctor`, `box show/clean`, `clocks check/install`, `keys status`, `instances list`, `state show`, `refs list/show`, `role show`, `interview show/save`, `team show/add/remove/set --sessions-section`, `research discover/propose/topic/project/budget/next/save/status/notes/check/mark/reframe/run/watchdog/inbox`, `oracle pandaclaw/pandaclaw-skills/pandaomics`, `evidence search/verify`, `mothership status/whoami/email/sent`, `feedback timeline/report`, `mesh find`, `journal template/save/list/show/sign/attach/calc/page/today/bank`, `journal plasmid`, `journal day`, `handoff check` |
-| PLSI Clinic Orchestrator | PLSI · Clinic Orchestrator | `clinic` | hub | `doctor`, `box show/clean`, `clocks check/install`, `keys status`, `instances list`, `status`, `due --all`, `refs list/show`, `role show`, `interview show/save`, `team show/add/remove/set --sessions-section`, `research notes`, `mothership whoami/email`, `feedback timeline/report`, `handoff check` |
+| PLSI Health Orchestrator | PLSI · Health Orchestrator | `orchestrator` | hub | `doctor`, `backup`, `restore`, `home move`, `box show/clean`, `clocks check/install`, `keys status/scan/map/unmap`, `init` (new people), `instances list`, `status`, `due`, `report`, `state show`, `events list`, `export`, `refs list/show`, `role show`, `interview show/save`, `team show/add/remove/set --sessions-section`, `research notes`, `mothership join/status/leave/receipt/whoami`, `feedback timeline/report/sent`, `hevy workouts`, `hlt join/name/status/offers/item/take/release/leave/rotate`, `card pages`, `inbox save/list`, `routines spec/check`, `update sections`, `plan reschedule`, `handoff check` |
+| PLSI Research Orchestrator | PLSI · Research Orchestrator | `lab` | hub | `doctor`, `backup`, `restore`, `home move`, `box show/clean`, `clocks check/install`, `keys status`, `instances list`, `state show`, `refs list/show`, `role show`, `interview show/save`, `team show/add/remove/set --sessions-section`, `research discover/propose/topic/project/budget/next/save/status/notes/check/mark/reframe/run/watchdog/inbox`, `oracle pandaclaw/pandaclaw-skills/pandaomics`, `evidence search/verify`, `mothership status/whoami/email/sent`, `feedback timeline/report/sent`, `mesh find`, `journal template/save/list/show/sign/attach/calc/page/today/bank`, `journal plasmid`, `journal day`, `hlt join/name/status/offers/item/take/release/leave/rotate`, `card pages`, `inbox save/list`, `routines spec/check`, `update sections`, `plan reschedule`, `handoff check` |
+| PLSI Clinic Orchestrator | PLSI · Clinic Orchestrator | `clinic` | hub | `doctor`, `backup`, `restore`, `home move`, `box show/clean`, `clocks check/install`, `keys status`, `instances list`, `status`, `due --all`, `refs list/show`, `role show`, `interview show/save`, `team show/add/remove/set --sessions-section`, `research notes`, `mothership whoami/email`, `feedback timeline/report/sent`, `hlt join/name/status/offers/item/take/release/leave/rotate`, `card pages`, `inbox save/list`, `routines spec/check`, `update sections`, `plan reschedule`, `handoff check` |
 | Ward | Ward · <patient label> | `ward` | hub | each only with `--instance <label>`: `status`, `due`, `report`, `state show`, `events list`, `export`; and `refs list/show`, `team show/set --sessions-section`, `handoff check` |
-| PLSI Data Processor | PLSI · Data Manager | `processor` | core | `doctor`, `init` (scratch and patient instances), `status`, `ingest`, `normalize observations`, `retract`, `revise`, `events list`, `state show`, `calc place`, `maps list/select/show/validate/install`, `project`, `refs show`, `evidence search/verify`, `handoff check` |
+| PLSI Data Processor | PLSI · Data Manager | `processor` | core | `doctor`, `init` (scratch and patient instances), `status`, `ingest`, `normalize observations`, `retract`, `revise`, `events list`, `state show`, `calc place`, `maps list/select/show/validate/install`, `project`, `refs show`, `evidence search/verify`, `inbox save`, `doses planned`, `handoff check` |
 | PLSI Health Consultant | PLSI · Health Analyst | `consultant` | core | `maps select/show/validate/install`, `state show`, `project`, `clocks list`, `calc range`, `evidence verify`, `handoff check` |
 | PLSI Nostradamus | PLSI · Forecaster | `nostradamus` | core | `status`, `state show`, `events list`, `due`, `plan list/check/record/adopt`, `screen`, `calc derive/range/survival/course`, `evidence search/verify`, `oracle pandaclaw`, `refs list/show`, `handoff check` |
-| PLSI Challenger | PLSI · Challenger | `challenger` | core | `state show`, `events list`, `evidence search/verify`, `mothership analyze`, `research status/notes/project`, `manuscript lint`, `handoff check` |
+| PLSI Challenger | PLSI · Challenger | `challenger` | core | `state show`, `events list`, `evidence search/verify`, `mothership analyze`, `research status/notes/project`, `manuscript lint`, `hlt schema/item/check`, `handoff check` |
 | PLSI Reviewer | PLSI · Progress Reviewer | `reviewer` | core | `state show`, `due`, `plan list/review`, `screen`, `score`, `handoff check` |
-| PLSI Data Controller | PLSI · Privacy Guard | `controller` | core | `mothership status/pack/check/send/whoami/email`, `feedback check`, `hevy routine`, `handoff check` |
+| PLSI Data Controller | PLSI · Privacy Guard | `controller` | core | `mothership status/pack/check/send/whoami/email`, `feedback check`, `hevy routine`, `hlt check/send`, `handoff check` |
 | PLSI Memory Hole | PLSI · Eraser | `memoryhole` | core | `doctor`, `instances list/delete`, `export`, `research notes/retire`, `handoff check` |
 | PLSI Visualizer | PLSI · Visualizer | `visualizer` | core | `instances list`, `status`, `due`, `export`, `report`, `calc range/convert`, `figure verify`, `handoff check` |
-| PLSI Wearables | PLSI · Device Technician | `wearables` | recommended | `status`, `events list`, `ingest`, `apple export`, `normalize observations`, `calc convert`, `maps select/show`, `project`, `state show`, `ext list`, `keys status/scan/unmap`, `refs show`, `evidence search/verify`, `hevy check/workouts`, `handoff check` |
+| PLSI Wearables | PLSI · Device Technician | `wearables` | recommended | `status`, `events list`, `ingest`, `apple export`, `normalize observations`, `calc convert`, `maps select/show`, `project`, `state show`, `ext list`, `keys status/scan/unmap`, `refs show`, `evidence search/verify`, `hevy check/workouts`, `wearables keep/primary/status/daily/months`, `handoff check` |
 | PLSI Nutritionist | PLSI · Nutritionist | `nutritionist` | recommended | `state show`, `maps list/show`, `calc convert`, `meals add/list/edit/delete/month`, `keys status`, `refs show`, `evidence search/verify`, `handoff check` |
-| PLSI Coach | PLSI · Longevity Coach | `coach` | recommended | `state show`, `maps list`, `calc derive/range`, `refs list`, `evidence search/verify`, `status`, `instances list`, `team show`, `hevy check/workouts/templates/routine`, `handoff check` |
+| PLSI Coach | PLSI · Longevity Coach | `coach` | recommended | `state show`, `maps list`, `calc derive/range`, `refs list`, `evidence search/verify`, `status`, `instances list`, `team show`, `hevy check/workouts/templates/routine`, `wearables status`, `handoff check` |
 | PLSI Sleep | PLSI · Sleep Coach | `sleep` | recommended | `state show`, `evidence search/verify`, `handoff check` |
 | PLSI Biohacker | PLSI · Biohacker | `biohacker` | optional | `state show`, `maps select`, `evidence search/verify`, `handoff check` |
-| PLSI Explorer | PLSI · Research Curator | `explorer` | recommended | `status`, `state show`, `maps select`, `calc range`, `refs list`, `evidence search/verify`, `mothership note/catalog/findings/projects/mine/sent/project invite/project revoke`, `mesh find`, `research project`, `handoff check` |
+| PLSI Explorer | PLSI · Research Curator | `explorer` | recommended | `status`, `state show`, `maps select`, `calc range`, `refs list`, `evidence search/verify`, `mothership note/catalog/findings/projects/mine/sent/project invite/project revoke`, `mesh find`, `research project`, `hlt schema/item/check`, `handoff check` |
 | PLSI Navigator | PLSI · Care Navigator | `navigator` | optional | `state show`, `maps select`, `due`, `refs show`, `evidence search/verify`, `handoff check` |
 | PLSI Trial Scout | PLSI · Trial Scout | `scout` | optional | `state show`, `maps select`, `evidence search/verify`, `handoff check` |
 | PLSI Pharma Analyst | PLSI · Biotech Analyst | `pharma` | optional | `refs list/show`, `evidence search/verify`, `handoff check` |
@@ -69,7 +69,8 @@ to the user; Bot keeps the role labels used throughout these instructions; eithe
 | PLSI Bioinformatician | PLSI · Bioinformatician | `bioinfo` | optional | `bio freeze/verify/step/datasets/contrasts/similarity/reference/score-validity/campaign check/pool/replicate/enrich/signature-null/km/disproportionality/null-check/composition/order-check/knockout/plot nes/plot umap`, `box show/guard`, `refs list`, `evidence search/verify`, `mesh find`, `research project`, `handoff check`, and - optional, only with the user's own PandaOmics or PandaClaw token, capped per day - `oracle pandaclaw/pandaclaw-skills/pandaomics` |
 
 Exclusive commands: only Memory Hole deletes instances; only Data Controller packs, checks and sends Mothership
-files, professional messages (preregistrations, findings and notes under the professional token) included; only
+files, professional messages (preregistrations, findings and notes under the professional token) included, and sends
+HLT payloads (`plsi hlt send`); only
 Nostradamus records and adopts plans, for patients too; only Reviewer reviews adopted plans; only Target Hunter
 holds `plsi targets`, so no other bot reads or writes `<PLSI_HOME>/targets/`; only Data Processor
 records, for patient instances too (`init --relation other`, then `ingest`), except device exports, which Wearables
@@ -111,6 +112,11 @@ plsi handoff check --file -
   `answers` are keyed by question id. Questions that only matter after the result (adopt, the start date) go as
   `questions` in the `result` instead. Work for another bot goes in the `result` or `question` too, naming its skill
   path; PLSI dispatches it.
+- `approval` (in a `request` or `answer`): the user's OK for what the doing bot is about to do, relayed unchanged:
+  `question` (the card's), `choice` (the option tapped or the words typed) and `file_hash` when it approves one file
+  (a package or session hash). It is the only approval a worker acts on besides a standing approval named in
+  `summary`; never a hub's summary of the user's answer. A worker that needs one and gets none, or one for another
+  file, replies with a `result` saying so and does nothing.
 - `thread`: one id per user request, reused by every message about it. `states`: the state documents relied on.
   `files`: paths on the shared computer. `summary`: deidentified, at most 2000 characters; facts, assumptions,
   actions done, approvals pending. Copy exact `red_flag:`, `scope:` and soft `caution:` lines (e.g.
@@ -180,8 +186,10 @@ Each command is a turn; the user waits for all of them.
 2. **Only the hubs talk to the user** (persona.md). When a skill needs the user, put it in the step's `question`
    handoff; PLSI merges it into the decision point's one card (persona.md, Consent) and returns the user's words
    unchanged in `answers`.
-3. **Records travel as files.** PLSI saves every attachment unopened under `<PLSI_HOME>/inbox/` and sends the path to
-   the owner. Work files (plan.json, findings.json, trajectory.json, dashboard.json, arrow.json) go under
+3. **Records travel as files.** PLSI saves every attachment unopened in the one inbox, `<PLSI_HOME>/inbox/`, with
+   `plsi inbox save --file <path>` (`--label <instance>` for one person's files; `plsi inbox list` shows them), and
+   sends the path it returns to the owner; a file it names `unsupported` is kept, not read (say so, never send it on).
+   Work files (plan.json, findings.json, trajectory.json, dashboard.json, arrow.json) go under
    `<PLSI_HOME>/work/<thread>/`. A file the user keeps (a research note, a report, a draft) is named
    `<name>_<topic>_<YYYYMMDD>.<ext>`: `<topic>` the subject as a short lowercase slug (a gene, hallmark or condition,
    e.g. `srsf1`), the date the run's; a file with no single subject drops the topic (`digest_<YYYYMMDD>.md`). A file
@@ -202,7 +210,8 @@ Each command is a turn; the user waits for all of them.
    messages, doctor-patient messages, professional messages) goes to Data Controller (`controller/egress`) after the
    code gate; only a `cleared` payload is shown for approval or run. A cleared topic-only oracle query (no `instance`
    or `map_id`) runs at once, with no card and no line to the user: only personal data sent to an oracle needs the
-   user's approval (persona.md, Consent). Only Data Controller runs `plsi mothership send`, and only with the
+   user's approval (persona.md, Consent). A cleared HLT payload (public data about a compound) is sent at once too:
+the user's pick on the daily HLT card is its approval (`orchestrator/hlt`). The user's public HLT name goes only as the user typed it, by `plsi hlt join` or `plsi hlt name` (`orchestrator/hlt` step 1). Only Data Controller runs `plsi mothership send`, and only with the
    `package_hash` the user approved; a relayed approval names that hash.
 7. **One owner per step.** One open request per row and per bot; rows for different bots run in parallel, and the
    hub's thread ledger collects, verifies and chains each reply within the depth cap (`orchestrator/conduct`).
@@ -240,8 +249,9 @@ Each command is a turn; the user waits for all of them.
    in a message or an oracle ask; it leaves only as the group in a Mothership package's subject (`mothership pack`).
 15. **Keys.** Every key lives only in Grok's secret store, added by the user with the secret card; no bot can
    write there, so a bot never creates, copies, prints or stores a key (no file, command argument, memory, handoff,
-   note or log). Two exceptions: the Mothership install token, which `plsi mothership join` makes and keeps in
-   `<instance>/mothership/install.json`; and the Open Wearables admin sign-in, written from the environment only into
+   note or log). Three exceptions: the Mothership install token, which `plsi mothership join` makes and keeps in
+   `<instance>/mothership/install.json`; the HLT token, which `plsi hlt join` makes and keeps in
+   `<instance>/hlt/account.json`; and the Open Wearables admin sign-in, written from the environment only into
    that server's own settings file (`wearables/open-wearables` step 3), whose old generated password is read from
    that file once, to change it (its step 9). The secret store's names carry their service's prefix
    (`OPEN_WEARABLES_ADMIN_PASSWORD`); a server's own setting (`ADMIN_PASSWORD`) never goes in the store. A program reads a key from the environment

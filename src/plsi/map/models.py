@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, model_validator
 
 from plsi.files import hash_json
+from plsi.life.models import Schedule
 from plsi.map import formula
 from plsi.models import Code, EventId, Id, Model, PrefixedHash, SourceRef, UtcTime
 from plsi.vocab import (
@@ -193,6 +194,9 @@ class SetItem(Model):
     dose: str | None = None
     dose_quantity: float | None = None
     dose_unit: str | None = None
+    schedule: Schedule | None = None
+    since: UtcTime | None = None  # the first observation of the item since it was last stopped or resolved
+    until: UtcTime | None = None  # its effective_end, when one is recorded
     clinical_status: ClinicalStatus | None = None
     event_id: EventId
 

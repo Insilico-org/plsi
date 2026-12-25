@@ -92,49 +92,54 @@ def _shown(label: str, instances: set[str], fallback: str) -> str:
     return label if label and len(label) <= 60 and not _rules(label, instances) else fallback
 
 
+def _mark(out: dict[str, str], rules: set[str], place: str) -> None:
+    for rule in rules:
+        out.setdefault(rule, place)
+
+
+def _table_places(text: str, ext: str, instances: set[str], out: dict[str, str]) -> None:
+    reader, header = csv.reader(io.StringIO(text), delimiter="," if ext == "csv" else "\t"), None
+    single = " (the file has one column: is it really separated by " + ("commas)" if ext == "csv" else "tabs)")
+    for row in reader:
+        header = row if header is None else header
+        for j, cell in enumerate(row):
+            label = header[j] if reader.line_num > 1 and j < len(header) else ""
+            place = f"line {reader.line_num}, column {_shown(label, instances, str(j + 1))}"
+            place += single if len(header) == 1 and len(row) == 1 else ""
+            _mark(out, _rules(cell, instances, _number(cell)), place)
+            if cell.startswith(FORMULA) and not _number(cell):
+                _mark(out, {"formula"}, place)
+
+
+def _json_places(value: Any, at: str, instances: set[str], out: dict[str, str]) -> None:
+    if isinstance(value, dict):
+        for n, (key, sub) in enumerate(value.items()):
+            shown = _shown(str(key), instances, f"#key[{n}]")
+            path = f"{at}.{shown}" if at else shown
+            _mark(out, _rules(str(key), instances), f"key {path}")
+            _json_places(sub, path, instances, out)
+    elif isinstance(value, list):
+        for n, sub in enumerate(value):
+            _json_places(sub, f"{at}[{n}]", instances, out)
+    elif isinstance(value, str):
+        _mark(out, _rules(value, instances), f"value {at or 'top'}")
+
+
 def where(name: str, data: bytes, instances: set[str]) -> dict[str, str]:
     """The first place in a data file that breaks each rule `check` names: a table's line and column (its header name),
     a JSON value's path, a text's line. Never the text that broke it, so a refusal can be found and fixed."""
     ext, text = name.rsplit(".", 1)[-1], data.decode("utf-8", "replace")
     out: dict[str, str] = {}
-
-    def mark(rules: set[str], place: str) -> None:
-        for rule in rules:
-            out.setdefault(rule, place)
-
     if ext in ("csv", "tsv"):
-        delimiter = "," if ext == "csv" else "\t"
-        reader, header = csv.reader(io.StringIO(text), delimiter=delimiter), None
-        for row in reader:
-            header = row if header is None else header
-            single = " (the file has one column: is it really separated by " + ("commas)" if ext == "csv" else "tabs)")
-            for j, cell in enumerate(row):
-                label = header[j] if reader.line_num > 1 and j < len(header) else ""
-                place = f"line {reader.line_num}, column {_shown(label, instances, str(j + 1))}"
-                place += single if len(header) == 1 and len(row) == 1 else ""
-                mark(_rules(cell, instances, _number(cell)), place)
-                if cell.startswith(FORMULA) and not _number(cell):
-                    mark({"formula"}, place)
+        _table_places(text, ext, instances, out)
     elif ext == "json":
-        def visit(value: Any, at: str) -> None:
-            if isinstance(value, dict):
-                for n, (key, sub) in enumerate(value.items()):
-                    path = f"{at}.{_shown(str(key), instances, f'#key[{n}]')}" if at else _shown(str(key), instances,
-                                                                                             f"#key[{n}]")
-                    mark(_rules(str(key), instances), f"key {path}")
-                    visit(sub, path)
-            elif isinstance(value, list):
-                for n, sub in enumerate(value):
-                    visit(sub, f"{at}[{n}]")
-            elif isinstance(value, str):
-                mark(_rules(value, instances), f"value {at or 'top'}")
         try:
-            visit(json.loads(text), "")
+            _json_places(json.loads(text), "", instances, out)
         except ValueError:
             pass
     elif ext != "svg":
         for n, line in enumerate(text.splitlines(), 1):
-            mark(_rules(line, instances), f"line {n}")
+            _mark(out, _rules(line, instances), f"line {n}")
     return out
 
 

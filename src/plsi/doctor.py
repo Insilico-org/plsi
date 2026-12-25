@@ -1,5 +1,6 @@
 """`plsi doctor`: versions, extras, PLSI_HOME, keys (booleans + what each unlocks) and fixes; --online checks
-that every reference's api_base answers. `plsi clocks install`: the clocks extra's packages only, never plsi itself."""
+that every reference's api_base answers. `plsi clocks install`: the clocks extra's packages only, never plsi itself,
+into this Python, or into a side environment (plsi.clockenv) on a Python they do not build on."""
 
 from __future__ import annotations
 
@@ -12,10 +13,11 @@ import sysconfig
 from pathlib import Path
 from typing import Any
 
-from plsi import __version__, errors, keys, net, paths, references
+from plsi import __version__, clockenv, errors, keys, net, paths, references
+from plsi.tuning import PIP_TIMEOUT_S
 
 REACH_TIMEOUT_S = 15  # per reference, for --online
-PIP_TIMEOUT_S = 1800  # the clocks packages are large
+SIDE_ENV_FROM = (3, 13)  # from this Python on, clocks packages without a prebuilt build go to the side environment
 _PY = f"{sys.version_info.major}.{sys.version_info.minor}"
 # (pattern in pip's output, likely cause, next step), first match wins
 CLOCKS_FAILURES = (
@@ -54,8 +56,12 @@ def doctor(online: bool = False) -> dict[str, Any]:
                 "pyyaml": _version("PyYAML"), "biolearn": _version("biolearn")}
     home = paths.plsi_home()
     fixes: list[str] = []
-    if versions["biolearn"] is None:
+    side = versions["biolearn"] is None and clockenv.ready()
+    if versions["biolearn"] is None and not side:
         fixes.append(f"methylation clocks (optional): {errors.CLOCKS_EXTRA}")
+    if home == paths.IN_CHECKOUT_HOME:
+        fixes.append(f"PLSI data sits inside the code checkout ({home}), where a reset or reinstall can delete it: "
+                     f"plsi backup --to <a folder of yours>, then plsi home move --to {paths.default_home()}")
     if not keys.env_file().is_file():
         fixes.append("optional keys: copy .env.example to .env and fill only what you use")
     try:
@@ -66,7 +72,7 @@ def doctor(online: bool = False) -> dict[str, Any]:
     status = keys.status()
     out: dict[str, Any] = {
         "versions": versions,
-        "extras": {"clocks": versions["biolearn"] is not None},
+        "extras": {"clocks": versions["biolearn"] is not None or side},
         "plsi_home": str(home),
         "plsi_home_exists": home.is_dir(),
         "keys": {name: {"set": is_set, "unlocks": keys.UNLOCKS[name]} for name, is_set in status.items()},
@@ -122,32 +128,42 @@ def _headers() -> bool:
 def check_clocks() -> dict[str, Any]:
     """`plsi clocks check`: whether `clocks install` can succeed here, without installing or building anything:
     every clocks package has a prebuilt wheel for this Python (`pip install --dry-run --only-binary`), or the Python
-    headers are present to build the rest. Raises DependencyMissing with the exact fix when neither holds."""
+    headers are present to build the rest; from SIDE_ENV_FROM on, uv is there to make the side environment instead.
+    Raises DependencyMissing with the exact fix when none holds."""
     reqs = clocks_requirements()
     if _run(["-c", "import biolearn"]).returncode == 0:
         return {"ready": True, "installed": True, "python": _PY}
+    if clockenv.ready():
+        return {"ready": True, "installed": True, "python": clockenv.PYTHON, "side_env": True}
     dry = _run(["-m", "pip", "install", "--dry-run", "--quiet", "--only-binary=:all:", *reqs], PIP_TIMEOUT_S)
     if dry.returncode == 0:
         return {"ready": True, "installed": False, "python": _PY, "builds": False}
     cause, step = clocks_failure(dry.stdout + dry.stderr)
     if CLOCKS_FAILURES[1][1] == cause:  # the index could not be reached: say so, never guess a missing build
         raise errors.DependencyMissing(f"methylation clocks cannot be checked: {cause}", hint=step)
+    if sys.version_info >= SIDE_ENV_FROM:
+        if not clockenv.can_build():
+            raise errors.DependencyMissing(
+                f"methylation clocks have no prebuilt build for Python {_PY}; a Python {clockenv.PYTHON} side "
+                "environment needs uv, which is not installed; PLSI works without them",
+                code="CLOCKS_NEED_UV", hint=clockenv.UV_HINT)
+        return {"ready": True, "installed": False, "python": clockenv.PYTHON, "side_env": True}
     if not _headers():
         raise errors.DependencyMissing(
             f"methylation clocks cannot install here: some packages have no prebuilt build for Python {_PY} and its "
             f"headers are missing to build them; PLSI works without them",
-            hint=(f"on Debian/Ubuntu: sudo apt-get install python{_PY}-dev build-essential, then plsi clocks install"
-                  + ("; on 3.13 some packages (ecos) may still fail: a Python 3.11 or 3.12 environment is safer"
-                     if sys.version_info >= (3, 13) else "")))
+            hint=f"on Debian/Ubuntu: sudo apt-get install python{_PY}-dev build-essential, then plsi clocks install")
     return {"ready": True, "installed": False, "python": _PY, "builds": True}
 
 
 def install_clocks() -> dict[str, Any]:
     """`plsi clocks install`: `check_clocks` first (nothing is built when it cannot succeed), then pip-install only
     the clocks packages (binary builds preferred), then check that plsi still imports and biolearn does. A failure
-    leaves the extra off, with one cause and next step."""
-    check_clocks()
+    leaves the extra off, with one cause and next step. When `check_clocks` chose the side environment, uv makes it
+    and installs the packages there instead."""
     reqs = clocks_requirements()
+    if check_clocks().get("side_env"):
+        return clockenv.build(reqs, PIP_TIMEOUT_S)
     proc = _run(["-m", "pip", "install", "--prefer-binary", *reqs], PIP_TIMEOUT_S)
     if proc.returncode != 0:
         cause, step = clocks_failure(proc.stdout + proc.stderr)
@@ -156,8 +172,8 @@ def install_clocks() -> dict[str, Any]:
     if _run(["-c", "import plsi.cli"]).returncode != 0:
         raise errors.DependencyMissing("plsi no longer imports after the clocks install",
                                        hint="python -m pip install -e <repo>")
-    check = _run(["-c", "import biolearn"])
-    if check.returncode != 0:
-        cause, step = clocks_failure(check.stderr)
+    imported = _run(["-c", "import biolearn"])
+    if imported.returncode != 0:
+        cause, step = clocks_failure(imported.stderr)
         raise errors.DependencyMissing(f"biolearn is installed but does not import: {cause}", hint=step)
     return {"installed": reqs, "biolearn": _version("biolearn")}

@@ -64,6 +64,15 @@
       "title": "Comparator",
       "type": "string"
     },
+    "DatePrecision": {
+      "description": "How much of `effective_at` the source gave: a day (stored at 12:00 UTC) or a month (its first day).",
+      "enum": [
+        "day",
+        "month"
+      ],
+      "title": "DatePrecision",
+      "type": "string"
+    },
     "LabFlag": {
       "description": "The lab's own mark on a result, as printed (H, L, HH/LL or critical, A or *).",
       "enum": [
@@ -171,6 +180,31 @@
       "title": "OriginKind",
       "type": "string"
     },
+    "Schedule": {
+      "additionalProperties": false,
+      "description": "When a medication or supplement is taken, kept on this computer like `dose`: the weekdays (none: every day)\nand the local times of day, HH:MM (none: once on each of those days).",
+      "properties": {
+        "times": {
+          "items": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "maxItems": 24,
+          "title": "Times",
+          "type": "array"
+        },
+        "weekdays": {
+          "items": {
+            "$ref": "#/$defs/Weekday"
+          },
+          "maxItems": 7,
+          "title": "Weekdays",
+          "type": "array"
+        }
+      },
+      "title": "Schedule",
+      "type": "object"
+    },
     "TimeBasis": {
       "enum": [
         "document",
@@ -178,6 +212,20 @@
         "assumed"
       ],
       "title": "TimeBasis",
+      "type": "string"
+    },
+    "Weekday": {
+      "description": "A day of a medication or supplement schedule, in ISO order (Monday first).",
+      "enum": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "title": "Weekday",
       "type": "string"
     }
   },
@@ -244,6 +292,7 @@
         }
       ],
       "default": null,
+      "description": "UCUM; may be shared only as one of: %, L, U, [IU], [iU], g, mL, meq, mg, mmol, ng, uL, ug, umol, {capsule}, {dose}, {drop}, {patch}, {puff}, {spray}, {tablet}",
       "title": "Dose Unit"
     },
     "effective_at": {
@@ -279,6 +328,17 @@
       ],
       "default": null,
       "title": "Effective End"
+    },
+    "effective_precision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DatePrecision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "fasting": {
       "anyOf": [
@@ -343,6 +403,17 @@
       "default": false,
       "title": "Repeat",
       "type": "boolean"
+    },
+    "schedule": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Schedule"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "specimen": {
       "anyOf": [

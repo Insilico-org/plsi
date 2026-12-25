@@ -15,9 +15,23 @@ from plsi import files, keys, paths
 from plsi.clock import now, parse_time, ts_filename
 from plsi.errors import NetworkError, NotFound, ValidationError
 from plsi.life.store import EventStore
-from plsi.mothership.relay import RECEIPT_DAYS, address, header, post, rate_limited, relay_error
-from plsi.vocab import (ContributionKind, EnrollmentStatus, MothershipMessage, ReceiptState, Relation,
-                        WithdrawalRequest)
+from plsi.mothership.relay import (
+    RECEIPT_DAYS,
+    address,
+    header,
+    post,
+    rate_limited,
+    relay_error,
+)
+from plsi.release import version_tuple
+from plsi.vocab import (
+    ContributionKind,
+    EnrollmentStatus,
+    MothershipMessage,
+    ReceiptState,
+    Relation,
+    WithdrawalRequest,
+)
 
 CONSENT_PATH = paths.REPO_ROOT / "mothership" / "consent.md"
 STALE_DELETION_H = 1  # a deletion with no receipt after this is told to the user, never left to sit
@@ -35,16 +49,12 @@ def current_consent() -> str:
     return _marker("plsi-mothership-consent")
 
 
-def _version(v: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in v.split("."))
-
-
 def reworded(record: dict[str, Any] | None) -> bool:
     """The consent text changed since `record` only in wording: its version is older than the current one and not
     older than the `plsi-mothership-shared` marker, the version that last changed the kinds or what they share."""
     given = (record or {}).get("consent_version")
-    return isinstance(given, str) and _version(_marker("plsi-mothership-shared")) <= _version(given) < _version(
-        current_consent())
+    return isinstance(given, str) and version_tuple(_marker("plsi-mothership-shared")) <= version_tuple(given) \
+        < version_tuple(current_consent())
 
 
 def folder(instance: str) -> Path:

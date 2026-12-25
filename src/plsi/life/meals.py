@@ -19,10 +19,10 @@ from plsi.errors import NotFound, ValidationError
 from plsi.life.importers import CSV_COLUMNS
 from plsi.life.loinc import shipped_coordinates
 from plsi.models import Model, parse
+from plsi.tuning import MONTH_MIN_DAYS
 from plsi.vocab import MealBasis, ObservationKind
 
 DIET_MAP = "diet"
-MEAN_MIN_DAYS = 15  # a month's mean needs this many fully reported days, as for wearable means
 WHAT_MAX = 300
 LOG = "meals.json"
 RECORDED = (MealBasis.REPORTED, MealBasis.COMPUTED)  # an estimated meal is advice only
@@ -147,7 +147,7 @@ def _daily(meals: list[dict[str, Any]], coordinate: str) -> dict[str, float]:
 
 
 def monthly(instance: str, month: str, out: str) -> dict[str, Any]:
-    """The month's mean daily intake of each nutrient with at least MEAN_MIN_DAYS fully reported days, written as an
+    """The month's mean daily intake of each nutrient with at least MONTH_MIN_DAYS fully reported days, written as an
     ingest CSV at `out` for Data Processor (dated the month's last day); fewer days: skipped, never estimated."""
     year, number = _month(month)
     last = date(year, number, calendar.monthrange(year, number)[1]).isoformat()
@@ -157,7 +157,7 @@ def monthly(instance: str, month: str, out: str) -> dict[str, Any]:
         daily = _daily(meals, cid)
         if not c.get("accepts", {}).get("codes"):
             continue  # a coordinate with no code cannot be ingested
-        if len(daily) < MEAN_MIN_DAYS:
+        if len(daily) < MONTH_MIN_DAYS:
             skipped[cid] = len(daily)
             continue
         code = c["accepts"]["codes"][0]
@@ -171,4 +171,4 @@ def monthly(instance: str, month: str, out: str) -> dict[str, Any]:
             writer.writeheader()
             writer.writerows(rows)
     return {"month": month, "rows": rows, "csv": out if rows else None, "skipped_days": skipped,
-            "min_days": MEAN_MIN_DAYS}
+            "min_days": MONTH_MIN_DAYS}

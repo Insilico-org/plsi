@@ -1,6 +1,7 @@
 """`plsi manuscript lint`: a manuscript draft (markdown) checked for what a journal reader should never see -
 numbers stuck to words, internal codes, timestamps, non-DOI links, research-record wording, a parenthetical repeated
-on every mention - and for its shape (abstract and main-text length, headings inside the Discussion).
+on every mention - and for its shape (abstract and main-text length, headings inside the Discussion, main figures
+first cited in order and each placed in the text as an image).
 Reads the file only. Every hit has a line, a rule (ManuscriptRule) and the matched text; judging a hit that should
 stay is the Writer's job, so the result is data, never a refusal.
 """
@@ -49,6 +50,12 @@ _RECORD = re.compile(r"\b(?:frozen|freeze|precomputed|hand-?off|write-?up|marked
 _PAREN = re.compile(r"\(([^()]{3,80})\)")
 _CITATION = re.compile(r"^(?:Fig|Figure|Table|Supplementary|e\.g\.|i\.e\.|n ?=|p ?[<=]|\d)|et al", re.I)
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+# Fig 2, Fig. 2, Figure 2, Figs. 2-4, Figures 2 and 3; not S2, a Supplementary or an Extended Data figure
+_FIG_CITE = re.compile(r"\b(?<!Supplementary )(?<!Extended Data )Fig(?:ures?|s?\.?)\s?(\d+(?:\s*(?:,|and|&|-|\u2013)\s*\d+)*)(?!\d)")
+_FIG_LIST = re.compile(r"(\d+)(?:\s*(?:-|\u2013)\s*(\d+))?")
+_IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)")
+_IMAGE_NUMBER = re.compile(r"fig(?:ure)?[\s_.-]*(\d+)", re.I)  # Figure1.png, "Figure 1"; never FigureS1
+_LEGEND = re.compile(r"^\*\*(?:Supplementary )?Fig")
 
 
 def _sections(lines: list[str]) -> list[str]:
@@ -113,6 +120,41 @@ def _structure(lines: list[str], sections: list[str], abstract_words: int, main_
     return hits, counts
 
 
+def _figures(lines: list[str], sections: list[str]) -> list[dict[str, Any]]:
+    first: dict[int, int] = {}
+    placed: dict[int, int] = {}
+    for n, (line, section) in enumerate(zip(lines, sections), start=1):
+        image = _IMAGE.match(line)
+        if image:
+            number = _IMAGE_NUMBER.search(f"{image.group(1)} {image.group(2)}")
+            if number:
+                placed.setdefault(int(number.group(1)), n)
+            continue
+        if section in SKIPPED_SECTIONS or _LEGEND.match(line):
+            continue
+        for m in _FIG_CITE.finditer(line):
+            for a, b in _FIG_LIST.findall(m.group(1)):
+                for number in range(int(a), (int(b) if b and int(b) - int(a) < 20 else int(a)) + 1):
+                    first.setdefault(number, n)
+    hits = []
+    order = sorted(first, key=first.get)
+    for i, number in enumerate(order):
+        cited, text = first[number], f"Fig. {number}"
+        if missing := [lower for lower in range(1, number) if lower not in first]:
+            hits.append(_hit(cited, ManuscriptRule.FIGURE, text, f"Fig. {missing[0]} is never cited"))
+        elif any(lower not in order[:i] for lower in range(1, number)):
+            hits.append(_hit(cited, ManuscriptRule.FIGURE, text, "cited before a lower-numbered figure"))
+        where = placed.get(number)
+        if where is None:
+            hits.append(_hit(cited, ManuscriptRule.FIGURE, text,
+                             "no image in the text: place ![Figure N](path) after the paragraph that first cites it"))
+        elif where < cited or sections[where - 1] != sections[cited - 1]:
+            hits.append(_hit(where, ManuscriptRule.FIGURE, text,
+                             f"image in '{sections[where - 1]}', first cited in '{sections[cited - 1]}' (line {cited}): "
+                             "place it after the paragraph that first cites it"))
+    return hits
+
+
 def _repeated(lines: list[str], sections: list[str]) -> list[dict[str, Any]]:
     seen: dict[str, list[int]] = {}
     for n, (line, section) in enumerate(zip(lines, sections), start=1):
@@ -141,7 +183,7 @@ def lint(file: str, abstract_words: int | None = None, main_words: int | None = 
         else:
             hits += _line_hits(n, line, hosts)
     shape, counts = _structure(lines, sections, abstract_words or ABSTRACT_WORDS, main_words or MAIN_WORDS)
-    hits += shape + _repeated(lines, sections)
+    hits += shape + _repeated(lines, sections) + _figures(lines, sections)
     by_rule = Counter(h["rule"] for h in hits)
     return {"file": str(path), "clean": not hits, "words": counts, "counts": dict(sorted(by_rule.items())),
             "hits": sorted(hits, key=lambda h: (h["line"], h["rule"]))}

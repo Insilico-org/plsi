@@ -1,4 +1,4 @@
-"""`research watchdog`: the hourly "PLSI research watchdog" routine, the research chain's only schedule. A run that
+"""`research watchdog`: the "PLSI research watchdog" routine, the research chain's only schedule. A run that
 died, a kick that never started a run and a new day are its whole job, and every check logs itself in runs.jsonl,
 since the bot cannot see a routine's run history. It never researches itself, except without a usable hook (the
 user gave no webhook address and key, or the webhook refused the last kick), when each check does one run in place,

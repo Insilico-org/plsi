@@ -47,7 +47,9 @@ notes and data, and its room is where the bots work on it; a note or a topic nev
 
 Not this skill: "is <drug> right for me?" or "what should I do?" (a hub-to-hub `request` to PLSI Health
 Orchestrator; you never plan); role researcher with Target Hunter on the team: a shortlist of targets goes to
-`targets/discover`, one named target to `targets/evaluate`, a hallmark framing to `targets/hallmarks` (`lab/flows`,
+`targets/discover`, one named target to `targets/evaluate`, targets read from a disease's own cohorts and atlases to
+`lab/target-study` (weeks of gated analysis, not an afternoon: offer the shortlist first), a hallmark framing to
+`targets/hallmarks` (`lab/flows`,
 **Target discovery**; a question that needs public data analysed, with Bioinformatician on the team, `lab/flows`
 **Public-data analysis**; with Cartographer, Challenger or Biotech Analyst joining, in a session room), with steps 1-2
 here for the topic and budget. Those run on free sources and need no budget card at all when the user has no
@@ -207,9 +209,10 @@ PandaOmics key — say in one line that it will use the free sources and skip st
      and go on as Send. With it kept, a note Data Controller cleared goes without this card: the same lines, then
      "Sending it now (you chose not to be asked; say 'ask me before sending notes' to change that)", and on as Send;
      a note it did not clear still comes back to the user as before. Send: copy each file it gives
-     unchanged into your `attachments/` folder: `attachment` as `research-note_<topic>_<YYYYMMDD>.json`, `report` as
-     `report_<topic>_<YYYYMMDD>.md`, `bundle` as `research-files_<topic>_<YYYYMMDD>.zip` (a long note's report
-     is `report.md` inside the bundle; the note is always its own attachment). Then email `to`, `subject` and `body`
+     unchanged into your `attachments/` folder (outgoing mail only; files sent in go to `<PLSI_HOME>/inbox/`):
+     `attachment` as `research-note_<topic>_<YYYYMMDD>.json`, `report` as `report_<topic>_<YYYYMMDD>.md`, `bundle`
+     as `research-files_<topic>_<YYYYMMDD>.zip` (a long note's report is `report.md` inside the bundle; the note is
+     always its own attachment). Then email `to`, `subject` and `body`
      exactly as drafted, with those files attached, from the user's Grok email (agent inbox); tell the user it
      went; record it for `mothership mine` (only after the email went; until then the note reads `drafted`):
 

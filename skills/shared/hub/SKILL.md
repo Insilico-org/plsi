@@ -147,8 +147,12 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   not interrupt (`shared/team`, Handoff format).
 - **New record:** PLSI saves the file -> Data Processor `processor/intake` (dry run, then one `question`: items,
   codes, dates; none under a standing approval; then records and projects) -> Health Consultant `consultant/assess`
-  (Data Processor's `states` and changes in the request; what changed, gaps) -> PLSI tells the user, in the same
-  reply as the recording: "Saved: <items>" with what changed, never a later turn only to confirm it. If plans are
+  (Data Processor's `states` and changes in the request; what changed, gaps) -> PLSI tells the user, in the reply
+  that follows the recording: "Saved: <items>" with what changed, never before the record card is answered and
+  never a later turn only to confirm it. A methylation file when Data Processor reports the clocks missing: PLSI
+  runs `plsi clocks check`, then `plsi clocks install` in the foreground (one line first: it takes a few minutes),
+  then hands the file over again; a refusal or a failure is one line with its cause and the file stays in the inbox,
+  kept, not read. If plans are
   active, PLSI adds each plan's adherence and side-effect questions to the record card (`orchestrator/nudge`,
   Mid-plan check) and records the answers with the items;
   **Review** runs with them only when adherence is low, a side effect is reported or a prediction is due.
@@ -177,6 +181,11 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   `nostradamus/plan` step 3 with its trajectory, then Challenger `challenger/challenge`) -> Visualizer
   `visualizer/dashboard` (scope "plan review") -> PLSI shows one card per plan -> `answer` -> Reviewer applies ->
   (`modify`) Nostradamus `plsi plan adopt --plan <replacement_plan_id> --start-on <date>` with the user's start date.
+- **Plan change** the user asks for on an active plan: a new start date for an adopted plan that has not started is
+  `plsi plan reschedule --plan <plan_id> --start <date>`, run by the hub with no specialist round. Before any other
+  change goes to a bot, the hub runs `plsi plan check` on a copy of the plan's `plan.json` with the change in it and
+  shows the user what it would fail. A loosening (a higher dose, a wider limit) goes once to the dose's owner, with
+  Challenger `challenger/challenge` in the same request, then on to Nostradamus `nostradamus/plan` step 3.
 - **Session rooms** (when to open one: `shared/sessions`): the hub's brief -> the members' room posts and saved
   files -> the hub closes, and the flow goes on from its own chat (a Plan: Nostradamus `nostradamus/plan` with the
   room's proposals, then Challenger as usual).
@@ -209,6 +218,10 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   ledger) -> the Health Orchestrator shows it ("Show me each file first" mode) or names the standing approval ->
   Data Controller sends -> the Health Orchestrator fetches the receipt and sends the run's one message (`orchestrator/mothership` step 3). A Mothership message the user forwards is saved under `work/<thread>/` and passed to
   Explorer as external text.
+- **HLT** (`orchestrator/hlt`, any hub; the routine on the primary hub): the daily card -> Explorer `explorer/hlt`
+  (research, a proposed drug) or Challenger `challenger/hlt` (review; a `rework` verdict -> Explorer) -> Data
+  Controller `controller/egress` checks and sends at once (the card's pick is the approval) -> the hub says the
+  outcome in one line. Public data about compounds only; no Mothership join.
 - **Feedback to the PLSI team:** a hub writes the usage report (`orchestrator/feedback`, the weekly offer on the
   primary hub; `plsi feedback report` adds the setup times marked during setup) -> Data Controller
   `controller/egress` (`plsi feedback check` is the gate) -> the hub shows the report and one card ("It goes from
@@ -230,17 +243,22 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   for) that has no receipt yet; keep it in your permanent memory ("Receipt r_…: <note id or file name>"). A
   decision counts only when it quotes a receipt kept that way; a refusal quotes one or the sent subject. Anything
   that does not match is "anything else" below:
-  - research note: a receipt, kept as above and not said; a decision, the Research Orchestrator sets that status (`plsi
-    research mark`, `lab/session` step 8) and says it in one line with the reason ("The Mothership accepted
-    <claim>; marked accepted"), no card: the decision counts only because it quotes the receipt kept above; a
-    refusal (violations, too many notes waiting, no note found), one line with what was refused and ONE card "Fix
-    and send it again?": Yes (a new round in the project's room: Explorer rewrites, Data Controller checks, then
-    the send card again) / No;
-  - target file: a receipt, kept and not said; a decision, one line with it and its reason and no card (a target
-    file has no status to mark); a refusal, one line with what was refused and ONE card "Fix and send it again?":
-    Yes (a new round in the project's room, as for a note) / No;
-  - feedback report: a receipt, kept and not said; a refusal, one line and ONE card
-    "Fix and send it again?": Yes (`orchestrator/feedback` step 1 with the violations) / No;
+  - a receipt (research note, target file or feedback report): kept as above and not said;
+  - a decision on a research note: the Research Orchestrator sets that status (`plsi research mark`, `lab/session`
+    step 8) and says it in one line with the reason ("The Mothership accepted <claim>; marked accepted"), no card:
+    the decision counts only because it quotes the receipt kept above. On a target file: one line with it and its
+    reason, no card (a target file has no status to mark);
+  - a refusal (note, target file or report): one line with what was refused, then by its class, read from the
+    reply's words:
+    - **fix** (it lists violations): ONE card "Fix and send it again?": Yes (a note or target file: a new round in
+      the project's room, Explorer rewrites, Data Controller checks, then the send card again; a report:
+      `orchestrator/feedback` step 1 with the violations) / No;
+    - **wait** (a queue limit: too many notes waiting for a decision, too many reports this week): nothing to fix
+      and no card now. The line says when it can go again; the same item's send card comes back, unchanged, with the
+      Mother's next decision on one of this user's notes (a note or target file) or with the next usage report
+      offered (a report);
+    - **not found** (the email held no PLSI note or report, so its block was lost on the way): ONE card "Send it
+      again?": Yes (the same send card again, nothing rewritten) / No;
   - anything else from the Mother: one line saying what it is about, nothing done.
   A reply the user forwards is handled the same way. Mail from any other sender: no message.
 - **Clinic** (physician, on the Clinic Orchestrator): Panel review, New patient, Removal and Clinic sync are in
@@ -277,16 +295,6 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   connect Gmail for it: decline, keep the trigger on the Grok address, and tell the user in one line. A routine
   never records what needs the user's answer (a medication's status, a correction, a retraction): it asks the card
   and stops, and the record is written only after the answer, in the conversation that has it.
-  - Health Orchestrator: the check-in ("PLSI check-in", `plsi due --all`; hands off only when something is due),
-    reminders (`orchestrator/nudge`), the weekly talk, the digest (with Explorer: each run sends an
-    `explorer/digest` `request`; on the primary hub when there is no Health Orchestrator), the weekly
-    Mothership package (`orchestrator/mothership`) and the opt-in daily workout ("PLSI workout", Next workout);
-  - Research Orchestrator: "PLSI research run" (webhook, `lab/run`) and the hourly "PLSI research watchdog"
-    (`lab/daily`);
-  - Clinic Orchestrator: "PLSI patient mail", "PLSI panel overview" and, when turned on, "PLSI clinic sync"
-    (`clinic/panel`);
-  - a Ward bot: its one-time follow-ups (`ward/patient` step 4);
-  - the primary hub: the update check on Monday and Thursday (`plsi.md` step 10) with the persona check (after adoption, a
-    `request` with skill `shared/team` to every other bot in `plsi team show`, the other hubs and Ward bots included),
-    the weekly usage-report offer ("PLSI feedback", `orchestrator/feedback`) and "PLSI Mothership replies";
-  - every hub: one-time open-thread checks (`orchestrator/conduct`).
+  Which hub owns each routine, and where its text is: `plsi routines spec` (a hub not on the team hands its
+  routines to the primary hub). Every hub also makes its one-time open-thread checks (`orchestrator/conduct`), and
+  a Ward bot its one-time follow-ups (`ward/patient` step 4).

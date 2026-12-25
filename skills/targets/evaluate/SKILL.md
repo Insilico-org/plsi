@@ -146,6 +146,23 @@ of today's cap; read `targets/pandaomics` before spending a call.
    as `targets/report` (The target file) says: one candidate section built from this dossier and assessment. Return
    one `result` as `targets/report` (Returning) says. Never write into a research topic or a note.
 
+## A gated candidate from our own data
+
+A target study (`lab/flows`, A target study on public omics data) sends the whole gated list at once, from the
+analysis, not from the literature. Then:
+
+- **Evaluate every gene on the list, in its order.** You add none and drop none: the selection was made by a frozen
+  gate before the names were visible, and a candidate you find thin is reported as thin, with the reason.
+- The `result` is one dossier and one assessment per gene, plus the two fields the matrix merges: the safety
+  liabilities behind the tier (question 11, each with its source) and `druggability` with its modality (questions
+  7-9). A gene whose gather was degraded carries `unknown`, never `low`.
+- Say which candidates are already dosed or in a trial **in this indication** (question 12): the study's own data
+  cannot tell, and the paper's novelty claim rests on it. Search the trial registries and company releases, not
+  only a target database's drug list, which misses trials run outside its sources. The label is "not in the
+  <indication> trial table" or "trialled in <indication>", never "novel".
+- A control or a reference marker on the list is evaluated like any other gene; what it was in the study is the
+  analysis's business, not a reason to treat its dossier differently.
+
 ## When the gather came back incomplete
 
 An incomplete gather looks like a thin target in the output; `unread` tells them apart.
