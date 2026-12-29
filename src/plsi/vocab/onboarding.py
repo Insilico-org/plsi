@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-__all__ = ["FeedbackStage", "FeedbackMark", "FeedbackSeverity", "InterviewTopic"]
+__all__ = ["FeedbackStage", "FeedbackMark", "FeedbackSeverity", "InterviewTopic", "UpdateStep"]
 
 
 class FeedbackStage(StrEnum):
@@ -49,3 +49,12 @@ class InterviewTopic(StrEnum):
     GOALS = "goals"
     SPECIALISTS = "specialists"
     EXTRAS = "extras"
+
+
+class UpdateStep(StrEnum):
+    """What `plsi update finish` still needs before it records the installed version."""
+
+    CREATE_ROUTINE = "create_routine"  # missing or paused: create it, or resume it
+    DELETE_ROUTINE = "delete_routine"  # a PLSI routine no longer in the routine table
+    JOIN_HLT = "join_hlt"  # research is on and idle research is not attached to HLT
+    WEEKLY_REPORT = "weekly_report"  # own health on and no weekly report written in the last week

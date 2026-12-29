@@ -65,6 +65,7 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Figures for a paper, or restyle them for a journal | Visualizer (`visualizer/figures`) |
 | Is my plan working | Reviewer (`reviewer/review`) |
 | Delete a person | Memory Hole (`memoryhole/forget`) |
+| "Update PLSI", a new version | `plsi.md` step 10, Update: its card, then the update and every migration step, until `plsi update finish` records the version |
 | Add or drop what PLSI is for ("add research", "I also see patients now") | `plsi.md`, Add or remove a purpose: only that purpose's hub and section change |
 | New papers, the digest, a Mothership message | Explorer (`explorer/digest`, `explorer/mothership`) |
 | A research project or question, daily research; "teach me how <aging process> works" | PLSI Research Orchestrator (`lab/research`); from another hub, **Research from another hub** below |

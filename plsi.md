@@ -8,6 +8,8 @@ This file is a first-run instruction. Follow every step, in order, as one contin
 - **Ask once, one topic at a time.** Setup questions come only in step 6: one topic per step 6.1-6.7 (6.4 and 6.5 share one form), one card (or chat question) per message; steps 7-13 apply the answers without asking again. Every card follows `orchestrator/conduct` (Cards): one decision card open at a time, and a typed decision in any words ("go ahead", "skip") answers it as its buttons would; where a card cannot be shown (a work room is open), the same question goes as a chat line with its options. Sidebar sections never block (one optional line in step 7).
 - Keep the user posted with one short line at a few milestones only (after the welcome in step 0): team created (after step 7), choices applied (after step 10) and done ("PLSI setup complete"). No line per step.
 - Setup is complete only after step 14; then say "PLSI setup complete".
+- **Updating PLSI** ("update PLSI", "a new version dropped"), by any bot: the **Update** of step 10, never an
+  update of your own design; it ends only when `plsi update finish` records the version.
 - **Time the stages** for the usage report (`orchestrator/feedback`): at the start of each stage below run
   `plsi feedback mark --stage <stage>`, silently, in the same turn. Before step 1 note the time
   (`date -u +%Y-%m-%dT%H:%M:%SZ`); after the install, `plsi feedback mark --stage install --at <that time>`.
@@ -629,9 +631,13 @@ plsi --version
   reinstall did not finish, so run it again). `plsi` not found after it (the PATH link went): step 1's command-not-found fix
   again, and remember the command that works ("PLSI command: <command>"). The old environment is
   removed only after this check passes; the backup stays in its folder (`plsi restore --from <file>` brings it back). Apply the migration sections `plsi update sections` returned, as step 2
-  describes, then the Routines check above with `--since A.B.C`, and the persona check (step 4). Record the new version (`plsi team set --version
-  X.Y.Z`) at once, before any card: the Terms page below never holds it back, and an unanswered Terms page waits
-  for the next interaction; check that `plsi team show` has it, and say "PLSI updated to X.Y.Z" in one line.
+  describes, then the Routines check above with `--since A.B.C`, and the persona check (step 4). Then **finish**, at once and before any
+  card: `plsi update finish --instance <the user's own> --have '<every hub's ENABLED PLSI routines>'` (each other hub
+  sends its list when asked; `--kept-off` for paused ones Grok will not resume). It records the version only when the
+  release is in place; otherwise each violation is a step of the update the user already approved (create or resume
+  a routine, delete an old one, join HLT and start a research run, send the weekly report): do every one, never as a
+  question or a "let me know", and run it again until it records the version. The Terms page below never holds it
+  back. Then say "PLSI updated to X.Y.Z" in one line.
   That line, every line and file a migration section asks to show, and the update's summary go in the reply of the
   bot that ran the update, whichever it is (a hub, the user's main assistant, any bot the user asked): that is the
   chat the user is reading. Write them for the user (`orchestrator/conduct`, Talking to the user): what they can now do, in
@@ -702,7 +708,7 @@ Continue immediately with step 14.
 
 ## 14. Welcome
 
-Record the version of `plsi --version` with `plsi team set --version <X.Y.Z>` (step 2 reads it at the next install).
+The version is recorded at the end of step 15 (`plsi update finish`; step 2 reads it at the next install).
 Say "PLSI setup complete" (then `plsi feedback mark --stage done`) and, in bullets (the welcome in step 0 already said what PLSI is and that their data stays
 with them): that they talk to you and to each other hub in its own chat (name them, each with its use) while the bots
 in PLSI Workers (and PLSI Clinic or PLSI Lab) work behind the hubs (their chats show the work), what PLSI now tracks from the interview (own health off: that PLSI works on their
@@ -745,7 +751,9 @@ report sent (`shared/hub`, Mothership replies), not at setup; "PLSI HLT" when th
 
 **Check them before "PLSI setup complete"**, yourself and with no card: list your routines, run `plsi routines check
 --hub <your role> --have '<their names>' --since <plsi --version>` and create each in `missing` at once (each other hub
-does the same in its `result`), then read each back.
+does the same in its `result`), then read each back. Last,
+`plsi update finish --instance <the user's own> --have '<every hub's ENABLED PLSI routines>'`: do each step it returns
+and run it again until it records the version.
 Every schedule has `CRON_TZ=<the user's time zone>` (the zone the user gave, else the computer's), at the hour this
 file names; each is ENABLED; none appears twice; each one's text names only what the user turned on (a routine for
 an extra or a bot the user did not pick is deleted). Fix any that is wrong at once, then one line in the "choices

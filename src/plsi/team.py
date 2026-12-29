@@ -65,7 +65,7 @@ def set_fields(primary: str | None = None, terms: str | None = None,
              "hypotheses": None if hypotheses is None else HypothesisSharing(hypotheses).value}
     if all(v is None for v in given.values()) and invitation_off is None and invitation_on is None \
             and hypotheses_credit is None:
-        raise ValidationError("nothing to set", hint="plsi team set --primary|--terms|--version|"
+        raise ValidationError("nothing to set", hint="plsi team set --primary|--terms|"
                                                      "--sessions-section|--contact|--invitation-off|--invitation-on|"
                                                      "--research-notes|--hypotheses|--hypotheses-credit")
     with editing() as team:

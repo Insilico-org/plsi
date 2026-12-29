@@ -12,6 +12,7 @@ from plsi.cmdspec import (
                         MAP,
                         MAP_OPT,
                         MX,
+                        NAMED_INSTANCE,
                         PLAN,
                         A,
                         Cmd,
@@ -110,7 +111,7 @@ CORE: dict[str, Cmd] = {
     "team show": Cmd("plsi.team:show", (), "the team every hub shares: bots, hubs, primary hub, Terms, version"),
     "team set": Cmd("plsi.team:set_fields",
                     (A("--primary", choices=PRIMARY_HUBS, help="the hub that ran plsi.md"),
-                     A("--terms", help="the legal/TERMS.md marker the user accepted"), A("--version", help="the PLSI version installed"),
+                     A("--terms", help="the legal/TERMS.md marker the user accepted"),
                      A("--sessions-section", choices=("ready", "skipped"), help="the user's answer on PLSI Sessions"),
                      A("--contact", help="the user's single point of contact outside PLSI (a Chief of Staff bot's "
                                          "name), or none"),
@@ -201,6 +202,11 @@ CORE: dict[str, Cmd] = {
                                                      A("--from", dest="since", help="default: the installed version")),
                            "every migration section between two versions, read from the release's tag before "
                            "checkout (plsi.md, the update check)"),
+    "update finish": Cmd("plsi.finish:finish", (NAMED_INSTANCE, A("--have", required=True, help="JSON list of every hub's "
+                                                                     "ENABLED PLSI routines"),
+                                          A("--kept-off", dest="kept_off", default="[]",
+                                            help="JSON list of paused routines Grok will not resume (a shared Bot)")),
+                         "the end of every install and update: record the version, or the steps the release still needs"),
     "card pages": Cmd("plsi.cards:pages", (FILE,), "a question's options as one card, or as form pages of at most "
                       "six with their endings, when they do not fit (orchestrator/conduct, Cards)"),
     "handoff check": Cmd("plsi.map.protocol:check", (FILE,), "validate a handoff message between PLSI bots"),

@@ -217,6 +217,12 @@ The State Map vocabulary: State Map; registry, selector, mapper, storyline; corr
 | e | Proactive blocking screening of every action | exercised |
 | f | A personal companion inside Grok Bot, run as hubs (Health, Research and Clinic orchestrators, one Ward bot per patient) with a shared core team and opt-in specialists in separate contexts, a conducted hubs-and-spokes protocol (one card per decision) with session rooms for multi-worker tasks, an adversarial plan check and an egress check | designed |
 
+## Updating
+
+Say "update PLSI" to any of your PLSI bots. It follows `plsi.md` step 10 (Update): a backup, the new release, every
+migration step it needs, and `plsi update finish`, which records the version only once the release's routines, HLT
+and the weekly report are in place.
+
 ## Quickstart
 
 ```bash
