@@ -17,7 +17,7 @@ the team finding is off: say so in one line and offer "Add PLSI Navigator?".
 - A follow-up the physician set comes due.
 - The user wants to list, add, change or remove someone on their care team.
 
-Not this skill: a physician's patient (role physician): a patient's visit is Visit Prep (`visitprep/brief`), a
+Not this skill: a physician's patient (purpose patients): a patient's visit is Visit Prep (`visitprep/brief`), a
 message to a patient Liaison (`liaison/message`), as in `shared/hub` Flows.
 
 ## Steps

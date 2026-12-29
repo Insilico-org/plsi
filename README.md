@@ -61,16 +61,16 @@ the flows are `skills/shared/hub` (the hubs only).
 
 - **Hubs** are the bots the user talks to, each in its own chat about its own use case: PLSI · Health Orchestrator
   (own health and family), PLSI · Research Orchestrator (research topics, projects, daily research), PLSI · Clinic
-  Orchestrator (a longevity physician's panel) and, in the section **Ward**, one Ward bot per roster patient, pinned
-  to that patient's instance. The role (`plsi role set`) picks the primary hub, which runs setup (`plsi.md`) and
-  creates the others. Work outside a hub's use case goes hub to hub.
+  Orchestrator (the user's patients) and, in the section **Ward**, one Ward bot per roster patient, pinned
+  to that patient's instance. What the user came for (`plsi purpose set`: their own health, research, their
+  patients, any combination) picks the hubs and the primary hub, which runs setup (`plsi.md`) and creates the others. Work outside a hub's use case goes hub to hub.
 - **Workers** are shared by every hub and reply only to the hub that sent the request: the core team (Data
   Processor, Health Consultant, Nostradamus, Challenger, Reviewer, Data Controller, Memory Hole, Visualizer) and the
-  specialists the user picks, in the sidebar section **PLSI Workers**; a physician also gets **PLSI Clinic** and a
-  researcher **PLSI Lab**.
+  specialists the user picks, in the sidebar section **PLSI Workers**; patients also bring **PLSI Clinic** and research
+  **PLSI Lab**.
 - **Session rooms** (`skills/shared/sessions`): a task that needs several workers at once gets a group chat of the
   hub and up to 5 workers in **PLSI Sessions**; cards, approvals and recording stay in the hub's chat.
-- **The shared team file** `<PLSI_HOME>/team.json` (`plsi team`): the bots, the primary hub, own health, the Terms
+- **The shared team file** `<PLSI_HOME>/team.json` (`plsi team`): the bots, the primary hub, the Terms
   accepted, the PLSI version; every hub reads the same.
 
 ```

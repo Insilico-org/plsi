@@ -48,7 +48,7 @@ red_flag: <category> | <item label> | <value and unit, or the user's words> | <l
      call emergency services." `uncertain`: "Please check <item> with your clinician soon."
    - about someone else (`mother`): say who, and ask the user to get that person help. A `sample` instance: state
      the red flag in the answer, no emergency instruction.
-   - a patient instance (physician role): one line at the top (label, item, value, flag, "contact the patient
+   - a patient instance (purpose patients): one line at the top (label, item, value, flag, "contact the patient
      today"); step 2 pauses only that patient's threads, and step 3 asks once whether the patient was contacted.
    No diagnosis, no probabilities, no plan advice, no tips; one line on why ("chest pain can be a heart attack").
 

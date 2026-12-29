@@ -2,11 +2,10 @@
 
 The Longevity Mothership is a longevity research initiative run by Insilico Medicine, a company. It pools deidentified health data from PLSI users who choose to take part, to learn how health states change with age and which actions shift them. Joining is for science; it is optional, PLSI works the same without it, and you get nothing in return beyond occasional pooled findings.
 
-**What can be shared** (you pick each one):
+**What is shared** when you pick deidentified health data:
 
 - **Your health states:** the values PLSI computed from your records (for example blood markers, and the medications and conditions on your list as standard medical codes, a medication with its dose as an amount and unit such as 10 mg when PLSI recorded one), dated to the month. A value worked out from your age (your age itself, a biological age or its gap to your age, or anything computed from those) is not shared, nor the months since your final period, which with your age at menopause would give your age.
-- **Your life story:** the health events PLSI recorded from your history (conditions, treatments, medications, allergies, lifestyle periods, symptoms) as standard medical codes, a medication with its dose as an amount and unit, dated to the year. An event PLSI has no code for is not shared.
-- **Your prediction scores:** how well PLSI's predictions matched your later results, only as counts and averages.
+- **Your health history:** the health events PLSI recorded from your history (conditions, treatments, medications, allergies, lifestyle periods, symptoms) as standard medical codes, a medication with its dose as an amount and unit, dated to the year. An event PLSI has no code for is not shared.
 
 Each file describes you only by sex, a 5-year age band and, when you gave it, your ethnicity group (one of eight broad groups such as South Asian). It also names the PLSI version that made it (for example 0.3.0), the same for everyone on that version, so the PLSI team can tell a problem already fixed from a new one.
 
@@ -16,5 +15,5 @@ Each file describes you only by sex, a 5-year age band and, when you gave it, yo
 
 **Your choices:** stop sharing any time ("stop sharing with the Mothership"), or ask the Mothership to delete everything it received under your contributor code. A deletion request carries a secret only your PLSI holds, which proves it comes from you; the Mothership records a deletion receipt. If the Mothership's storage can only move a deleted file to its trash, that copy is purged within 30 days. Deidentified data can never be made fully anonymous; joining means accepting a small risk that someone could link it back to you.
 
-<!-- plsi-mothership-consent: 0.8.1 -->
-<!-- plsi-mothership-shared: 0.8.0 -->
+<!-- plsi-mothership-consent: 0.9.0 -->
+<!-- plsi-mothership-shared: 0.9.0 -->

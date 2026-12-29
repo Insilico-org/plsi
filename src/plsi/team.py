@@ -1,5 +1,5 @@
 """The team every hub shares, kept in <PLSI_HOME>/team.json (`plsi team`): the bots set up (role, display name, the hub
-that set it up, a ward bot's pinned instance), the primary hub, own health on or off, the Terms accepted, the PLSI
+that set it up, a ward bot's pinned instance), the primary hub, the Terms accepted, the PLSI
 version installed, the user's answer on the section PLSI Sessions (ready or skipped), the weekly invitations turned
 off and when the user stopped HLT. Hubs read it instead of
 remembering, so the team list is the same in every hub."""
@@ -16,7 +16,7 @@ from plsi.clock import now
 from plsi.errors import NotFound, ValidationError
 from plsi.vocab import HUBS, BotRole, HypothesisSharing, Invitation, NoteSending
 
-EMPTY: dict[str, Any] = {"bots": [], "primary": None, "own_health": None, "terms_accepted": None, "version": None,
+EMPTY: dict[str, Any] = {"bots": [], "primary": None, "terms_accepted": None, "version": None,
                          "sessions_section": None}
 
 
@@ -30,7 +30,7 @@ def _read() -> dict[str, Any]:
 
 
 @contextmanager
-def _editing() -> Iterator[dict[str, Any]]:
+def editing() -> Iterator[dict[str, Any]]:
     """Read, let the caller change, write back atomically; locked, since every hub writes the same file."""
     home = paths.plsi_home()
     home.mkdir(parents=True, exist_ok=True)
@@ -48,7 +48,7 @@ def show() -> dict[str, Any]:
     return {"team": team, "hubs": hubs, "stored": team_path().is_file()}
 
 
-def set_fields(primary: str | None = None, own_health: str | None = None, terms: str | None = None,
+def set_fields(primary: str | None = None, terms: str | None = None,
                version: str | None = None, sessions_section: str | None = None,
                contact: str | None = None, invitation_off: str | None = None,
                invitation_on: str | None = None, research_notes: str | None = None,
@@ -59,17 +59,16 @@ def set_fields(primary: str | None = None, own_health: str | None = None, terms:
     in `invitations_off`. `research_notes` (ask|auto), `hypotheses` (share|off) and `hypotheses_credit` (a name, or
     "none") are the user's sharing choices for research, kept here so they survive a bot's lost memory."""
     given = {"primary": None if primary is None else BotRole(primary).value,
-             "own_health": None if own_health is None else own_health == "on",
              "terms_accepted": terms, "version": version, "sessions_section": sessions_section,
              "contact": None if contact is None else contact.strip() or None,
              "research_notes": None if research_notes is None else NoteSending(research_notes).value,
              "hypotheses": None if hypotheses is None else HypothesisSharing(hypotheses).value}
     if all(v is None for v in given.values()) and invitation_off is None and invitation_on is None \
             and hypotheses_credit is None:
-        raise ValidationError("nothing to set", hint="plsi team set --primary|--own-health|--terms|--version|"
+        raise ValidationError("nothing to set", hint="plsi team set --primary|--terms|--version|"
                                                      "--sessions-section|--contact|--invitation-off|--invitation-on|"
                                                      "--research-notes|--hypotheses|--hypotheses-credit")
-    with _editing() as team:
+    with editing() as team:
         team.update({k: v for k, v in given.items() if v is not None})
         if hypotheses_credit is not None:
             team["hypotheses_credit"] = None if hypotheses_credit.strip().lower() in ("", "none") else hypotheses_credit.strip()
@@ -85,7 +84,7 @@ def hlt_off() -> str | None:
 
 
 def set_hlt_off(when: str | None) -> None:
-    with _editing() as team:
+    with editing() as team:
         team["hlt_off"] = when
 
 
@@ -101,14 +100,14 @@ def add(role: str, display_name: str, hub: str | None = None, instance: str | No
         bot["hub"] = BotRole(hub).value
     if instance is not None:
         bot["instance"] = paths.validate_id(instance, "instance name")
-    with _editing() as team:
+    with editing() as team:
         team["bots"] = [b for b in team["bots"] if b["display_name"] != display_name] + [bot]
     return show()
 
 
 def remove(display_name: str) -> dict[str, Any]:
     """`team remove`: forget a bot the user deleted in Grok."""
-    with _editing() as team:
+    with editing() as team:
         kept = [b for b in team["bots"] if b["display_name"] != display_name]
         if len(kept) == len(team["bots"]):
             raise NotFound(f"no bot named {display_name!r} in the team", code="BOT_NOT_FOUND", hint="plsi team show")

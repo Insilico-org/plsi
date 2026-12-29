@@ -47,7 +47,6 @@ class ContributionKind(StrEnum):
 
     STATES = "states"  # published state documents, values kept, dates to the month
     LIFE_EVENTS = "life_events"  # recorded life events (conditions, treatments, lifestyle, symptoms), dates to the year
-    SCORES = "scores"  # calibration of scored predictions, cells of at least 5 scores
 
 
 class PandaclawCatalog(StrEnum):

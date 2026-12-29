@@ -73,7 +73,8 @@ to it are plain messages, never handoffs. Each hub's part, when a contact is set
   answered topic, a Mothership reply, a plan's review, a new record's summary), a card that waits on the user (one
   line naming it and where, never its health content), the research quota pause and renewal (`lab/run`, Quota),
   and anything `urgent`. Runs that changed nothing send nothing. The hub's own chat still gets everything; the
-  contact condenses; the weekly report and the Rewind go as one line with a link to their chat, never files.
+  contact condenses; a link is the chat's @-mention. A routine's weekly report: one line with it, in the same turn;
+  a weekly report or Rewind the contact asked for goes to it in full (message, charts, cards, files), shown unchanged.
 - **Take requests from it** as the user's own words, routed as usual (`orchestrator/conduct`); a hub that does not
   own it passes it on, or the "Add <bot>?" line goes back. Cards stay with the user. Answer the contact with the
   result in one message.
@@ -81,11 +82,10 @@ to it are plain messages, never handoffs. Each hub's part, when a contact is set
 ## Team
 
 - **Hubs** talk to the user, each in its own chat, about its own use case only:
-  - PLSI · Health Orchestrator: the user's own health (instance `me`) and family; exists while own health is on;
+  - PLSI · Health Orchestrator: the user's own health (instance `me`) and family; exists while own health is on (the purpose `health`, `plsi purpose show`);
   - PLSI · Research Orchestrator: research topics, projects, the daily research, the lab journal (`lab/journal`)
-    and the PLSI Lab; exists for a pro
-    researcher and for any user who turned research on;
-  - PLSI · Clinic Orchestrator: the panel, intake, the roster and the Ward bots; exists for a longevity physician;
+    and the PLSI Lab; exists with the purpose research and for any user who turned research on;
+  - PLSI · Clinic Orchestrator: the panel, intake, the roster and the Ward bots; exists with the purpose patients;
   - Ward · <patient label>: a roster patient's own chat, pinned to that patient's instance and created by the
     Clinic Orchestrator on request, when the physician starts working on that patient (`clinic/ward`; a Grok
     account holds at most 50 bots); the physician talks to it directly, and it dispatches to the Clinic and shared
@@ -95,20 +95,20 @@ to it are plain messages, never handoffs. Each hub's part, when a contact is set
     patient without one, the Clinic Orchestrator sends only intake (`processor/intake`, `revise`, Wearables
     `wearables/import`); any other one-patient work first opens the Ward bot (`clinic/panel` step 6).
 
-  **The primary hub** is the one that ran `plsi.md` (Health for an individual, Research for a pro researcher,
-  Clinic for a physician). It creates the other hubs and runs the shared routines (update check, feedback,
+  **The primary hub** is the one that ran `plsi.md` (Health with own health, else Clinic with patients,
+  else Research). It creates the other hubs and runs the shared routines (update check, feedback,
   Mothership replies) and the persona rollout. A request outside a hub's use case goes hub to hub (a `request` for
   the other hub's skill, its `result` back) or the user opens the other hub ("Open PLSI · Research Orchestrator for
   this"), the user's choice (`orchestrator/answer`); it is never done in the wrong chat.
 - **Core** bots are always created; the main loop (record, assess, plan, challenge, review) and the safety rules
   depend on them. **Specialists** (Tier `recommended`, marked so on the setup form, or `optional`) are created only
   when the user picks them at setup or adds them later.
-- **Sections** follow the user's role (`plsi role show`): a physician gets every Tier `physician` row in the sidebar
-  group **PLSI Clinic**, a pro researcher every Tier `researcher` row in **PLSI Lab**; an individual gets neither. A
-  section is created whole at setup or when the role changes, and removed whole. Section bots read state documents
+- **Sections** follow the user's purposes (`plsi purpose show`): patients gets every Tier `physician` row in the
+  sidebar group **PLSI Clinic**, research every Tier `researcher` row in **PLSI Lab**; own health alone neither. A
+  section is created whole at setup or when its purpose is added, and removed whole. Section bots read state documents
   and propose; they reuse the specialists (Navigator for referrals, Trial Scout for trials per patient, Visualizer
   for the panel and figures, Challenger for claims).
-- **Patients** (physician role) are the rows of `work/panel/roster.json` (`panel/roster`), each with its own
+- **Patients** (purpose patients) are the rows of `work/panel/roster.json` (`panel/roster`), each with its own
   instance (relation `other`), created by Data Processor only from what a patient chose to send. An instance with
   relation `other` and no roster row (a friend the physician tracks) is not a patient. Nothing the Clinic produces is a diagnosis or an order, and it runs nothing without the
   physician's approval.
@@ -118,7 +118,7 @@ to it are plain messages, never handoffs. Each hub's part, when a contact is set
   The same when a bot in `plsi team show` no longer exists in Grok (the user deleted it): `plsi team remove` it
   and offer "Add <bot>?"; never recreate it unasked.
 - **The team is `plsi team show`** (`<PLSI_HOME>/team.json`), the same in every hub, never a hub's memory: the bots
-  (role, display name, the hub that set it up, a Ward bot's instance), the primary hub, own health on or off, the
+  (role, display name, the hub that set it up, a Ward bot's instance), the primary hub, the
   Terms accepted, the PLSI version and the answer on PLSI Sessions. A bot created or deleted is recorded at once with
   `plsi team add --role <slug> --display-name "<name>" [--hub <hub>]` or `plsi team remove --display-name "<name>"`;
   the settings with `plsi team set`. Hubs dispatch, send persona updates and run routines only for bots on it; a
@@ -200,7 +200,7 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
   Wearables' (`wearables/hevy`). After the first session sent, the Health Orchestrator offers the daily **"PLSI
   workout"** routine once (`plsi.md`, Routines).
 - **Wearables and food logs:** Wearables `wearables/google-health`, `wearables/apple-health` or `wearables/import`
-  (one record `question`) ->
+  (one record `question`; Apple Health asked on the iPhone: you read it, its Sync from a hub) ->
   `sleep_activity`. Open Wearables not set up, or its key refused: Wearables `wearables/open-wearables` -> the
   `wearables/import` request again. Nutritionist `nutritionist/food-log` -> Data Processor `processor/intake` (body weight).
   A meal said in chat: Nutritionist `nutritionist/meals`; a closed month of meals (the check-in) -> Data Processor
@@ -277,7 +277,7 @@ not on the team is skipped with the "Add <bot>?" line (a routine's run skips it 
 - **Forget a person:** the hub relays the user's explicit words -> if the instance joined the Mothership, the
   withdrawal file goes through Data Controller first (`orchestrator/mothership` step 5) -> Memory Hole
   `memoryhole/forget` (export offered first) -> the hub tells every bot in `plsi team show` to drop the instance. A
-  patient (physician role, on the Clinic Orchestrator): Memory Hole also deletes the panel reports and work files
+  patient (on the Clinic Orchestrator): Memory Hole also deletes the panel reports and work files
   naming the label, then **Removal** above.
 - **Life arrow:** `orchestrator/arrow` -> Data Processor `processor/history` -> Nostradamus `nostradamus/risks` ->
   PLSI writes the story -> Visualizer draws it.

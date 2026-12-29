@@ -27,13 +27,13 @@ through `wearables/import` steps 2-6.
    user's iPhone). Present: step 3. Absent: the P.R.O. MCP server `user-P.R.O.`; present: step 3 with it. Neither,
    and you remember "Apple Health: Grok Bot iPhone" (connected before): this run is not in an iPhone chat (a desktop
    chat, a routine, a request from another bot). Then one `result`, no `question`: "Apple Health is read only from
-   the iPhone: open the chat with PLSI Wearables in the Grok Bot iPhone app and say 'sync Apple Health'." Stop; never
+   the iPhone: open any PLSI hub's chat in the Grok Bot iPhone app and say 'sync Apple Health'." Stop; never
    offer P.R.O. or an export for this. The phone keeps its history, so nothing is lost: a closed month waits for the
    next sync, and a routine asks again at its next run, never by a second connector. Neither and never connected: step 2.
 
 2. **Connect, in ONE `question`** (the user does it; PLSI cannot add a connection): "In the Grok Bot app on your
-   iPhone (update it first): Connect apps -> iPhone -> Health. Then open this chat (PLSI Wearables) in the iPhone
-   app and say 'sync Apple Health'; allow the Health card it shows." Options: Done connecting / I can't use the Grok
+   iPhone (update it first): Connect apps -> iPhone -> Health. Then open any PLSI hub's chat in the iPhone app and
+   say 'sync Apple Health'; allow the Health card it shows." Options: Done connecting / I can't use the Grok
    Bot iPhone app / Send an export instead / Not now. Done connecting in an iPhone chat with the tool present: step 3;
    otherwise the step 1 `result` line.
    - "I can't use the Grok Bot iPhone app": the P.R.O. steps, in ONE `question`: install the free P.R.O. app, sign in
@@ -74,6 +74,15 @@ through `wearables/import` steps 2-6.
 6. **Return** in the same ONE `result`: the connection used, the range retrieved (first and last day with data per
    metric), the metrics it gave and those it did not, and the pointer to the Apple Health export for older data and
    the missing metrics.
+
+## Sync from a hub
+
+"Sync Apple Health" said in any PLSI hub's chat open in the iPhone app (the Health tool among the hub's tools) is
+read there, so the user never has to find PLSI Wearables' chat: the hub does steps 3 and 4 itself (the permission
+card, the pull, `daily.csv` under `<PLSI_HOME>/work/<thread>/`) and sends PLSI Wearables ONE `request` (this skill,
+thread `apple-health-<date>`) naming that file; Wearables goes on from step 5 and remembers "Apple Health: Grok Bot
+iPhone". Without the tool (a desktop chat), the hub sends no request: one line, "Apple Health is read only on the
+iPhone: open this chat in the Grok Bot iPhone app and say 'sync Apple Health'."
 
 ## Rules
 

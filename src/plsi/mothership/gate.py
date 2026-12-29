@@ -18,7 +18,7 @@ from plsi.mothership import content, enroll, hints, note, scan, stats
 from plsi.mothership.relay import SCHEMA_VERSION
 from plsi.mothership.scan import HEX64, UUID_ANY, flag, keyed, listed
 from plsi.vocab import (CodeSystem, ContributionKind, FeedbackSeverity, FeedbackStage, HypothesisDirection, MothershipMessage as M,
-                        RegistryItemKind, UserRole, WithdrawalRequest)
+                        FeedbackRole, RegistryItemKind, WithdrawalRequest)
 
 FIELDS: dict[M, tuple[set[str], set[str]]] = {  # kind -> (required, optional) fields beyond kind and schema_version
     M.CONTRIBUTION: ({"contributor_id", "consent_version", "packed", "kinds", "subject"}, set(ContributionKind)),
@@ -138,7 +138,7 @@ def _formats(doc: dict[str, Any], kind: M) -> list[dict[str, str]]:
 
 def _feedback(doc: dict[str, Any]) -> list[dict[str, str]]:
     """The plsi_feedback rules of WIRE §8, as the Mother."""
-    out = [] if doc.get("role") in tuple(UserRole) else [flag("role", "unknown_role")]
+    out = [] if doc.get("role") in tuple(FeedbackRole) else [flag("role", "unknown_role")]
     for key, fields in FEEDBACK.items():
         entries = doc.get(key)
         if not isinstance(entries, list) or len(entries) > MAX_FEEDBACK:
@@ -195,7 +195,6 @@ def _declared(doc: dict[str, Any], instance: str) -> list[dict[str, str]]:
     out = [flag(at, "bad_code") for at, code in content.code_objects(doc).items()
            if code[0] in tuple(codes.LOCAL) and not (isinstance(code[1], str) and code in declared)]
     states = listed(doc.get("states"))
-    every = {c.id for m in maps.values() for c in m.coordinates}
     for n, state in enumerate(states):
         if not isinstance(state, dict):
             continue
@@ -210,8 +209,7 @@ def _declared(doc: dict[str, Any], instance: str) -> list[dict[str, str]]:
                 for c, k in enumerate(keyed(state.get("coordinates"))) if k not in ids or k in kept]
         out += [flag(f"states[{n}].gaps[{g}]", "bad_id")
                 for g, k in enumerate(listed(state.get("gaps"))) if not (isinstance(k, str) and k in ids)]
-    keys = keyed(keyed(doc.get("scores")).get("by_coordinate"))
-    return out + [flag(f"scores.by_coordinate.#key[{c}]", "bad_id") for c, k in enumerate(keys) if k not in every]
+    return out
 
 
 def _contributor(doc: dict[str, Any], kind: M, enrollment: dict[str, Any], consent_version: str | None) -> list[dict[str, str]]:

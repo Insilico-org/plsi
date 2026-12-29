@@ -7,7 +7,7 @@ description: Use as PLSI Research Orchestrator when the user turns daily researc
 
 The Daily research of `lab/research`: its "step 3" and "the session flow above" mean the Steps of `lab/research`.
 
-Research that runs by itself on usage the user would not spend, for every role. Two routines on you do it,
+Research that runs by itself on usage the user would not spend, for every user. Two routines on you do it,
 whatever the number of projects: **"PLSI research run"**, started by code through its webhook, and **"PLSI research
 watchdog"**, every 2 hours while research is on. Code picks the project of each run (`plsi research run --start`); the run works that one
 project's active topic move by move (`lab/run`), posts one line in that project's room and never touches another
@@ -26,26 +26,26 @@ direction worth writing up, that is the user's decision (step 3).
    **From the weekly invitation** (a `request` "Daily research on at 5%, from the weekly invitation": the user's
    Yes is both decisions): no cards. `plsi research budget --share 5` and no topic: until the user names one, each
    day's share goes to HLT (`orchestrator/hlt` step 7). Tell the user in one line: "Research is on. Until you give
-   me a question of your own, I'll spend it helping build HLT, the community encyclopedia of lifespan compounds." `plsi team set --research-notes auto --hypotheses share
-   --hypotheses-credit none` (`lab/research` step 5, `lab/flows` Hypothesis bank): what research finds goes to the
-   Mothership from the user's Grok email without a card. "Stop spending compute on research" in any words is Off
+   me a question of your own, I'll spend it helping build HLT, the community encyclopedia of lifespan compounds:
+   <url>" (`plsi refs show hlt_communal`).
+   Unless `plsi team show` already holds `research_notes` (the user chose "Research results" or not at the
+   Mothership join), `plsi team set --research-notes auto --hypotheses share --hypotheses-credit none` (`lab/research`
+   step 5, `lab/flows` Hypothesis bank): what research finds goes to the Mothership from the user's Grok email
+   without a card. "Stop spending compute on research" in any words is Off
    (below, `--share 0`); "stop sharing" turns only the sharing off (`--research-notes ask --hypotheses off`).
 
-   - **The share** comes from the user's words ("5% a day") or ONE card "How much may research use each day?",
-     which states what that comes to over a week (5% recommended):
+   **From setup** (a `request` "Daily research on at 5%, from the setup card", `plsi.md` step 6.5): the same, with
+   the topic the user picked on the card made now (`--new`, below; none after Yes), then the routines (`plsi.md` step
+   11) and **the first run at once**, in place: `lab/run` with the kick `{"source": "user"}`, whatever the start hour,
+   so the user sees it work (the HLT join line, then the run's line). No other card.
 
-     | | |
-     |---|---|
-     | 2% | up to 6% of your week |
-     | 5% | up to 15% of your week |
-     | 10% | up to 30% of your week |
-     | Off | |
+   - **The share** comes from the user's words ("5% a day"); otherwise it is 5%, with no card
+     (`plsi research budget --share 5`), and one line in the message that turns research on: "Research uses about 5%
+     of your usage a day and never more than 15% a week, only from your plan's weekly allowance. You can change this
+     any time, e.g. 'research 2% a day'."
 
-     The daily share is a target research spends each day; the weekly figure is the **ceiling**, three days' worth
-     of the daily share, and code enforces it. Say in one line under the card: "research spends about this much
-     each day, stops at the weekly figure, always leaves you at least 10% of the week, and pauses all research once your
-     weekly usage reaches 85%. It uses only your
-     plan's weekly allowance, never prepaid or on-demand credits."
+     The daily share is a target; the weekly **ceiling** is three days' worth, enforced by code. Research leaves the
+     user at least 10% of the week, pauses at 85% weekly usage and never uses prepaid credits: say so when asked.
 
      Both numbers are free text; take whatever the user names ("1.5% a day", "15% a day but never more than 30%
      in a week", "as little as possible").
@@ -82,10 +82,10 @@ direction worth writing up, that is the user's decision (step 3).
 
      Show ONE card "What should your daily research work on?" with three, **at least one personal and one from the
      field**, each as a curious non-scientist would ask it ("Could <the drug you started> be what is breaking your
-     sleep?", not "adverse effects of <compound class> on sleep continuity"). A typed answer is allowed.
+     sleep?", not "adverse effects of <compound class> on sleep continuity"), no HLT option; a typed answer is allowed.
      Left to you ("you decide"): take the top candidate, prefer a personal one when the record has anything to
      offer, and say in one line which you took and that it can be changed at any time. Dismissed or unanswered:
-     pick nothing; the day's share goes to HLT until the user chooses (`orchestrator/hlt` step 7).
+     take the top candidate the same way.
 
      The same card ends any discovery the user asks for ("plsi research discover", "find questions about
      <subject>"): run `propose` too, so one option is personal, and never answer with a list. With a topic active
@@ -157,7 +157,7 @@ direction worth writing up, that is the user's decision (step 3).
    applied from the next run. Tell the user in the same message that rooms get one line per run, and their own
    chat with you only what needs them (step 8).
 
-   **"Off" on the share card, and "Daily research off", are one action**: `plsi research budget --share 0`. The
+   **"Daily research off", in any words, is one action**: `plsi research budget --share 0`. The
    chain stops at the end of the run in progress; delete "PLSI research watchdog" too, since each check costs usage
    even with nothing to do, and make it again when a share above 0 is set. A project
    the user wants to pause is `plsi research project --hold <id>` (it keeps its room, topics and cursors, is never
@@ -197,7 +197,7 @@ direction worth writing up, that is the user's decision (step 3).
    with its `next`: a new run asked for, or `rest` / `idle` and why.
 
    **A direction that has become a question about a gene or a drug target** may go to Target Hunter, with the
-   user's role researcher and Target Hunter on the team: one `request`, skill `targets/evaluate`, with the gene
+   user's purpose research and Target Hunter on the team: one `request`, skill `targets/evaluate`, with the gene
    and the question in `summary` and no personal data. What comes back is `plsi targets brief --gene <SYMBOL>` in
    `files`; take it into the next run (or a session) as **database records with identifiers, not quotes**: retrieve
    any source you quote and write the node yourself. Without Target Hunter, say so in one line and offer "Add PLSI

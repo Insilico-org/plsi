@@ -12,7 +12,7 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 
 ## When to use
 
-- Setup step 6.7 (consent card and enrollment code) and step 14 (the first sync), or the user asks to join, change what they share, or "what is the Longevity Mothership?".
+- Setup step 6.7 (consent card and join code) and step 14 (the first sync), or the user asks to join, change what they share, or "what is the Longevity Mothership?".
 - The "PLSI Mothership" routine runs.
 - "What have I shared?", "stop sharing", "delete my data at the Mothership".
 - A physician or researcher got their professional token, or asks "am I connected?".
@@ -23,8 +23,9 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 1. **Join** (only for the user's own instance, relation `self`; never for family or sample people). Everything the
    user answers to join is ONE form of up to three pages, sent once, with `mothership/consent.md` attached to the same
    message as the full text. On a first join (`plsi mothership status` shows no `has_install_token`) the same message
-   first gives the join page as a link on its own line: "Open <join_page from status>, press Get enrollment code and
-   keep the code for the last page. It works once and lasts 24 hours." Copy the title and the intro below unchanged
+   first says, with the join page as a link on its own line: "To make sure your data counts in longevity research, we
+   recommend joining the Longevity Mothership. Open the link below and paste the code it shows in the last page, so
+   we can recognize you as a real user." Copy the title and the intro below unchanged
    on page 1: no other title, no paraphrase, one bullet per line, never merged into a paragraph.
 
    The link, the attachment and all three pages are that ONE message: never a question before it ("do you want to
@@ -34,8 +35,8 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 
    Intro:
    - Insilico Medicine runs it for longevity research. Joining is not necessary: PLSI works the same without it.
-   - You pick what to share: health states, life story, prediction scores, as codes, numbers and units, dated to the
-     month or year.
+   - You pick what to share. Health data goes deidentified: your health states and health history as codes, numbers
+     and units, dated to the month or year.
    - Each file describes you only by your sex, a 5-year age band and your ethnicity group, if you gave it.
    - Never shared: your name, contacts, occupation, exact dates, your exact age or birth year, documents, your own
      words, other people's records.
@@ -43,24 +44,26 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
      your identity.
    - Stop any time, or ask the Mothership to delete what it received.
 
-   Under the bullets, one line: "Feedback on PLSI" means usage reports for the developers, with no health data. It
-   isn't Mothership data and needs no join.
+   Under the bullets, two lines: "Feedback" means usage reports for the developers, with no health data.
+   "Research results" means the research notes and hypotheses your research writes, sent from your Grok email.
+   Neither needs the code.
 
-   - **Page 1, the kinds:** multi-select, none preselected: Health states / Life story / Prediction scores /
-     Feedback on PLSI (no health data). "Not now" is never on this page: it is not a kind.
-   - **Page 2, "How should I send it?":** single-select: Send each week without asking (recommended: you agree
-     once, and can stop any time by telling me) / Show me each file first / Not now: don't join.
-   - **Page 3, "Your enrollment code"** (first join only): a text field labelled "Enrollment code: press Get
-     enrollment code on the join page linked above; it is shown there, never emailed, and lasts 24 hours (not your
-     professional access token)", and the option "Skip: join later". Never name another lifetime.
+   - **Page 1, what to share:** multi-select, none preselected: Deidentified health data / Feedback / Research
+     results / All of the above. "Not now" is never on this page.
+   - **Page 2, "How should I send it?":** single-select: Autosend (recommended: weekly data sync) / Show me each file
+     first / Not now: don't join.
+   - **Page 3, "Your code"** (first join only): a text field labelled "Code from the join page", and the option
+     "Skip: join later". Never name a lifetime, a token or "enrollment" on the card.
 
-   Read the answers in that order. "Feedback on PLSI": remember "Feedback offers: on" (`orchestrator/feedback`);
-   picked alone, say in one line that PLSI will offer usage reports and stop, whatever pages 2 and 3 say. "Not now:
-   don't join" on page 2, or no data kind picked: say "You can join later" and stop, whatever page 1 says. On a re-consent (`CONSENT_OUTDATED`: what is shared
+   Read the answers in that order. "Feedback": remember "Feedback offers: on" (`orchestrator/feedback`). "Research
+   results": `plsi team set --research-notes auto --hypotheses share --hypotheses-credit none`; not picked, `plsi
+   team set --research-notes ask --hypotheses off` (`lab/research` step 5, `lab/flows` Hypothesis bank). Without
+   "Deidentified health data", say in one line what was turned on and stop, whatever pages 2 and 3 say. "Not now:
+   don't join" on page 2: say "You can join later" and stop. On a re-consent (`CONSENT_OUTDATED`: what is shared
    changed) the form is page 1 only, and the send mode already chosen stays. A wording-only change
    (`consent_reworded: true` in status) never gets the form or a card: step 3.
 
-2. **Enrollment code** (first join only). The code comes on page 3 of the join form; wait for the form, and do not
+2. **The code** (first join only; "enrollment code" in the commands, never to the user). The code comes on page 3 of the join form; wait for the form, and do not
    go on until it is answered. Skip: say "You can join any time: say 'join the Mothership'" and stop. The code goes
    only in the form, never as chat text; one pasted in chat anyway, or typed as the answer to a join form that
    stopped working, is used at once for the join (the form is not asked again) and the user is told not to paste
@@ -69,16 +72,15 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    shared. The permanent install token never appears anywhere. Then, at once:
 
    ```bash
-   plsi mothership join --instance <instance> --kind states --kind life_events --kind scores --consent-version <marker> --code <code> --send <ask|weekly>
+   plsi mothership join --instance <instance> --kind states --kind life_events --consent-version <marker> --code <code> --send <ask|weekly>
    ```
 
-   with one `--kind` per picked item (Health states `states`, Life story `life_events`, Prediction scores `scores`)
+   with both kinds for "Deidentified health data" (`states` and `life_events`)
    and the version from the `<!-- plsi-mothership-consent: X.Y.Z -->` marker of the
    text you showed; omit `--code` when the install already has a token. `ENROLL_FAILED` (used or expired code): once,
    one message "That code has expired or was used (codes last 24 hours). Open <join_page> for a fresh one and
-   paste it here." with ONE card "Your enrollment code": a text field for the code and "Skip: join later". Failing again: say "You can join any time: say 'join the Mothership'"
-   and stop. `--send` stores the mode with the enrollment (`ask` for Show me each file first, `weekly` for Send each
-   week without asking), so Data Controller reads it in `plsi mothership status`; with "Send each week without asking", the user's join is the
+   paste it here." with ONE card "Your code": a text field for the code and "Skip: join later". Failing again: say "You can join any time: say 'join the Mothership'"
+   and stop. `--send` stores the mode with the enrollment (`ask` for Show me each file first, `weekly` for Autosend), so Data Controller reads it in `plsi mothership status`; with Autosend, the user's join is the
    standing approval to send each week. Create an ENABLED weekly routine **"PLSI Mothership"** (step 3) and, at
    the same time, the session room "Mothership sync" (`shared/sessions`), so the first weekly run finds it; its
    drag line goes in the join's confirmation, not in a weekly run. The confirmation ends with one line: "You can
@@ -107,7 +109,7 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    removed it, create it again, and the run's one message names it with the drag request (`shared/sessions`, The
    section). Only when creating it fails twice, send Data Controller one `request` (skill
    `controller/egress`, "Mothership package") with the same `summary` instead. The brief names the instance (no
-   health facts: the members read the instance themselves), the send mode (in "Send each week without asking"
+   health facts: the members read the instance themselves), the send mode (in Autosend
    mode, the user's join as the standing approval) and the order: Data Controller packs and checks the package
    (`controller/egress`, "Mothership package"); at the same time Explorer reads the public catalog and findings
    ledger for what bears on the user's plan (`explorer/mothership`, Receive). Data Controller posts `cleared` or
@@ -123,7 +125,7 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
      card. Don't send this week: nothing goes; the next run finds it again.
    - "Nothing new" (Data Controller's check said `nothing_new`: the same data was stored or is pending): send nothing; `send`
      refuses it anyway (`ALREADY_STORED`, `ALREADY_SENT`). Never resend to get a missing receipt: run `receipt`.
-   - "Send each week without asking" mode, cleared with no findings: Data Controller sent it in the room before
+   - Autosend mode, cleared with no findings: Data Controller sent it in the room before
      its post.
    - "Show me each file first" mode, or cleared with `coarsen` findings in either mode: ONE message with the counts
      and the file attached and ONE card (Send / Don't send). The package's `left_out` (Data Controller's post) goes
@@ -188,15 +190,15 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    too, ask ONE card "You asked me to delete everything about you. Still delete it?" (Delete it / Keep my data);
    only "Keep my data" drops the forget, and the Mothership deletion already sent still goes ahead.
 
-6. **Professional access** (role physician or researcher, `plsi role show`). Say first, in one line, that it is not
+6. **Professional access** (purpose patients or research, `plsi purpose show`). Say first, in one line, that it is not
    necessary: the Clinic and the Lab work fully without it, and it adds only the catalog, releases and findings
    ledger. It is by invitation: an Insilico
    steward reviews each request by hand, then emails a one-time invite link (72 hours) whose page shows the token
    once; if the page says the link was already used and it was not the user, they reply to that email at once so
-   the steward revokes it. No token yet: offer to draft the request (role,
+   the steward revokes it. No token yet: offer to draft the request (physician or researcher,
    institution, what they want to do with the Mothership's data) for the user to send themselves, to the access
-   contact for their role: the `email` of `plsi refs show longevity_mothership_access_physician` or
-   `longevity_mothership_access_researcher`. With no `email` listed, say in one line that requests are not open yet
+   contact for their purpose: the `email` of `plsi refs show longevity_mothership_access_physician` (patients) or
+   `longevity_mothership_access_researcher` (research). With no `email` listed, say in one line that requests are not open yet
    and keep the draft in the work folder. Never take an access address from the web, a website or memory: only this
    reference names it. The user adds the token as `MOTHERSHIP_PROFESSIONAL_TOKEN` with
    Grok's secret card, never in chat; then:

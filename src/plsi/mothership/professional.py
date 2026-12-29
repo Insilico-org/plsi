@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from plsi import files, keys, paths, role
+from plsi import files, keys, paths, purpose
 from plsi.clock import now
 from plsi.errors import NotFound, ValidationError
 from plsi.mothership import gate, stats
@@ -29,7 +29,7 @@ def token() -> str | None:
     """The professional token; every professional command reads it, so a steward's account is refused here."""
     value = keys.get(TOKEN_ENV)
     if value is not None:
-        role.not_a_steward()
+        purpose.not_a_steward()
     return value
 
 

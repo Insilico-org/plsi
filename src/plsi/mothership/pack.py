@@ -1,5 +1,5 @@
-"""The deidentified package for the Longevity Mothership (WIRE §2), from published states, recorded life events and
-prediction scores, gate-checked into the instance's outbox. Coded fields only: items and events go as their code, a
+"""The deidentified package for the Longevity Mothership (WIRE §2), from published states and recorded life events,
+gate-checked into the instance's outbox. Coded fields only: items and events go as their code, a
 free or cpg code only when a map declares it, never a plsi.codes.NEVER_SHARED code (the subject is sex, a five-year age
 band and the ethnicity group); a unit only when it is a map's canonical unit or in the unit table (plsi.life.normalize),
 else its value stays too; a dose as {value, unit} only with a DOSE_UNITS or canonical unit, never as written
@@ -22,15 +22,13 @@ from plsi.map import derive, mapper, registry
 from plsi.map.models import CoordinateValue
 from plsi.models import Code
 from plsi.mothership import gate, omitted
-from plsi.mothership.content import SCORE_KEYS, age_band
+from plsi.mothership.content import age_band
 from plsi.mothership.enroll import active, outbox
 from plsi.mothership.relay import address, header
-from plsi.policy.score import calibration
 from plsi.vocab import ContributionKind, EventType, MothershipMessage, ObservationKind
 
 LIFE_KINDS = frozenset({ObservationKind.CONDITION, ObservationKind.INTERVENTION, ObservationKind.LIFESTYLE,
                         ObservationKind.SYMPTOM, ObservationKind.MEDICATION, ObservationKind.ALLERGY})
-MIN_SCORES = 5
 
 
 def _month(t: datetime | None) -> str | None:
@@ -121,17 +119,6 @@ class _Wire:
         return sorted(out, key=lambda i: (i["year"], i["kind"], i["code"]["system"], i["code"]["code"]))
 
 
-def _summary(scores: dict[str, Any]) -> dict[str, Any]:
-    """A calibration summary as the wire carries it: the content.SCORE_KEYS only."""
-    return {k: v for k, v in scores.items() if k in SCORE_KEYS}
-
-
-def _scores(store: EventStore) -> dict[str, Any]:
-    cal = calibration(store.instance)
-    cells = {c: _summary(s) for c, s in cal["by_coordinate"].items() if s["n_scored"] >= MIN_SCORES}
-    return {"overall": _summary(cal["overall"]), "by_coordinate": cells} if cal["overall"]["n_scored"] >= MIN_SCORES else {}
-
-
 def _age_band(birth_year: int | None, age_group: str | None) -> str | None:
     if age_group:
         return age_group
@@ -162,15 +149,14 @@ def pack(instance: str, out: str | None = None, omit: list[str] | None = None) -
     record = active(instance)
     redone = _current_versions(instance) if ContributionKind.STATES.value in record["kinds"] else []
     store = EventStore(instance)
-    kinds = set(record["kinds"])
+    kinds = {k for k in record["kinds"] if k in set(ContributionKind)}  # a kind PLSI no longer shares stays out
     subject = {"sex": store.subject.sex.value, "age_band": _age_band(store.subject.birth_year, store.subject.age_group),
                "ethnicity": store.subject.ethnicity}
     doc = header(MothershipMessage.CONTRIBUTION) | {
         "contributor_id": record["contributor_id"], "consent_version": record["consent_version"], "packed": _month(now()),
         "kinds": sorted(kinds), "subject": {k: v for k, v in subject.items() if v}}
     wire = _Wire(instance)
-    build = {ContributionKind.STATES: wire.states, ContributionKind.LIFE_EVENTS: wire.life_events,
-             ContributionKind.SCORES: _scores}
+    build = {ContributionKind.STATES: wire.states, ContributionKind.LIFE_EVENTS: wire.life_events}
     doc |= {kind.value: section(store) for kind, section in build.items() if kind in kinds}
     keys = omitted.remembered(instance)
     left = omitted.apply(doc, keys)
@@ -182,8 +168,7 @@ def pack(instance: str, out: str | None = None, omit: list[str] | None = None) -
         omitted.remember(instance, keys + new)
     path = Path(out) if out else outbox(instance, "contribution")
     files.atomic_write_json(path, doc)
-    counts = {"states": len(doc.get("states", [])), "life_events": len(doc.get("life_events", [])),
-              "scored_predictions": doc.get("scores", {}).get("overall", {}).get("n_scored", 0)}
+    counts = {"states": len(doc.get("states", [])), "life_events": len(doc.get("life_events", []))}
     if wire.uncoded:  # events that could not be shared for want of a shareable code, so the drop is not silent
         counts["not_shared_no_code"] = wire.uncoded
     if redone:  # maps an update changed, projected again before packing

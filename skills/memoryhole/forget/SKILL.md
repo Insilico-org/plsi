@@ -14,7 +14,7 @@ description: Use as PLSI Memory Hole when PLSI relays the user's request to dele
 ## Steps
 
 1. Check the instance exists and size what will go: the counts of observations, states, inbox files and work folders
-   (from the request). For a patient (physician role: a row of `<PLSI_HOME>/work/panel/roster.json`), also count the
+   (from the request). For a patient (purpose patients: a row of `<PLSI_HOME>/work/panel/roster.json`), also count the
    files that name the patient's label outside the patient's instance: the physician's panel reports
    (`<PLSI_HOME>/<physician instance>/reports/*.html` rendered from a `panel.json`), the `panel.json` files, the
    clinic dashboard (`<PLSI_HOME>/work/clinic-dashboard/`) and the `work/<thread>/` folders (visit briefs,

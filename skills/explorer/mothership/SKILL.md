@@ -18,7 +18,7 @@ a maintainer adds it to the file for its kind.
   physician registry update from PLSI Navigator (`navigator/physicians`). A research note goes by the user's Grok
   email, signed by their address, and needs no join. A registry update goes under the user's install token, which
   exists only after the user joined; when PLSI's request says the user has not joined, return a `result` saying the
-  user must join first, and package nothing (Data Controller rejects it otherwise). The user's states, life events and prediction scores are not packaged here: they go
+  user must join first, and package nothing (Data Controller rejects it otherwise). The user's states and life events are not packaged here: they go
   weekly in PLSI's Mothership package, only after the user joined (`orchestrator/mothership`).
 - **Receive:** PLSI saved a Mothership message as a file in the work folder and forwards it, or asks what the
   community has found (the public catalog and findings ledger).

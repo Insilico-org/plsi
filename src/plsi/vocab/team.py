@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-__all__ = ["HUBS", "PRIMARY_HUBS", "BotRole", "HandoffKind", "HypothesisSharing", "Invitation", "NoteSending", "UserRole"]
+__all__ = ["HUBS", "PRIMARY_HUBS", "BotRole", "HandoffKind", "HypothesisSharing", "Invitation", "FeedbackRole", "NoteSending", "Purpose"]
 
 
 class BotRole(StrEnum):
@@ -49,8 +49,16 @@ HUBS = frozenset({BotRole.ORCHESTRATOR, BotRole.LAB, BotRole.CLINIC, BotRole.WAR
 PRIMARY_HUBS = tuple(sorted(h.value for h in HUBS - {BotRole.WARD}))  # the hub that ran plsi.md; never a ward bot
 
 
-class UserRole(StrEnum):
-    """Who the user is to PLSI (`plsi role set`); picks the sections of the team that are set up."""
+class Purpose(StrEnum):
+    """What the user came to PLSI for (`plsi purpose set`), any combination; picks the hubs and sections set up."""
+
+    HEALTH = "health"  # their own health and their family's: PLSI · Health Orchestrator
+    RESEARCH = "research"  # PLSI · Research Orchestrator and the section PLSI Lab
+    PATIENTS = "patients"  # PLSI · Clinic Orchestrator and the section PLSI Clinic
+
+
+class FeedbackRole(StrEnum):
+    """The wire field `role` of a feedback report (WIRE §8), derived from the purposes (plsi.purpose)."""
 
     INDIVIDUAL = "individual"
     PHYSICIAN = "physician"

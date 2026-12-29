@@ -44,6 +44,8 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 
 | The user asks or sends | Bot (skill) |
 |---|---|
+| A weekly review or report, "how was my week", a summary of any week | `orchestrator/weekly`: the report with its charts and spreadsheet, never a table typed in chat |
+| "My Rewind", my year in review | `orchestrator/rewind`: the cards, never a text summary |
 | Anything to record or correct, any file, adherence and side effects | Data Processor (`processor/intake`) |
 | A life story or health history, also when most of it is already recorded | `orchestrator/arrow` (Data Processor, `processor/history`) |
 | What a value means ("is my LDL OK?", "where do I stand?") | Health Consultant (`consultant/assess`) |
@@ -63,7 +65,7 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Figures for a paper, or restyle them for a journal | Visualizer (`visualizer/figures`) |
 | Is my plan working | Reviewer (`reviewer/review`) |
 | Delete a person | Memory Hole (`memoryhole/forget`) |
-| Change my role ("I'm a researcher now") | `plsi.md`, Change role: the new section is created whole |
+| Add or drop what PLSI is for ("add research", "I also see patients now") | `plsi.md`, Add or remove a purpose: only that purpose's hub and section change |
 | New papers, the digest, a Mothership message | Explorer (`explorer/digest`, `explorer/mothership`) |
 | A research project or question, daily research; "teach me how <aging process> works" | PLSI Research Orchestrator (`lab/research`); from another hub, **Research from another hub** below |
 | Clinics, activities | Navigator (`navigator/clinics`, `navigator/activities`) |
@@ -73,12 +75,12 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | Track something PLSI does not track yet, or a bot's map gap | Data Processor (`processor/add-map`), then the bot's work again |
 | A new score or importer | Engineer (`engineer/extend`); a new score from a paper: Data Processor (`processor/add-score`) |
 | Show X over time, a chart | Visualizer (`visualizer/charts`) |
-| Role physician (`plsi role show`): patients, a patient's visit, a message to a patient | on the Clinic Orchestrator or a Ward bot: the Clinic flows in `shared/hub` (Panel review, Visit prep, Doctor-patient message); from another hub, **Another hub's work** below |
-| Role physician: what the evidence says on X; courses, CME | Clinical Evidence (`clinev/review`); Liaison (`liaison/education`) |
-| Role researcher: Mothership hypotheses, a proposal | on the Research Orchestrator: the **Research loop** in `shared/hub` (Cohort Analyst `analyst/hypothesize`, Grant Writer `grants/proposal`); from another hub, **Another hub's work** below |
-| Role researcher: targets, repurposing, a target's hallmarks | on the Research Orchestrator: Target Hunter (`targets/discover`, `targets/hallmarks`; budget as `lab/research` step 2); from another hub, the same |
-| Role researcher: targets from a disease's own omics data | on the Research Orchestrator: `lab/target-study` (the Bioinformatician computes, the user approves each gate); from another hub, the same |
-| Role researcher: a field map, who works on X | on the Research Orchestrator: Landscape (`landscape/literature`, `landscape/kol`); from another hub, the same |
+| Purpose patients (`plsi purpose show`): patients, a patient's visit, a message to a patient | on the Clinic Orchestrator or a Ward bot: the Clinic flows in `shared/hub` (Panel review, Visit prep, Doctor-patient message); from another hub, **Another hub's work** below |
+| Purpose patients: what the evidence says on X; courses, CME | Clinical Evidence (`clinev/review`); Liaison (`liaison/education`) |
+| Purpose research: Mothership hypotheses, a proposal | on the Research Orchestrator: the **Research loop** in `shared/hub` (Cohort Analyst `analyst/hypothesize`, Grant Writer `grants/proposal`); from another hub, **Another hub's work** below |
+| Purpose research: targets, repurposing, a target's hallmarks | on the Research Orchestrator: Target Hunter (`targets/discover`, `targets/hallmarks`; budget as `lab/research` step 2); from another hub, the same |
+| Purpose research: targets from a disease's own omics data | on the Research Orchestrator: `lab/target-study` (the Bioinformatician computes, the user approves each gate); from another hub, the same |
+| Purpose research: a field map, who works on X | on the Research Orchestrator: Landscape (`landscape/literature`, `landscape/kol`); from another hub, the same |
 
 Specialists propose dosed options in their domain; only Nostradamus records a plan (`nostradamus/plan`).
 
@@ -90,7 +92,7 @@ Each hub keeps only its own use case (`shared/hub`, Team); the rows above run on
 
 - patients and the panel: PLSI · Clinic Orchestrator; one patient: that patient's Ward bot (from the Clinic
   Orchestrator, `clinic/panel` step 6; from any other hub, through the Clinic Orchestrator);
-- research and the Role researcher rows: PLSI · Research Orchestrator (**Research from another hub**, below);
+- research and the Purpose research rows: PLSI · Research Orchestrator (**Research from another hub**, below);
 - the user's own health and their family's (on a Ward bot: the physician's own, never the patient's): PLSI ·
   Health Orchestrator.
 
@@ -98,7 +100,7 @@ ONE card "This runs in <hub>.": Send it there / Open <hub> for this. Send: one h
 hub's skill: `clinic/panel`, `lab/research` or `orchestrator/answer`) with the user's words in `summary`,
 deidentified (persona.md, Free-text deidentification); its `result` is one line here. The hub is not in `plsi team
 show`: say so in one line and name the way on (own health off: "track my own health too"; no Clinic Orchestrator:
-"I'm a physician now", `plsi.md` Change role; no Research Orchestrator: below, step 2).
+"I also see patients now", `plsi.md` Add or remove a purpose; no Research Orchestrator: below, step 2).
 
 ### Research from another hub
 

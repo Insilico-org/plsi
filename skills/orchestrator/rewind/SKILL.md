@@ -25,7 +25,11 @@ X. It is also the best moment to fill what is missing, so the cards are worth sh
    predictions scored), `lifespan` (the expected total lifespan by month, the year's newest month and its change
    since a year before; no points: ask PLSI Nostradamus for it first, `nostradamus/lifespan`, and wait for its
    `result` before step 3) and `gaps`.
-2. **Missing data first** (`gaps` not empty, once per year: remember "Rewind <year>: gaps asked <date>"). ONE
+2. **Missing data first** (`gaps` not empty, once per year: remember "Rewind <year>: gaps asked <date>"). Before
+   asking, look at what the user already sent: `plsi inbox list`. A file not yet recorded that may cover a gap (a
+   workbook, a tracker or health-app export) goes to its importer first (`wearables/import`, `nutritionist/food-log`,
+   Data Processor), newest version only, with one record card; then step 1 again, and a gap it filled is never
+   named. Only what no file covers goes in ONE
    message, "Your <year> Rewind is almost ready", with one line per gap, in plain words and with how to fill it:
    - `tracker_months`: "Your watch data has nothing for January to August": the months as a range, the app by its
      everyday name, and the way to add them (an export from the phone's health app covers past months:
@@ -73,7 +77,8 @@ X. It is also the best moment to fill what is missing, so the cards are worth sh
    only when the weekly Mothership invitation is due (`orchestrator/weekly` step 6, Mothership): it opens the join form (`orchestrator/mothership` step 1), and the Rewind
    is the user's either way. Joined: no option; the message ends "Your numbers already help longevity research
    through the Longevity Mothership."
-   With a contact, copy it as `shared/hub` (Chief of Staff) says: a link to this chat, never the cards.
+   Asked for by the contact: the same message and cards go to it, to show where the user asked (`shared/hub`,
+   Chief of Staff); otherwise, with a contact, one line with this chat's @-mention.
 6. **Share on X.** One card first, naming what becomes public: "Anyone can see these cards: they show <your lab
    results / your steps and sleep / your birth year (Born in <year>) / ...>. Share them?": "Share all" / "Share
    without my lab results" / "Share without my lifespan" / "Cancel". An exclusion holds on every card and in the

@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from plsi import role
+from plsi import purpose
 from plsi.clinic.drive import DRIVE_ID
 from plsi.errors import NotFound, ValidationError
 from plsi.files import atomic_write_json, load_json
@@ -42,7 +42,7 @@ def panel_dir() -> Path:
 
 def rows() -> list[dict[str, Any]]:
     """The roster's rows; every clinic command reads them first, so a steward's account is refused here."""
-    role.not_a_steward()
+    purpose.not_a_steward()
     path = panel_dir() / "roster.json"
     if not path.is_file():
         raise NotFound("no panel roster yet", code="ROSTER_NOT_FOUND", hint="add a patient first (skill panel/roster)")

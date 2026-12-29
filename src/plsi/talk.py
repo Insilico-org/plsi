@@ -6,10 +6,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from plsi import files, paths, role, team
+from plsi import files, paths, purpose
 from plsi.clock import now
 from plsi.errors import ValidationError
-from plsi.vocab import InterviewTopic, UserRole
+from plsi.vocab import InterviewTopic
 
 PERSONAL = (InterviewTopic.ABOUT, InterviewTopic.HEALTH, InterviewTopic.MEDICATIONS, InterviewTopic.LIFESTYLE,
             InterviewTopic.GOALS)
@@ -25,11 +25,9 @@ def _answered() -> dict[str, Any]:
 
 
 def _needed() -> list[InterviewTopic]:
-    """Every topic, less own health for an individual and the personal topics when own health is off."""
-    stored = role.show()
-    skip = {InterviewTopic.OWN_HEALTH} if stored["stored"] and stored["role"] == UserRole.INDIVIDUAL else set()
-    if team.show()["team"]["own_health"] is False:
-        skip.update(PERSONAL)
+    """Every topic, less the personal topics once the stored purposes leave out the user's own health."""
+    stored = purpose.show()
+    skip = set(PERSONAL) if stored["stored"] and not purpose.own_health() else set()
     return [t for t in InterviewTopic if t not in skip]
 
 

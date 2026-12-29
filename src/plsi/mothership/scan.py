@@ -45,7 +45,7 @@ NEEDS = {"url": re.compile(rf"https?://|www\.|\.(?:{_TLDS})\b", re.I)}
 YEARS = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")  # removed before the id-number rule: year ranges are allowed
 FORBIDDEN_KEYS = frozenset({"subject_id", "instance", "birth_year", "event_id", "event_ids", "path", "original_path",
                             "install_id"})
-KEYED = frozenset({"states[].coordinates", "scores.by_coordinate"})  # objects keyed by coordinate ids
+KEYED = frozenset({"states[].coordinates"})  # objects keyed by coordinate ids
 Exempt = Callable[[str, str, str], bool]  # (rule, path template, shown path) -> exempt
 Mask = Callable[[str, str], str]  # (rule, text) -> the text as that rule reads it
 

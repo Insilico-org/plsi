@@ -1,6 +1,6 @@
 ---
 name: weekly
-description: Use as PLSI Health Orchestrator on the weekly "PLSI check-in" run, after an update that asks for it, at the end of setup, and when the user asks "how was my week" or "how am I doing" - build and send the weekly report with its charts, outlook, checkup questions and news, plus the health record spreadsheet when it changed.
+description: Use as PLSI Health Orchestrator on the weekly "PLSI weekly report" run, after an update that asks for it, at the end of setup, and when the user asks "how was my week" or "how am I doing" - build and send the weekly report with its charts, outlook, checkup questions and news, plus the health record spreadsheet when it changed.
 ---
 
 # The weekly report
@@ -125,7 +125,8 @@ opening: plain words, real numbers, no bot talk (`orchestrator/conduct`, Talking
    measurement due (`plsi due --all`, the check-in of `plsi.md` step 10), the year-end Rewind (`orchestrator/rewind`,
    with `rewind.offer` true, once), then the invitations (step 6). Nothing is ever asked twice in one message.
 
-   With a contact, copy it as `shared/hub` (Chief of Staff) says: a link to this chat, never the files.
+   With a contact, copy it as `shared/hub` (Chief of Staff) says: from the routine, one line with this chat's
+   @-mention, in the same turn; asked for by the contact, the whole report to it.
 6. **Invitations**, every week until the user says yes, as the message's last line and its one card when no
    measurement is due; with both open, they take turns week by week (remember which went last). Not now: nothing
    more this week. Never one in `invitations_off`. The user says "stop asking" or "don't ask again" about one, in any

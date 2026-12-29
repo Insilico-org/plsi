@@ -41,8 +41,7 @@ class FeedbackSeverity(StrEnum):
 class InterviewTopic(StrEnum):
     """The onboarding interview's topics in the order asked (`orchestrator/talk`; `plsi interview save`)."""
 
-    ROLE = "role"
-    OWN_HEALTH = "own_health"  # physician or researcher only
+    PURPOSE = "purpose"
     ABOUT = "about"  # birth year, sex, country, ethnicity
     HEALTH = "health"
     MEDICATIONS = "medications"

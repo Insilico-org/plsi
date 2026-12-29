@@ -28,8 +28,6 @@ def age_band(age: int) -> str:
 
 AGE_BANDS = frozenset(age_band(age) for age in range(0, OLDEST_BAND + 1, 5))
 YEARS = range(1900, 2101)
-SCORE_KEYS = frozenset({"n_scored", "n_missed", "within_interval_rate", "nominal_level", "mean_abs_error",
-                        "beat_persistence_rate", "direction_accuracy"})
 Check = Callable[[Any, str], list[dict[str, str]]]
 
 
@@ -52,10 +50,6 @@ def _positive(v: Any, at: str) -> list[dict[str, str]]:
 def _count(v: Any, at: str) -> list[dict[str, str]]:
     """How many values a mean covers: an integer of at least 1."""
     return [] if isinstance(v, int) and not isinstance(v, bool) and v >= 1 else [flag(at, "bad_number")]
-
-
-def _rate(v: Any, at: str) -> list[dict[str, str]]:
-    return [] if v is None else _num(v, at)
 
 
 def _code(v: Any, at: str) -> list[dict[str, str]]:
@@ -117,7 +111,6 @@ def _series(v: Any, at: str) -> list[dict[str, str]]:
     return out + [flag(f"{at}[{n}]", "repeat_month") for n, m in enumerate(months) if m in months[:n]]
 
 
-SUMMARY = dict.fromkeys(SCORE_KEYS, _rate)
 DOSE = {"value": _positive, "unit": _unit}
 ITEM = {"code": _code, "clinical_status": _closed(ClinicalStatus), "dose": partial(_fields, {"value", "unit"}, DOSE)}
 COORDINATE = {"status": _closed(ValueStatus), "value": _num, "unit": _unit, "comparator": _closed(Comparator),
@@ -127,13 +120,11 @@ STATE = {"map_id": _id, "map_version": partial(check_match, MAP_VERSION, "bad_fo
          "coordinates": partial(_keyed, partial(_fields, set(), COORDINATE))}
 EVENT = {"kind": _id, "year": _year, "until": _year, "basis": _id, "code": _code, "value": _num, "unit": _unit,
          "clinical_status": ITEM["clinical_status"], "dose": ITEM["dose"]}
-SCORES = {"overall": partial(_fields, set(), SUMMARY), "by_coordinate": partial(_keyed, partial(_fields, set(), SUMMARY))}
 SUBJECT = {"sex": _closed(Sex), "age_band": partial(_one_of, AGE_BANDS), "ethnicity": _closed(Ethnicity)}
 SECTIONS = {ContributionKind.STATES: partial(_each, partial(_fields, {"map_id", "coordinates"}, STATE)),
-            ContributionKind.LIFE_EVENTS: partial(_each, partial(_fields, {"kind", "year", "basis", "code"}, EVENT)),
-            ContributionKind.SCORES: partial(_fields, set(), SCORES)}
+            ContributionKind.LIFE_EVENTS: partial(_each, partial(_fields, {"kind", "year", "basis", "code"}, EVENT))}
 # every field name above: the only key text a path shows
-NAMES = frozenset({"system", *(k for fields in (POINT, SUMMARY, DOSE, ITEM, COORDINATE, STATE, EVENT, SCORES, SUBJECT)
+NAMES = frozenset({"system", *(k for fields in (POINT, DOSE, ITEM, COORDINATE, STATE, EVENT, SUBJECT)
                                for k in fields)})
 
 

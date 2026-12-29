@@ -37,7 +37,7 @@ notes and data, and its room is where the bots work on it; a note or a topic nev
 - A hub-to-hub `request` from PLSI Health Orchestrator with a personal user's research ask (`orchestrator/answer`):
   take it up in your own chat with the user from step 1, and reply to the Health Orchestrator with one `result`
   when the note is shown (its title and path).
-- "Spend <n>% of my weekly usage on research every day", "research this by yourself", the "Daily research" extra
+- "Spend <n>% of my weekly usage on research every day", "research this by yourself", the research card
   (`plsi.md` step 6.5), each run of the routines "PLSI research run" and "PLSI research watchdog", and the user's
   answer to a research inbox notice or its form: `lab/daily`.
 - "What is my research up to?", "how is my research going?": `plsi research project --show <id>` for each open
@@ -46,7 +46,7 @@ notes and data, and its room is where the bots work on it; a note or a topic nev
 - Start, close, reopen, put on hold or resume a project, in any wording: step 0.
 
 Not this skill: "is <drug> right for me?" or "what should I do?" (a hub-to-hub `request` to PLSI Health
-Orchestrator; you never plan); role researcher with Target Hunter on the team: a shortlist of targets goes to
+Orchestrator; you never plan); purpose research with Target Hunter on the team: a shortlist of targets goes to
 `targets/discover`, one named target to `targets/evaluate`, targets read from a disease's own cohorts and atlases to
 `lab/target-study` (weeks of gated analysis, not an afternoon: offer the shortlist first), a hallmark framing to
 `targets/hallmarks` (`lab/flows`,

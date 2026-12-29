@@ -108,7 +108,7 @@ run skips it silently).
   `not yet` or `not worth` (its main objection; Fix it and check again / Don't send), no Gazette answer yet (the
   `lab/research` question, asked once), the Drive folder never shared while a file needs it (the one-time message,
   or send without that file), the note itself still refused after two fixes (what the gate reads it as).
-- **Research loop** (researcher, on the Research Orchestrator; each bot step a round in the project's room,
+- **Research loop** (purpose research, on the Research Orchestrator; each bot step a round in the project's room,
   `shared/sessions`): Cohort Analyst `analyst/hypothesize` (`plsi
   mothership catalog`, the findings ledger) -> PLSI shows the hypotheses and the analysis budget on one card -> Cohort Analyst `analyst/run`
   (`plsi mothership prereg`) -> Data Controller `controller/egress` -> PLSI shows the cleared preregistration on one
@@ -120,7 +120,7 @@ run skips it silently).
   `challenger/challenge` (Claim mode, checks only; no rerun for a draft) -> (only with objections) Grant Writer
   revises once -> PLSI shows the draft with the objections; targets and the field: **Target discovery** below,
   Landscape `landscape/literature`.
-- **Public-data analysis** (research on, any role; on the Research Orchestrator, hub and spoke; a room does not hold a
+- **Public-data analysis** (research on, any purposes; on the Research Orchestrator, hub and spoke; a room does not hold a
   multi-day job): a project's question that needs public data analysed (expression, single-cell, survival cohorts,
   drug-safety reports) -> the planning `request` to Bioinformatician `bioinfo/analyze`, sent in the same turn the
   project is opened (datasets checked, the claim and its threats, two or more designs, `bioinfo/design`) -> PLSI
@@ -155,7 +155,7 @@ run skips it silently).
   Bioinformatician computing (`bioinfo/shortlist`), Target Hunter supplying the clinical landscape and controls at
   the start and the gated candidates' dossiers at the end (`targets/evaluate`), and the **Write-up** flow on the
   study record; no PandaOmics unless the user sets a budget.
-- **Target discovery** (researcher): the Research Orchestrator frames the question and the PandaOmics budget
+- **Target discovery** (purpose research): the Research Orchestrator frames the question and the PandaOmics budget
   (`lab/research` steps 1-2; no budget named means zero runs) and runs it in a session room (`targets/discover`,
   The session room) -> Target Hunter `targets/discover` (free sources first; any oracle
   ask -> Data Controller `controller/egress` -> back before any run) -> each finalist gets a dossier and an

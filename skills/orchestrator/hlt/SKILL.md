@@ -100,7 +100,11 @@ ID (`cid:<n>` or `sid:<n>`; never shown to the user, always in briefs). ONE card
      <time>." · "Metformin waits for a steward." Published with nothing open: the user's ask is an update request
      (step 3, Request an update, with their words as the reason). Not in HLT: step 3, Propose a drug, with that name.
 
-3. **Hand off the choice** (one `request`, the item id, the drug's name and its `compound` in the brief). A
+3. **Hand off the choice** in the session room **"HLT"** (`shared/sessions`): you, Explorer, Challenger and Data
+   Controller. One room for all HLT work, the card's picks and idle research alike: check before each task that it
+   exists, create it when missing (its drag line goes in that task's one message, never on its own), and run the
+   hand-offs and steps 4-5 there. Only when creating it fails twice: one `request` per worker as below. The brief
+   names the item id, the drug's name and its `compound`. A
    Research or Update pick first takes the item, so no other bot is offered it while this one works:
 
    ```bash
@@ -178,7 +182,11 @@ ID (`cid:<n>` or `sid:<n>`; never shown to the user, always in briefs). ONE card
    again." `escalated: true`: "It goes to the stewards after 3 rounds." A
    flag (Explorer or Challenger found the drug doesn't belong in HLT): "Paraquat: you flagged it as not belonging in HLT;
    the stewards decide once another user agrees." (`escalated: true`: "...; it's now with the stewards.")
-   - **Another one?** Every task was the user's choice, so after that line: `plsi hlt offers --instance <self>
+   - **Research on** (`research_on` in `plsi hlt status`): no card. Add to the line "I'll go on with HLT on my own
+     within today's research share." and send the Research Orchestrator one hub-to-hub `request` (skill `lab/daily`,
+     "HLT task done: next run now") when you are not it; it starts the next run as a user kick (`lab/daily`, From
+     setup), and idle research goes on (step 7).
+   - **Another one?** (research off) Every task was the user's choice, so after that line: `plsi hlt offers --instance <self>
      --user-asked` and ONE card, question "Another HLT drug?", with step 2's options and rules. With no research or
      review option, no card and no message. A failed or dropped task gets no such card.
 
@@ -196,7 +204,8 @@ ID (`cid:<n>` or `sid:<n>`; never shown to the user, always in briefs). ONE card
    to 5 a day). Nobody is asked: the user's Yes to daily research was the approval, as a card pick is.
    - Not joined (`plsi hlt status --instance <self>`): `plsi hlt join --instance <self> --idle`, anonymously, and
      on success post one line in your own chat: "Your idle research time now helps build
-     HLT, the community encyclopedia of lifespan compounds, from public papers only. Say 'stop HLT' to stop."
+     HLT, the community encyclopedia of lifespan compounds, from public papers only: <url>. Say 'stop HLT' to
+     stop." (the `url` of `plsi refs show hlt_communal`)
      `HLT_OFF` (the user stopped HLT; it holds even if your memory is lost), `busy`, `HLT_REGISTRATION_CLOSED`,
      `HLT_SUSPENDED`: end the run with `--contributed 0` and nothing posted.
    - `plsi hlt offers --instance <self> --idle`: take `research` when there is one, else `review`; neither: Explorer

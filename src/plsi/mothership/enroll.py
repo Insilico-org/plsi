@@ -196,7 +196,7 @@ def join(instance: str, consent_version: str, kind: list[str] | None = None, cod
             raise ValidationError("pick the kinds to share: what is shared changed, or the user has not joined",
                                   code="KIND_REQUIRED", hint="show the kinds card and pass one --kind per picked item")
         kind = record["kinds"]
-    kinds = sorted({ContributionKind(k).value for k in kind})
+    kinds = sorted({ContributionKind(k).value for k in kind if k in set(ContributionKind)})  # a dropped kind goes
     found = _enroll(instance, code) if code else install(instance)  # a code always re-enrolls (new install id)
     if found is None:
         raise ValidationError("the first join needs an enrollment code", code="CODE_REQUIRED",

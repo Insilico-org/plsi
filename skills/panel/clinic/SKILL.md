@@ -24,7 +24,7 @@ sit in the patient's row of `<PLSI_HOME>/work/panel/roster.json` (`panel/roster`
 
 ## Steps
 
-1. **Connect Drive once** (physician role is an add-on, so look for what the user already has first). Names and
+1. **Connect Drive once** (patients is an add-on purpose, so look for what the user already has first). Names and
    presence only, never values:
 
    ```bash

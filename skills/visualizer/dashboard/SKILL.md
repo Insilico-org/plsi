@@ -16,8 +16,8 @@ user makes about a dashboard is the question card PLSI sends with it.
 - The user asks how they are doing now, how a plan went, or for their life arrow.
 - `orchestrator/physicians` prepared a visit summary, or `visitprep/brief` a pre-visit brief: scope **clinician
   brief**.
-- `panel/overview` returned `panel.json` (physician role): scope **panel**.
-- The physician asks for a report for a patient (physician role, `panel/clinic`): scope **patient report**, built
+- `panel/overview` returned `panel.json` (purpose patients): scope **panel**.
+- The physician asks for a report for a patient (purpose patients, `panel/clinic`): scope **patient report**, built
   for that patient and shown to the physician first.
 - `lab/daily` shows a research topic's progress or its finish (`research_status.json`): scope
   **research topic**.

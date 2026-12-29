@@ -1,16 +1,18 @@
 """PLSI's routines: which hub owns each, where its text is, and the release that last changed that text.
 `plsi routines check` compares them with the routines a hub has, for the update check: routines not in this
-table, routines another hub owns, and routines whose text changed since the version the install had."""
+table, routines another hub owns, routines whose text changed since the version the install had, and the routines
+this team must have that the hub lacks."""
 
 from __future__ import annotations
 
 import json
 from typing import Any, NamedTuple
 
-from plsi import team
+from plsi import purpose, team
 from plsi.errors import ValidationError
 from plsi.release import version_tuple
-from plsi.vocab import BotRole
+from plsi.research import meter
+from plsi.vocab import BotRole, Purpose
 
 PREFIX = "PLSI "
 PRIMARY = "primary"  # the hub that ran plsi.md
@@ -23,7 +25,7 @@ class Routine(NamedTuple):
 
 
 ROUTINES: dict[str, Routine] = {
-    "PLSI check-in": Routine(BotRole.ORCHESTRATOR, "plsi.md step 10", "0.8.0"),
+    "PLSI weekly report": Routine(BotRole.ORCHESTRATOR, "plsi.md step 10", "0.8.1"),
     "PLSI talk": Routine(BotRole.ORCHESTRATOR, "orchestrator/talk step 4"),
     "PLSI longevity digest": Routine(BotRole.ORCHESTRATOR, "plsi.md step 11"),
     "PLSI Mothership": Routine(BotRole.ORCHESTRATOR, "plsi.md step 12"),
@@ -52,6 +54,18 @@ def spec() -> dict[str, Any]:
                          for n, r in ROUTINES.items()]}
 
 
+def required() -> set[str]:
+    """The routines code knows this team must have; the rest follow choices the hubs remember."""
+    found, need = purpose.purposes(), {"PLSI update check", "PLSI longevity digest"}
+    if Purpose.HEALTH in found:
+        need.add("PLSI weekly report")
+    if not meter.is_off():
+        need |= {"PLSI research run", "PLSI research watchdog"}
+    if Purpose.PATIENTS in found:
+        need |= {"PLSI patient mail", "PLSI panel overview"}
+    return need
+
+
 def check(hub: str, have: str, since: str) -> dict[str, Any]:
     """`plsi routines check --hub H --have '["PLSI ...", ...]' --since A.B.C`: of the recurring routines this hub
     has (one-time routines are never listed), those to delete (not in PLSI's routine table), to hand over (another
@@ -67,4 +81,6 @@ def check(hub: str, have: str, since: str) -> dict[str, Any]:
     return {"delete": [n for n in ours if n not in ROUTINES],
             "hand_over": [{"name": n, "to": owners[n]} for n in ours if n in ROUTINES and owners[n] not in (hub, None)],
             "save_again": [{"name": n, "text": ROUTINES[n].text} for n in ours if n in ROUTINES and ROUTINES[n].changed
-                           and version_tuple(ROUTINES[n].changed) > version_tuple(since)]}
+                           and version_tuple(ROUTINES[n].changed) > version_tuple(since)],
+            "missing": [{"name": n, "text": ROUTINES[n].text} for n in sorted(required())
+                        if owners[n] == hub and n not in ours]}

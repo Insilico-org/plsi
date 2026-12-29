@@ -43,16 +43,16 @@ and how it stays part of their week.
 PLSI guides it; it is the user's first talk and the source of the setup answers. Steps 1-2 (Invite, Listen) do not
 apply: you lead, topic by topic, and do not follow the user's lead. Voice: post the interview plan (Voice calls, below) and ask
 the user to switch on Grok's voice mode; Grok's voice assistant asks the questions, one short question at a time.
-Chat: role and sex are cards
+Chat: what brings them to PLSI and sex are cards
 (setup step 6.3), every other topic one plain chat question. First run `plsi interview show` (see **Progress**
 below): ask only the topics it lists as `missing`. Cover these in order, skipping what an instance picked in setup
 step 6.1 already holds, what the other bots' replies hold (`<PLSI_HOME>/inbox/bot-*.md`, those arrived so far:
 "Your other assistant says you take <medication>; still right?" is one question for the whole list) and what the
 user already said, and follow up once where an answer is vague:
 
-1. **Role:** for their own health, as a longevity physician, or as a researcher. A physician or researcher then
-   answers "Use PLSI for your own health too?" (setup step 6.3) before any other topic; "Only my patients" or "Only
-   my research" ends the interview here, with nothing to send to Data Processor.
+1. **What brings them to PLSI:** their own health (and their family's), research, their patients, or several of
+   these (setup step 6.3). Without their own health the interview ends here, with nothing to send to Data
+   Processor.
 2. **Age, sex, country and ethnicity:** birth year (or age), sex, the country they live in and their ethnic
    background (European, African, Middle Eastern, South Asian, East Asian, Southeast Asian, Latin American, other,
    or prefer not to answer; a write-in is kept as the listed group it names, else other); "rather not say" is fine
@@ -67,7 +67,7 @@ user already said, and follow up once where an answer is vague:
 
 At most 10 questions in all; no advice during the interview. In chat, save each topic as soon as it is answered
 (**Progress**). Voice: after it, back in chat, show ONE card "Did I get
-this right?" with the role, sex and birth year and every number heard with its unit (amounts, doses, readings, lab
+this right?" with what brings them to PLSI, sex and birth year and every number heard with its unit (amounts, doses, readings, lab
 values, years), each as heard (Yes / Change), because speech can be misheard. Then close as in step 3 (the
 transcript goes to Data Processor once the instance exists, setup step 9). Use what was said to recommend
 specialists in setup step 6.4 (marked "(recommended)", first on their page; sleep trouble: Sleep; food or weight:
@@ -82,7 +82,7 @@ plsi interview show                                     # answered topics, and t
 plsi interview save --topic <topic> --answer "<the user's words>"
 ```
 
-Topics, in order: `role`, `own_health` (physician or researcher), `about` (birth year, sex, country, ethnicity),
+Topics, in order: `purpose`, `about` (birth year, sex, country, ethnicity),
 `health`, `medications`, `lifestyle`, `goals`, `specialists`, `extras`. A declined topic is saved as said ("rather not
 say"); a correction is saved again under the same topic and replaces it. Save after each chat answer, and after a
 call right away, one save per topic the summary or the user's lines answered, before anything else.
@@ -117,8 +117,8 @@ the user looks at it, often only after the call. The talker can read the recent 
   questions in order, in these words, one at a time; never ask for a name; give no health advice (explaining or
   suggesting the specialists and extras below is fine: say what each does, as listed); don't contact or wait for
   PLSI during the call; when it ends, send PLSI one summary with every answer and choice, in the caller's words.
-  1. Is PLSI for your own health, for your patients as a longevity physician, or for your research?
-     (Physician or research only:) Should PLSI also keep your own health record? If not, go to question 7.
+  1. What brings you to PLSI: your own health (and your family's), research, your patients, or several of these?
+     If not your own health, go to question 7.
   2. What year were you born, what is your sex, which country do you live in, and which ethnic background fits you
      best (or prefer not to answer)? Your ethnic background picks the ranges that fit you and, if you join the
      Longevity Mothership, is shared as that group.
@@ -146,8 +146,8 @@ the user looks at it, often only after the call. The talker can read the recent 
   with every number and unit as heard, after saving each topic they answered (**Progress**; a "Change" on the card
   is saved again); a topic missing from both is one plain chat question. Never ask again what the summary already
   answers.
-- **Choices said on the call.** A clear choice that is easy to change (the role, own health, specialists, extras
-  other than second opinions from an outside AI model, tips, the weekly talk) is applied after the call with one
+- **Choices said on the call.** A clear choice that is easy to change (what brings them to PLSI, specialists, extras
+  other than second opinions from the PandaOmics Agent, tips, the weekly talk) is applied after the call with one
   "Heard: you chose <it>" line each, and its card is skipped; the user changes it with one message. A choice the
   summary does not settle is its card. Keys only on the secret card, never spoken. Then go on with the first setup
   step not done (the "Setup: by voice, next step" line in your memory); never wait for another call.

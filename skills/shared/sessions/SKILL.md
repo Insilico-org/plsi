@@ -23,6 +23,7 @@ costs fewer bot messages than a room. Open a room when the task:
   the only worker: "Mothership sync" (`orchestrator/mothership` step 3; Liaison contributions from the Clinic Orchestrator
   stay hub and spoke);
 - is a multi-bot flow: target discovery (`targets/discover`), a plan argued by several specialists;
+- is HLT work, from the daily card or idle research: the recurring room "HLT" (`orchestrator/hlt` step 3);
 - is work on a research project that needs other bots (a session, a note's check and clearance, a day of daily
   research): the project's own room.
 

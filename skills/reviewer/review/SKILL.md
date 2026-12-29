@@ -7,7 +7,7 @@ description: Use as PLSI Reviewer when PLSI asks for a review - predictions are 
 
 ## When to use
 
-- The "PLSI check-in" routine found due or awaiting predictions.
+- The "PLSI weekly report" routine found due or awaiting predictions.
 - The user sends follow-up results, or a plan reached its review date.
 - PLSI's mid-plan check (weekly check-in or a record card) reported low adherence or a side effect: run steps
   2-10 without waiting for the review date.

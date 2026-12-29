@@ -17,10 +17,10 @@ chose to send the physician their data.
 
 ## Steps
 
-1. **Role and panel.** Only for the physician role; anything else: a `result` "the panel is for the physician role".
+1. **Purpose and panel.** Only with the purpose patients; without it: a `result` "the panel is for a user who sees patients".
 
    ```bash
-   plsi role show
+   plsi purpose show
    plsi instances list
    ```
 

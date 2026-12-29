@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from plsi import __version__, files, paths, references, role
+from plsi import __version__, files, paths, purpose, references
 from plsi.clock import now, parse_time
 from plsi.errors import UsageError, ValidationError
 from plsi.mothership import gate
@@ -138,7 +138,7 @@ def report(file: str) -> dict[str, Any]:
     measured = [e for e in run["stages"] if e["stage"] not in done]
     estimated = [{**e, "measured": False} if isinstance(e, dict) else e for e in draft.get("stages") or []
                  if not (isinstance(e, dict) and e.get("stage") in timed)]
-    doc = {"kind": MothershipMessage.FEEDBACK.value, "schema_version": SCHEMA_VERSION, "plsi_version": __version__, "role": role.show()["role"],
+    doc = {"kind": MothershipMessage.FEEDBACK.value, "schema_version": SCHEMA_VERSION, "plsi_version": __version__, "role": purpose.feedback_role(),
            "stages": measured + estimated, "frustrations": draft.get("frustrations") or [],
            "suggestions": draft.get("suggestions") or []}
     gate.require(doc, None, what="feedback report")

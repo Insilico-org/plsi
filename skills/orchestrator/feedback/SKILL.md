@@ -12,7 +12,7 @@ join and no token. Data Controller clears it before the user sees the send card 
 
 - The user asks: "compile a usage report", "list what frustrated me", "how long did each step take", "send
   feedback to the developers", "what should the devs improve?".
-- **Offers**, only when "Feedback on PLSI" is in the user's Mothership choice (setup 6.7, `orchestrator/mothership`
+- **Offers**, only when "Feedback" is in the user's Mothership choice (setup 6.7, `orchestrator/mothership`
   step 1; kept in your permanent memory as "Feedback offers: on"), each as ONE short card "Help improve PLSI? I can
   send the PLSI team a short report of <what>.": See the report / Not now:
   - end of setup, once the record card is answered (`plsi.md` step 14): "how setup went". Right after it, create

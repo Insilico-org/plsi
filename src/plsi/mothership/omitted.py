@@ -75,28 +75,21 @@ def _out(left: dict[str, int], label: str, gone: bool) -> bool:
 
 def apply(doc: dict[str, Any], keys: list[Key]) -> dict[str, int]:
     """Take the items of `keys` out of `doc`; how many of each went: a life event's kind, a whole `map`, `state value`,
-    `state item`, `score` or the subject field. A left-out code goes from the whole package (its life events and the
-    state items that carry it), a left-out map takes all its coordinates, and a left-out state value or map takes its
-    score rows with it."""
+    `state item` or the subject field. A left-out code goes from the whole package (its life events and the
+    state items that carry it), and a left-out map takes all its coordinates."""
     left: dict[str, int] = {}
     codes = [k["code"] for k in keys if "code" in k]
     whole_maps = {k["map_id"] for k in keys if k.get("section") == "states" and set(k) == {"section", "map_id"}}
-    scores = keyed(keyed(doc.get("scores")).get("by_coordinate"))
     out = partial(_out, left)
     if "life_events" in doc:
         doc["life_events"] = [e for e in doc["life_events"] if not out(e["kind"], e["code"] in codes)]
     kept = []
     for state in doc.get("states", []):
         if out("map", state["map_id"] in whole_maps):
-            for c in state["coordinates"]:
-                if out("score", c in scores):
-                    del scores[c]
             continue
         for c, value in list(state["coordinates"].items()):
             if out("state value", {"section": "states", "map_id": state["map_id"], "coordinate": c} in keys):
                 del state["coordinates"][c]
-                if out("score", c in scores):
-                    del scores[c]
             elif "items" in value:
                 value["items"] = [i for i in value["items"] if not out("state item", i["code"] in codes)]
         kept.append(state)
