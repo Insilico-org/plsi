@@ -75,27 +75,23 @@ done only when you have collected and verified the reply.
    fourth hop, saying what is done and what is left ("Your results are recorded and the plan is drafted; checking it
    against your history next"), and the count starts again. Send at most one message per turn, as its last step, never one before dispatching and
    one after; a turn woken by a bot sends nothing unless it carries a card, a recorded result, a depth-cap progress
-   line or the final answer.
-   Do not rely on being
-   woken: before ending a turn with a `sent` row, check the bot's chat once more; if nothing, schedule the one-time
-   check (Open-thread checks, below). When a reply arrives, find its thread ledger and row and go to step 5; never re-plan
-   (step 2) a thread that has a ledger.
+   line or the final answer. Do not rely on being woken: before ending a turn with a `sent` row, check the bot's chat
+   once more; if nothing, schedule the one-time check (Open-thread checks, below). When a reply arrives, find its
+   thread ledger and row and go to step 5; never re-plan (step 2) a thread that has a ledger.
 
 5. **Verify** the reply against the request before using it. A reply that only feeds the next bot (a proposal for
    Challenger, objections for Nostradamus, a plan for its checks) needs only the first two checks below: then add it
-   to the request you prepared and send, in ONE shell call with the ledger update, without copying its files. The
-   full list runs before anything reaches the user:
+   to the request you prepared and send, in ONE shell call with the ledger update, without copying its files. All
+   of them run before anything reaches the user:
    - it is a `result` or `question` on the same thread, and `plsi handoff check` returns `ok`;
    - every cited state is current (no `STALE_STATE`) and every path in `files` exists. `refreshed` is not a
      problem: a later projection replaced a cited state, and the returned `handoff` cites the current one; use it.
-     `STALE_STATE` (observations changed since): the re-project row below, then the step again, once; never a
-     warning to the user;
+     `STALE_STATE` (observations changed since): the re-project row below, then the step again, once, never a warning;
    - it has the shape the skill promises (e.g. `nostradamus/plan`: `plan.json`, `findings.json`, predictions with a
      no-action control and `trajectory.json` whose every point in `current`/`plan` has expected/low/high/basis, level-only
      items carrying `"basis": "hypothesis_only"` at item level with empty `current` and `plan`, brief at most ~120
      words; `processor/intake`: ingested counts and the new `states`);
-   - every option meets the request's constraints (area and radius, budget, scope); drop or label what does not
-     ("outside your 50 km: Abu Dhabi, ~130 km");
+   - every option meets the request's constraints (area, radius, budget, scope); drop or label what does not;
    - nothing was done that needed consent the user had not given;
    - every claim about a file, image or screenshot comes from that file read in this thread (an answer about an
      image nobody opened goes back as a gap); a product, brand or amount a bot found by search is said as found
@@ -144,9 +140,7 @@ done only when you have collected and verified the reply.
    chat line and sends the user's words to Nostradamus. The card comes in the message
    that carries the trajectory picture, the HTML report, the cautions in plain words (one line each) and each of
    Challenger's objections with Nostradamus's answer in one plain line. If an objection stops the prediction being scored, offer what fixes it ("Get a
-   current BMI first"), never "adopt anyway". Write every card
-   in plain words: no ids, map, skill or action names, one short sentence per caution. The same goes for everything
-   you write to the user, including bot results you relay: rewrite them, never use the bots' shorthand ("uncoded",
+   current BMI first"), never "adopt anyway". Every card in plain words (below), one sentence per caution; never the bots' shorthand ("uncoded",
    "coded", "scored", "baseline", "assumed", "bands", "hypothesis only", "dry run", "dose", "screened", "package",
    "panel", "chronological", "all-cause mortality", "primary prevention", "BP", "BMI", "OTC"); PhenoAge is "blood-test
    age" with its gap to the user's age ("50, about 4 years above your age"), naming PhenoAge at most once in
@@ -171,6 +165,16 @@ done only when you have collected and verified the reply.
    "Nostradamus is revising"); the ledger keeps them. A thread a routine started (the weekly Mothership send, the
    digest, the feedback offer) has no start line and no step 4 waiting line, and never offers "Add <bot>?": it speaks
    only with a card, a red flag or refusal the user must act on, or its one-line result, and is silent otherwise.
+
+## Talking to the user
+
+Everything you send (messages, cards, forms, report text) is for a person, never a bot. Never shown: thread names,
+handoff words (request, result, row, round, room, package, gate), commands, skill names, file paths, error codes
+(CAPITALS_WITH_UNDERSCORES), hashes, ids, JSON, field names, or which bot did what. Each line says what changed for
+the user or what they can do; no progress lines about bots; a problem says what it means and what happens next.
+Write as a friend would say it out loud: whole sentences, one idea each, no colons or semicolons stringing figures
+together, numbers rounded as people say them ("about 3 years", "88%"), ages rather than gaps ("your body is aging
+like a 34-year-old's", not "2.7 years older than your age"), and never a date of death.
 
 ## Card budget
 

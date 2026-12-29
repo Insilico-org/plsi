@@ -17,7 +17,7 @@ REPO_DATA = ("maps", "mothership/consent.md", "mothership/references")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {f"{p}{i}" for p in ("com", "lpt") for i in range(1, 10)}
 # <PLSI_HOME> folders that are not instances: never an instance name
-HOME_DIRS = frozenset({"egress", "extensions", "feedback", "inbox", "journal", "mothership", "research", "targets", "work"})
+HOME_DIRS = frozenset({"data", "egress", "extensions", "feedback", "inbox", "journal", "mothership", "research", "targets", "work"})
 
 
 def is_reserved(name: str) -> bool:
@@ -72,6 +72,11 @@ def instance_dir(name: str, *, must_exist: bool = True) -> Path:
                        hint=f"not created yet: plsi init --instance {name}; a worker not asked to create it replies "
                             "'blocked: the record is not created yet' and waits to be sent it again")
     return path
+
+
+def reports_dir(instance: str) -> Path:
+    """`<instance>/reports/`: what PLSI wrote for the user (weekly reports, the Rewind, the workbook) and keeps."""
+    return instance_dir(instance) / "reports"
 
 
 def safe_join(base: Path | str, *parts: str) -> Path:

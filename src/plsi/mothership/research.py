@@ -9,11 +9,15 @@ from typing import Any
 
 from plsi import files, mesh, paths
 from plsi.errors import GateFailed, UsageError, ValidationError
-from plsi.mothership import attach, gate, hints, mine, note as note_rules, scan
+from plsi.mothership import attach, gate, hints, mine, scan
+from plsi.mothership import note as note_rules
 from plsi.mothership.attach import REPORT_FILE
-from plsi.mothership.enroll import outbox
+from plsi.mothership.enroll import folder, outbox
 from plsi.mothership.relay import RESEARCH_REFERENCE, header, mail_address
+from plsi.research import graph as research_graph
+from plsi.research import projects, verdict
 from plsi.vocab import MothershipMessage, ProjectAction
+from plsi.vocab.research import ResearchNodeKind
 
 MAX_SUBJECT = 80
 PROJECT_SUBJECT = "PLSI project invite:"  # the Mother routes BOTH invite and revoke by this subject prefix — keep it for both
@@ -57,6 +61,37 @@ def _within_inbox_limit(doc: dict[str, Any], mail: dict[str, bytes], instance: s
     return doc, mail
 
 
+def _not_repeated(doc: dict[str, Any], instance: str) -> None:
+    """A hypothesis already in an earlier hypothesis note of this instance's outbox is refused, naming its items, so
+    the bank never gets the same idea twice from one person."""
+    earlier = set()
+    for path in sorted((folder(instance) / "outbox").glob("research-note-*.json")):
+        old = files.load_json(path)
+        if isinstance(old, dict) and note_rules.is_hypotheses(old):
+            earlier |= {note_rules.claim_key(i.get("claim")) for i in old["items"]}
+    if repeats := [n for n, item in enumerate(doc["items"]) if note_rules.claim_key(item.get("claim")) in earlier]:
+        raise ValidationError(f"{len(repeats)} hypothesis(es) went in an earlier note: items {repeats}",
+                              code="HYPOTHESIS_REPEATED", hint="drop those items; with none left, there is nothing to send")
+
+
+def _not_personal(given: dict[str, Any], doc: dict[str, Any]) -> None:
+    """A hypothesis note names, in `hypotheses` (local only, never sent), the project's hypothesis node behind each
+    item, in order; one a finding from the user's own record bears on is refused (`HYPOTHESIS_PERSONAL`), so the
+    bank gets ideas about aging, never about the sender."""
+    names, pid = given.get("hypotheses"), (doc.get("project") or {}).get("id")
+    if not pid or not isinstance(names, list) or len(names) != len(doc["items"]):
+        raise ValidationError("a hypothesis note names its project and, in `hypotheses`, the node behind each item",
+                              code="HYPOTHESIS_UNNAMED", hint="one hypothesis node name per item, in order")
+    graphs = [research_graph.load(t) for t in projects.topics_of(pid)]
+    found = {n: g for g in graphs for n, node in g.nodes.items() if node.get("kind") == ResearchNodeKind.HYPOTHESIS}
+    if unknown := [n for n in names if n not in found]:
+        raise ValidationError(f"not a hypothesis of this project: {', '.join(map(str, unknown))}",
+                              code="HYPOTHESIS_UNNAMED", hint="one hypothesis node name per item, in order")
+    if personal := [n for n, name in enumerate(names) if verdict.on_record(found[name], name)]:
+        raise ValidationError(f"{len(personal)} hypothesis(es) rest on the user's own record: items {personal}",
+                              code="HYPOTHESIS_PERSONAL", hint="drop those items; with none left, there is nothing to send")
+
+
 def note(instance: str, file: str) -> dict[str, Any]:
     """`mothership note`: a plsi_research_note (items, method; report, files and project optional) or
     plsi_registry_update (items); nothing is sent."""
@@ -75,6 +110,9 @@ def note(instance: str, file: str) -> dict[str, Any]:
         if kind != MothershipMessage.RESEARCH_NOTE:
             raise ValidationError("only a research note carries files", code="BAD_CONTRIBUTION")
         doc["files"], mail = attach.prepare(given["files"], instances)
+    if kind == MothershipMessage.RESEARCH_NOTE and note_rules.is_hypotheses(doc):
+        _not_personal(given, doc)
+        _not_repeated(doc, instance)
     doc, removed = scan.strip_pictures(doc)  # the author's own draft: a hidden picture goes, the text stays
     label = kind.value.removeprefix("plsi_")
     gate.require(doc, instance, what=label.replace("_", " "))  # a report still inline: a refusal names its line

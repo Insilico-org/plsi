@@ -73,7 +73,7 @@ to it are plain messages, never handoffs. Each hub's part, when a contact is set
   answered topic, a Mothership reply, a plan's review, a new record's summary), a card that waits on the user (one
   line naming it and where, never its health content), the research quota pause and renewal (`lab/run`, Quota),
   and anything `urgent`. Runs that changed nothing send nothing. The hub's own chat still gets everything; the
-  contact condenses. Data Controller's rules hold as for any message to the user.
+  contact condenses; the weekly report and the Rewind go as one line with a link to their chat, never files.
 - **Take requests from it** as the user's own words, routed as usual (`orchestrator/conduct`); a hub that does not
   own it passes it on, or the "Add <bot>?" line goes back. Cards stay with the user. Answer the contact with the
   result in one message.

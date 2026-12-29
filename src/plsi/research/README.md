@@ -20,6 +20,9 @@ save · `status` status · `propose` propose · `discover` discover · `notes`, 
   or refuse it.
 - `projects`: titled aims grouping topics and notes; any number are active, each with at most one active topic,
   and on hold ones keep everything but are never worked; each saves its room's destination.
+- `communal`: idle research capacity. While no project has an active topic, `research run --start` gives runs to a
+  communal project (today only HLT, unless the user stopped it: `hlt_off` in team.json), one task a run and up to
+  `HLT_IDLE_TASKS` a day; `--end --contributed N` charges it like any run and says when a batch's summary is due.
 - `chain`, `watchdog` and `runs`: the research chain. `research run --start` picks the project and `--end --run
   <id>` charges that run, rebuilds the project's `findings.md` (`findings`, from the status view) and asks for the next
   run by a POST to the "PLSI research run" webhook (through `plsi.net`, with the keys from `plsi.keys.get`); the
@@ -30,7 +33,8 @@ save · `status` status · `propose` propose · `discover` discover · `notes`, 
   nothing in the chain may rely on a process that outlives a run.
 - `inbox`: what unattended runs have to tell the user, once a day, with the question form that answers it
   (`research/inbox.json` keeps what was told).
-- `topics` and `status`: what the user runs and reads; `notes`: the note the Longevity Mothership receives;
+- `topics` and `status`: what the user runs and reads (the research week the weekly report tells is
+  `plsi.reports.research`); `notes`: the note the Longevity Mothership receives;
   `propose` and `discover`: candidate topics from the record and from the literature, choosing nothing; `adopt`:
   research filed before projects, moved into project folders.
 

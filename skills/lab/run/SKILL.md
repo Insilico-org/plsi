@@ -56,10 +56,9 @@ run's rise over the moves it saved.
    - **`parked`**: the topic is not active; `why` says whether the user stopped it or it ran out of directions.
    - **`no_topic`**: this project has no active topic. Run the stop's `propose` and follow its `then`: the card is
      `lab/daily` step 1's "What should your daily research work on?", posted in the project's room
-     for the user to answer later (the inbox tells them it is there); an unanswered card from an earlier day (this
-     one, or the project's finished topic's cards; each project counts its own) means taking the top candidate
-     (`plsi research topic --new --project <id>`, as in step 1) and saying in one line in the room which it is and
-     that it can be changed at any time, then back to step 2. Never a second card.
+     for the user to answer later (the inbox tells them it is there). An unanswered card from an earlier day: pick
+     nothing and end the run (the share goes to HLT, `lab/daily` step 2). Never a second card, never a topic
+     nobody chose.
    - **`stuck`**: the topic's first move never saved; nothing was closed; the project stops for today and a run
      on a later day retries it.
    - **`meter`**: a reading went below the one before it (`saw` after `after`). Code cannot tell the weekly reset
@@ -113,7 +112,8 @@ run's rise over the moves it saved.
    later run already counted this one as dead; post nothing). Post its `room_line` in the project's room (`room`)
    and its `inbox` notice, if any, in your own chat (`lab/daily` step 8); then stop. With no
    `room`, find the project's room "<project title> · Project", save it with `plsi research project --room
-   <destination> --project <id>` and post there; with no room at all, open it as `shared/sessions` says.
+   <destination> --project <id>` and post there; with no room at all, open it as `shared/sessions` says. Then
+   the **Hypothesis bank** (`lab/flows`), when its week has come round.
 
 ## When it stops
 

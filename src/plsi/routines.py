@@ -23,7 +23,7 @@ class Routine(NamedTuple):
 
 
 ROUTINES: dict[str, Routine] = {
-    "PLSI check-in": Routine(BotRole.ORCHESTRATOR, "plsi.md step 10"),
+    "PLSI check-in": Routine(BotRole.ORCHESTRATOR, "plsi.md step 10", "0.8.0"),
     "PLSI talk": Routine(BotRole.ORCHESTRATOR, "orchestrator/talk step 4"),
     "PLSI longevity digest": Routine(BotRole.ORCHESTRATOR, "plsi.md step 11"),
     "PLSI Mothership": Routine(BotRole.ORCHESTRATOR, "plsi.md step 12"),

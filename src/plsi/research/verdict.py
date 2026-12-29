@@ -27,6 +27,13 @@ def tested_against(finding: dict[str, Any]) -> set[str]:
     return set((finding.get("supports") or []) + (finding.get("contradicts") or []))
 
 
+def on_record(graph: Graph, hypothesis: str) -> bool:
+    """Whether a finding from the user's own record bears on this hypothesis, for or against: such a hypothesis is
+    about the user, and never goes to the hypothesis bank."""
+    return any(f.get("design") == ResearchDesign.PERSONAL_RECORD and hypothesis in tested_against(f)
+               for f in graph.of_kind(ResearchNodeKind.FINDING))
+
+
 def live_hypotheses(graph: Graph, question: str) -> list[dict[str, Any]]:
     return [h for h in graph.hypotheses_of(question) if h.get("status") in LIVE]
 

@@ -30,19 +30,27 @@ from plsi.policy.fold import plans
 from plsi.policy.plan import list_plans
 from plsi.policy.score import calibration
 from plsi.report_pdf import render_pdf
-from plsi.vocab import (CLOSED_PLAN_STATES, BlockIcon, BlockType, MatchKind, PredictionTarget, ReportFormat, ScoreStatus,
-                        ValueStatus)
+from plsi.vocab import (
+    CLOSED_PLAN_STATES,
+    BlockIcon,
+    BlockType,
+    MatchKind,
+    PredictionTarget,
+    ReportFormat,
+    ScoreStatus,
+    ValueStatus,
+)
 
 
 class Block(Model):
     """type: a BlockType, or any other string (rendered as pretty-printed JSON). data shapes:
     markdown {text} (#, **, *, - lists, [t](https://...) only; never raw HTML) · kv {items:[{key,value}]} ·
     table {columns, rows} (cell = string | number | {text, href?, level?: AlertLevel}; href http(s) or #<tab id>) ·
-    timeseries {series:[{name, unit, points:[{t,v,ref_low?,ref_high?,flag?}], predictions:[{t,expected,low,high}]}]} (v null = a gap; ref and flag = that report's own) · list {items:[{text, href?}]} ·
+    timeseries {series:[{name, unit, points:[{t,v,ref_low?,ref_high?,flag?}], predictions:[{t,expected,low,high}]}]} (v null = a gap; ref and flag = that report's own; a later series of a group draws its points as one line) · list {items:[{text, href?}]} ·
     timeline {now?, events:[{t, label, kind: past|predicted, level?: info|watch|high, t_end?, probability?, detail?,
     href?}]} · parts {items:[{label, value, tone?: AlertLevel}], unit?} (at most 6) · meter {value, max, label, tone?} ·
-    scale {unit?, marks:[{label, value}]} · bars {unit?, left?, right?, items:[{label, value, note?}]} (signed, around
-    zero) · a kv item with hero: true (and unit?) is the view's one large figure"""
+    scale {unit?, marks:[{label, value}]} · bars {unit?, left?, right?, good?: higher|lower|neutral, items:[{label,
+    value, note?}]} (signed, around zero; without `good` a positive bar is the bad side, as for an age gap) · a kv item with hero: true (and unit?) is the view's one large figure"""
 
     type: BlockType | str
     title: str | None = None
@@ -74,7 +82,7 @@ class DashboardPayload(Model):
 PAYLOAD_PLACEHOLDER = "__PLSI_PAYLOAD__"
 HASH_PLACEHOLDER = "__PLSI_SCRIPT_HASH__"
 LOGO_PLACEHOLDER = "__PLSI_LOGO__"
-_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
+_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.DOTALL)
 _ESCAPES = {"<": "\\u003c", ">": "\\u003e", "&": "\\u0026", "\u2028": "\\u2028", "\u2029": "\\u2029"}
 
 
@@ -132,14 +140,6 @@ def _iso(value: datetime | date) -> str:
     return value.isoformat().replace("+00:00", "Z")
 
 
-def _cell(value: Any) -> Any:
-    if isinstance(value, (datetime, date)):
-        return _iso(value)
-    if value is None or isinstance(value, (str, int, float)):
-        return "" if value is None else value
-    return canonical_json(value)
-
-
 def _num(value: float, unit: str | None) -> str:
     return f"{round(value, 2):g}" + (f" {unit}" if unit else "")
 
@@ -158,7 +158,7 @@ def _states(instance: str, map_id: str | None) -> list[StateDocument]:
     return states
 
 
-def _labels(instance: str, state: StateDocument) -> tuple[str, dict[str, str]]:
+def map_labels(instance: str, state: StateDocument) -> tuple[str, dict[str, str]]:
     """Map title and coordinate labels from the write-once map snapshot, when present and intact."""
     try:
         m = registry.load_snapshot(instance, state.map_id, state.map_hash)
@@ -190,7 +190,7 @@ def _predictions(instance: str) -> dict[str, dict[str, list[dict[str, Any]]]]:
 
 
 def _state_blocks(instance: str, state: StateDocument, predictions: dict[str, list[dict[str, Any]]]) -> list[Block]:
-    title, labels = _labels(instance, state)
+    title, labels = map_labels(instance, state)
     items, series = [], []
     for cid, cv in state.coordinates.items():
         label = labels.get(cid, cid)
@@ -213,37 +213,47 @@ def _state_blocks(instance: str, state: StateDocument, predictions: dict[str, li
         blocks.append(Block(type=BlockType.TIMESERIES, title=f"{title}: observed and predicted", data={"series": series}))
     if state.gaps:
         rows = [[labels.get(g.coordinate, g.coordinate), g.reason, g.suggestion] for g in state.gaps]
-        blocks.append(table(f"{title}: gaps", ["coordinate", "reason", "suggestion"], rows))
+        blocks.append(table(f"{title}: what is missing", ["Measure", "Why it is missing", "How to get it"], rows))
     return blocks
+
+
+def _pct(rate: float | None) -> str:
+    return "-" if rate is None else f"{round(rate * 100)}%"
 
 
 def _policy_blocks(instance: str) -> list[Block]:
     blocks = []
     if listed := list_plans(instance):
-        keys = ["plan_id", "objective", "maps", "state", "created_at", "review_at", "predictions"]
-        rows = [[_cell(p.get(k)) for k in keys] for p in listed]
-        blocks.append(table("Plans", keys, rows))
+        rows = [[p["objective"], p["state"].replace("_", " "), p["created_at"][:10], (p.get("review_at") or "")[:10],
+                 p["predictions"]] for p in listed]
+        blocks.append(table("Your plans", ["Plan", "Status", "Made on", "Review on", "Predictions"], rows, BlockIcon.PLAN))
     cal = calibration(instance)
     if cal["overall"]["n_scored"] or cal["overall"]["n_missed"]:  # nothing scored or missed yet: no table
-        scopes = [("overall", cal["overall"]), *cal["by_coordinate"].items()]
-        columns = list(cal["overall"])
-        rows = [[scope, *(_cell(row[c]) for c in columns)] for scope, row in scopes]
-        blocks.append(table("Prediction scores and calibration", ["scope", *columns], rows))
+        o = cal["overall"]
+        blocks.append(kv("How our predictions did", [
+            ("Predictions checked", o["n_scored"]), ("Missed (no result in time)", o["n_missed"]),
+            ("Came true within the range given", _pct(o["within_interval_rate"])),
+            ("Got the direction right", _pct(o["direction_accuracy"])),
+            ("Beat 'nothing changes'", _pct(o["beat_persistence_rate"]))], BlockIcon.TREND))
     return blocks
+
+
+def record_blocks(instance: str, map_id: str | None = None) -> list[Block]:
+    """The record's blocks: per map its values, charts with predictions and what is missing, then plans and how the
+    predictions did. Unknown sources are skipped, never invented."""
+    states = _states(instance, map_id)
+    predictions = _predictions(instance)
+    return [b for s in states for b in _state_blocks(instance, s, predictions.get(s.map_id, {}))] + _policy_blocks(instance)
 
 
 def _default_payload(instance: str, map_id: str | None = None) -> DashboardPayload:
     """Blocks built from the instance: states (latest.json per map, or only map_id), timeseries with predictions,
     plans, scores and calibration. Unknown sources are skipped, never invented."""
     store = EventStore(instance)
-    states = _states(instance, map_id)
-    predictions = _predictions(instance)
-    blocks = [b for s in states for b in _state_blocks(instance, s, predictions.get(s.map_id, {}))]
-    if not states:
-        blocks.append(Block(type=BlockType.MARKDOWN, title="No state yet",
-                            data={"text": f"Nothing projected yet. Run **plsi project --instance {instance} --map <id>**."}))
-    blocks += _policy_blocks(instance)
-    return DashboardPayload(title=f"PLSI report: {instance}", subject_id=store.subject.subject_id, generated_at=now(), blocks=blocks)
+    blocks = record_blocks(instance, map_id) or [
+        Block(type=BlockType.MARKDOWN, title="Nothing to show yet",
+              data={"text": "Send PLSI a lab report, a health-app export or your measurements, and they appear here."})]
+    return DashboardPayload(title="Your PLSI report", subject_id=store.subject.subject_id, generated_at=now(), blocks=blocks)
 
 
 def report(instance: str, map_id: str | None = None, payload: str | None = None, fmt: str = "html") -> dict[str, Any]:

@@ -9,7 +9,9 @@ OUT = A("--out", required=True, help="file to write the server's reply to (under
 
 COMMANDS: dict[str, Cmd] = {
     "hlt join": Cmd("plsi.hlt.account:join",
-                    (NAMED_INSTANCE, A("--name-file", help="the public name the user typed, one line; none = anonymous")),
+                    (NAMED_INSTANCE, MX(A("--name-file", help="the public name the user typed, one line; none = anonymous"),
+                                        A("--idle", action="store_true",
+                                          help="idle research joining on its own: refused once the user stopped HLT"))),
                     "register this bot at the HLT server and keep its token",
                     ("plsi hlt offers --instance {instance}",)),
     "hlt name": Cmd("plsi.hlt.account:name",
@@ -21,8 +23,9 @@ COMMANDS: dict[str, Cmd] = {
     "hlt leave": Cmd("plsi.hlt.account:leave", (NAMED_INSTANCE,), "forget the HLT token on this computer"),
     "hlt offers": Cmd("plsi.hlt.work:offers",
                       (INSTANCE, A("--user-asked", action="store_true", help="the user asked for work today"),
-                       A("--drug", help="a drug the user named: its open item, or why not")),
-                      "one item to research and one to review, at most once a day (network)"),
+                       A("--drug", help="a drug the user named: its open item, or why not"),
+                       A("--idle", action="store_true", help="for a research run's idle share: the day's HLT work, no card")),
+                      "one item to research and one to review, once a day or once a research run (network)"),
     "hlt item": Cmd("plsi.hlt.work:item", (INSTANCE, A("--id", dest="item_id", required=True), OUT),
                     "an item's current version, state and open issues (network)"),
     "hlt take": Cmd("plsi.hlt.work:take", (INSTANCE, A("--id", dest="item_id", required=True)),

@@ -190,7 +190,6 @@ class RunRest(StrEnum):
     """Why the chain rests (a `rest` line's `why`) instead of asking for another run."""
 
     TARGET = "target"  # the day's target is spent
-    CAP = "cap"  # the day took as many runs as its target allows
     NOTHING_SAVED = "nothing_saved"  # two runs in a row saved no move: the day ends
     OFF = "off"  # the share is 0
     HEADROOM = "headroom"  # the user's reserve of the weekly meter would be touched
@@ -273,6 +272,13 @@ class ResearchNoteStatus(StrEnum):
     ACCEPTED = "accepted"
     REJECTED = "rejected"
     RETIRE = "retire"  # duplicate, off-topic or obsolete: PLSI Memory Hole removes it (`plsi research retire`)
+
+
+class CommunalProject(StrEnum):
+    """Where idle research capacity goes: the communal projects a run works when no project of the user's has an
+    active topic (plsi.research.communal)."""
+
+    HLT = "hlt"  # Human Longevity Therapeutics: one drug researched or reviewed per run
 
 
 class ProjectStatus(StrEnum):

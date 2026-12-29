@@ -69,7 +69,9 @@ ask again only when the user brings it up. Nothing is sent to another bot withou
    the user's existing notes on the same subjects, each pointing to its chat, and each routine output linked to
    the hub note when it arrives. Never health values, record content, tokens or keys: titles, links and one-line
    summaries only.
-5. **Holds no PLSI data.** It is never handed a file, a token, a key or a bot's raw reply.
+5. **Holds no PLSI data.** It is never handed a file, a token, a key or a bot's raw reply. The weekly report and
+   the year-end Rewind come as one line with a link to the chat that made them: pass that line on at once,
+   outside the digest, so the user opens them where they were made.
 
 ## 0. Welcome
 
@@ -328,21 +330,18 @@ above". An option that needs an account or a device the user may not have
    - **Body and daily life:** PLSI · Device Technician, PLSI · Nutritionist, PLSI · Longevity Coach, PLSI · Sleep Coach.
    - **Care, experiments and tools:** PLSI · Care Navigator, PLSI · Trial Scout, PLSI · Biohacker, PLSI · Systems
      Engineer.
-   - **Research and writing:** PLSI · Research Curator, PLSI · Biotech Analyst, PLSI · Bioinformatician, PLSI ·
-     Science Writer and, unless you are the Research Orchestrator, PLSI · Research Orchestrator (never recommended):
+   - **Research and writing:** PLSI · Biotech Analyst, PLSI · Bioinformatician, PLSI · Science Writer and, unless you are the Research Orchestrator, PLSI · Research Orchestrator (never recommended):
      picking it turns research on, so it is created as a hub of its own in step 7.
 
    Marked "(recommended)" and first on their page: the roster rows with Tier `recommended`, a specialist found in
    step 2, the ones the interview points to (`orchestrator/talk`, Onboarding interview), and these by role (step
    6.3): Longevity physician: PLSI · Care Navigator, PLSI · Trial Scout; Pro researcher: PLSI · Biotech Analyst, PLSI ·
    Bioinformatician.
-   Choosing PLSI · Research Curator turns the digest on (step 11); the user can later say "digest monthly". **Own
+   **Own
    health off** (step 6.3): offer only the specialists that work without the user's own record, so never PLSI ·
    Device Technician, PLSI · Nutritionist, PLSI · Longevity Coach, PLSI · Sleep Coach, PLSI · Biohacker, PLSI · Care
-   Navigator or PLSI · Trial Scout; an empty group is dropped. Pro researcher: PLSI · Biotech Analyst, PLSI · Bioinformatician and PLSI · Research Curator (research notes to
-   the Mothership) recommended, PLSI · Systems Engineer and PLSI · Science Writer not. Longevity physician: none recommended (PLSI
-   Clinic covers the patients); PLSI · Research Curator, PLSI · Biotech Analyst, PLSI · Bioinformatician, PLSI ·
-   Research Orchestrator, PLSI ·
+   Navigator or PLSI · Trial Scout; an empty group is dropped. Pro researcher: PLSI · Biotech Analyst and PLSI · Bioinformatician recommended, PLSI · Systems Engineer and PLSI · Science Writer not. Longevity physician: none recommended (PLSI
+   Clinic covers the patients); PLSI · Biotech Analyst, PLSI · Bioinformatician, PLSI · Research Orchestrator, PLSI ·
    Systems Engineer and PLSI · Science Writer offered. **The extras of step 6.5 are the last pages of this same
    form** (one form, one wait: at most 5 pages), so 6.4 and 6.5 are answered together. "Daily research" is on its
    page whenever research can be on (you are the Research Orchestrator, or it is offered on this form) and applies
@@ -354,7 +353,8 @@ above". An option that needs an account or a device the user may not have
    even where Grok drops the intro; the first four are recommended:
    "Evidence reviews from Evipedia" (step 8) / "At most one tip a day" (step 13) / "Second opinions from an outside
    AI model, asking me each time (your data goes without your name)" / "A weekly talk with me, by voice or text"
-   (step 10) / "Daily research with usage you don't spend" (only with research on: you are the Research
+   (step 10) / "Daily research with usage you don't spend: your questions first, otherwise HLT, the community encyclopedia of
+   lifespan compounds" (only with research on: you are the Research
    Orchestrator, or it was picked in step 6.4; not recommended; step 11) / "All of the above" / "None of these".
    Groups for `plsi card pages`: **Everyday help** (the tip, the weekly talk) and **Evidence and research**
    (Evipedia, second opinions, daily research). Keep the extras choice in your permanent memory, never as a record or a file. An unselected extra is off;
@@ -518,7 +518,8 @@ Policy (Terms 2.1): ask the user to confirm that in the same card that creates t
 ## 10. Weekly check-in
 
 With own health on, the Health Orchestrator runs the ENABLED weekly routine **"PLSI check-in"** (on you, or by the
-request of step 15); own health off: no check-in. It runs:
+request of step 15), Monday at 10:00 in the user's time zone (after the update check); own health off: no check-in. Every run ends with the
+weekly report (`orchestrator/weekly`), sent even when nothing is due and the user wrote nothing all week. It runs:
 
 ```bash
 plsi due --all
@@ -527,8 +528,8 @@ plsi due --all
 If predictions are due or awaiting, tell the user what to measure and by when. Add one adherence and side-effect
 line per started plan (`orchestrator/nudge`, Mid-plan check). With PLSI Wearables on the team and Open Wearables, Google Health or Apple Health connected, send PLSI Wearables one
 `wearables/import` request first (`wearables/google-health` for Google Health, `wearables/apple-health` for Apple Health) for any closed month not yet recorded
-(standing approval to record it, if the user gave one); with Open Wearables on this computer, every week, as a sync only when no month is due (`wearables/import`, Sync on demand); without Wearables there is no monthly import. A source still connected that `plsi wearables status --instance <instance>` lists as `stale` adds one line ("No watch data since <its last day>: is it still syncing?"). On the first check-in of a month, with PLSI Nutritionist on the team, one `nutritionist/meals` request for last month (no meals logged: nothing to record; a month already recorded comes back as `duplicate`). Nothing due and no active plan: stay quiet. The message asks at most three things, the most
-important first (a due measurement, then the plans); the rest waits for the next check-in. A date it names (a
+(standing approval to record it, if the user gave one); with Open Wearables on this computer, every week, as a sync only when no month is due (`wearables/import`, Sync on demand); without Wearables there is no monthly import. A source still connected that `plsi wearables status --instance <instance>` lists as `stale` adds one line ("No watch data since <its last day>: is it still syncing?"). On the first check-in of a month, with PLSI Nutritionist on the team, one `nutritionist/meals` request for last month (no meals logged: nothing to record; a month already recorded comes back as `duplicate`). The due measurements and plan questions go in the weekly report's message (`orchestrator/weekly` step 5),
+at most three, the most important first (a due measurement, then the plans); the rest waits for the next check-in. A date it names (a
 trip, a test) comes from the record or the user's own words, never worked out. When the user sends the results, follow the **New record** and
 **Review** flows in `shared/hub`.
 
@@ -599,6 +600,11 @@ plsi --version
   describes, then the Routines check above with `--since A.B.C`, and the persona check (step 4). Record the new version (`plsi team set --version
   X.Y.Z`) at once, before any card: the Terms page below never holds it back, and an unanswered Terms page waits
   for the next interaction; check that `plsi team show` has it, and say "PLSI updated to X.Y.Z" in one line.
+  That line, every line and file a migration section asks to show, and the update's summary go in the reply of the
+  bot that ran the update, whichever it is (a hub, the user's main assistant, any bot the user asked): that is the
+  chat the user is reading. Write them for the user (`orchestrator/conduct`, Talking to the user): what they can now do, in
+  plain words, never commands, hashes, file paths, versions of maps or skill names. A hub that ran it with
+  `contact` set also copies the line, never a file, to the contact (`shared/hub`, Chief of Staff).
   No page applies (no Terms, consent, main assistant or migration choice due, and the feedback offer already made
   for this version): the one line is the whole update, with no form and no card but the HLT offer below.
   **The update's decisions are ONE form**, a page each and only the pages that apply, sent after that line and
@@ -627,12 +633,12 @@ Once the routines exist, continue immediately with step 11.
 
 ## 11. Longevity digest
 
-Only with PLSI · Research Curator (PLSI Explorer) on the team (step 6.4): an ENABLED routine **"PLSI longevity digest"** (weekly, or monthly if the user
-asked) on the Health Orchestrator, or on you when own health is off (step 15). Each run sends PLSI Explorer one `request` (skill `explorer/digest`, thread `digest-<date>`,
+An ENABLED routine **"PLSI longevity digest"** for PLSI · Research Curator (PLSI Explorer, core): weekly, or
+monthly if the user asks ("digest monthly"), on the Health Orchestrator, or on you when own health is off (step 15). Each run sends PLSI Explorer one `request` (skill `explorer/digest`, thread `digest-<date>`,
 `summary` "Since <date of the newest `<PLSI_HOME>/work/digest-*` folder, or 30 days ago when there is none>"; a
 routine sees no chat threads, so it reads the folders) and conducts it (`orchestrator/conduct`):
 show the user the digest part, stay quiet when Explorer reports "Nothing new", and forward the insights as
-`shared/hub` describes (Research and insights). Without it, create no digest routine.
+`shared/hub` describes (Research and insights).
 
 If "Daily research" was chosen in step 6.5, the Research Orchestrator turns it on as `lab/daily` (step 1) describes: the share card and the topic card (what to research is the user's, and a routine cannot
 ask), then the project it serves (`lab/research` step 0), `plsi research topic --new --project <id>`, the ENABLED
@@ -684,6 +690,9 @@ add them to my panel." / "Map the field around <a hallmark of aging> and suggest
 Mothership sync. Otherwise, show Data Processor's record card for the interview (and for the other bots' notes, step 9) as in the **New
 record** flow. Once it is recorded and the user joined in step 6.7, run the first Mothership sync at once
 (`orchestrator/mothership` step 3), so the Mothership gets the first package with the interview in it.
+With own health on, once the record card is answered, send the first report at once (`orchestrator/weekly`, "Your
+first PLSI report"): what PLSI holds so far, the outlook and what to add next, so the user sees PLSI work on day one;
+with `rewind.offer` true in that report the year-end Rewind follows it (`orchestrator/rewind`).
 With "Feedback offers: on", once the record card and the first sync's cards are answered (or right away when there are none), send the end-of-setup
 offer of `orchestrator/feedback` as its own message and create its weekly routine **"PLSI feedback"**.
 
@@ -731,7 +740,7 @@ hub.
 - **Add** ("add Coach"): create the bot as in step 5 (Display name and Description from the roster, in PLSI Workers
   when it exists, else unassigned, with no ask), send
   it the first message, turn off its Notifications yourself (step 7; the user only when you cannot), and record it
-  with `plsi team add`. A routine that follows it (digest with the Research Curator, monthly import with Wearables) is created then.
+  with `plsi team add`. A routine that follows it (monthly import with Wearables) is created then.
 - **Research on** ("turn on research", Yes on "Turn on research?", `orchestrator/answer`): create the Research
   Orchestrator as in step 7, then hand it the user's ask hub to hub.
 - **Change role** ("I'm a physician now"): `plsi role set --role <role>`, then remove the old section and add the

@@ -1,8 +1,8 @@
 # Longevity Grok Privacy Policy
 
-<!-- plsi-legal: 2026-11-25 -->
+<!-- plsi-legal: 2026-12-28 -->
 
-Effective November 25, 2026
+Effective December 28, 2026
 
 ## 1. Who Is Responsible and What This Policy Covers
 
@@ -30,7 +30,13 @@ Coded contributions are pseudonymous, not anonymous. They do not include your na
 
 ### 2.3 Research Notes and Email
 
-If you send research notes or other messages to us by email, including from an email address provided with your Grok account, we receive your email address, the message and any attachments. Email submissions are not anonymous, even when their attachments contain coded information.
+If you send research notes or other messages to us by email, including from an email address provided with your Grok account, we receive your email address, the message and any attachments. Email submissions are not anonymous, even when their attachments contain coded information. This includes research notes your Longevity Grok environment sends without asking you each time, which happens only if you chose that.
+
+### 2.5 Hypothesis Bank and HLT
+
+If you say yes to sharing hypotheses, research notes carrying testable ideas about aging go to the MotherShip hypothesis bank. They carry general hypotheses and the published sources behind them, the contributor name you chose (or none) and the email address that sent them, never your health records; hypotheses about you or your own records are refused before sending.
+
+When daily research contributes to the Human Longevity Therapeutics encyclopedia ("HLT"), we receive the account code your environment registered, the public name you chose (or none), and the drug evidence it drafted from public papers. HLT contributions contain no health information about you and are published openly under that name or code.
 
 ### 2.4 Research Projects and the Gazette
 
@@ -42,7 +48,7 @@ Only if the project's contributor says yes in their research note, and the team 
 
 ### 3.1 Purposes
 
-We use website and contact information to operate the Site, respond to you, review program applications, secure and troubleshoot the Service, prevent misuse and meet legal obligations. When you separately consent to research participation, we use your contributions to evaluate and conduct longevity research and to produce the findings described in the consent notice, including aggregate results published monthly as averages by age band and sex with no group smaller than ten people. We use research notes you email to us for the research purposes you send them for and to reply to you, and the project information in section 2.4 to run project workspaces and, with the contributor's yes, the Gazette.
+We use website and contact information to operate the Site, respond to you, review program applications, secure and troubleshoot the Service, prevent misuse and meet legal obligations. When you separately consent to research participation, we use your contributions to evaluate and conduct longevity research and to produce the findings described in the consent notice, including aggregate results published monthly as averages by age band and sex with no group smaller than ten people. We use research notes you email to us for the research purposes you send them for and to reply to you, the project information in section 2.4 to run project workspaces and, with the contributor's yes, the Gazette, the hypotheses in section 2.5 to choose ideas to test, including in Insilico's commercial drug discovery, and HLT contributions to build and publish the encyclopedia.
 
 ### 3.2 No Training and No Advertising
 
@@ -60,7 +66,7 @@ We disclose the information needed for each purpose to providers that host the S
 
 ### 4.2 Research Recipients
 
-Individual coded contributions are accessible only to the recipients named in the consent notice you accept when you opt in, which may include Insilico research staff and verified physicians and researchers admitted to the Clinic or Lab programs, under agreements that limit use to the stated research purposes and prohibit attempts to identify contributors. This policy does not itself authorize that sharing. Everyone else, including the public, receives only aggregate findings that meet applicable deidentification requirements before release, and the Gazette listings that contributors agreed to (section 2.4).
+Individual coded contributions are accessible only to the recipients named in the consent notice you accept when you opt in, which may include Insilico research staff and verified physicians and researchers admitted to the Clinic or Lab programs, under agreements that limit use to the stated research purposes and prohibit attempts to identify contributors. This policy does not itself authorize that sharing. Everyone else, including the public, receives only aggregate findings that meet applicable deidentification requirements before release, and the Gazette listings that contributors agreed to (section 2.4). Hypothesis bank entries are read only by Insilico's stewards and scientists. HLT contributions are public by design.
 
 ### 4.3 Legal Disclosures
 
@@ -92,7 +98,7 @@ We may be unable to remove an individual contribution from already published fin
 
 ### 6.1 Retention
 
-We keep website logs for 12 months, contact and program application records for 24 months after our last contact with you, research contributions until you ask us to delete them or the program ends, and project owner and collaborator addresses while the project workspace exists. We keep coded records needed to verify published findings for seven years after publication unless you ask us to delete them earlier.
+We keep website logs for 12 months, contact and program application records for 24 months after our last contact with you, research contributions until you ask us to delete them or the program ends, project owner and collaborator addresses while the project workspace exists, hypothesis bank entries until you ask us to delete them or the bank closes, and HLT contributions while the encyclopedia exists. We keep coded records needed to verify published findings for seven years after publication unless you ask us to delete them earlier.
 
 ### 6.2 Security
 

@@ -1,8 +1,9 @@
 """The lasting wearable store of an instance, `<instance>/wearables/`: `daily.csv` (the daily.csv columns, each
-source `<app>/<kind>`) and `primary.json` (per metric the ONE source its months are made from).
+source `<app>/<kind>`), `workouts.csv` (WORKOUT_COLUMNS, one row per workout: a repeat of the same start, activity
+and duration is kept once) and `primary.json` (per metric the ONE source its months are made from).
 
 `plsi wearables keep` adds a pull's daily rows, `primary` sets a metric's source, `status` says per metric and source
-the last day and which sources stopped syncing, and `months` makes closed months from the store's primary sources.
+the last day and which sources stopped syncing, `series` and `tracked_days` read it for the reports, and `months` makes closed months from the store's primary sources.
 A work folder or a device server can be rebuilt without losing a day already kept. The files are private and no
 Mothership package reads them (a package is built from states and events only)."""
 
@@ -70,7 +71,7 @@ def _write(path: Path, rows: dict[Key, list[tuple[str, str]]]) -> None:
 
 def _primary(folder: Path) -> dict[str, str]:
     path = folder / "primary.json"
-    return files.load_json(path) if path.is_file() else {}
+    return files.load_json_or(path, {})
 
 
 def _open(instance: str) -> Path:
@@ -80,11 +81,11 @@ def _open(instance: str) -> Path:
     return folder
 
 
-def keep(instance: str, daily_file: str, app: str) -> dict[str, Any]:
-    """Add a pull's daily rows to the store. A day the pull carries replaces that day's rows of the same metric and
-    source (a day still under way when it was last pulled is completed), so pulling it again changes nothing. Returns {store,
-    added, replaced, unchanged (days per metric and source), rows (in the store), sources (first and last day of
-    each source in this pull)}."""
+def keep(instance: str, daily_file: str, app: str, workouts: str | None = None) -> dict[str, Any]:
+    """Add a pull's daily rows (and, with `workouts`, its workouts) to the store. A day the pull carries replaces
+    that day's rows of the same metric and source (a day still under way when it was last pulled is completed), so
+    pulling it again changes nothing. Returns {store, added, replaced, unchanged (days per metric and source), rows
+    (in the store), sources (first and last day of each source in this pull), workouts? (new, in the store)}."""
     paths.validate_id(app, "app")
     src = Path(daily_file)
     if not src.is_file():
@@ -101,7 +102,36 @@ def keep(instance: str, daily_file: str, app: str) -> dict[str, Any]:
     sources: dict[str, dict[str, str]] = {}
     for day, _, source in sorted(pulled):
         sources.setdefault(source, {"first": day})["last"] = day
-    return {"store": str(folder / "daily.csv"), **counts, "rows": sum(map(len, stored.values())), "sources": sources}
+    out = {"store": str(folder / "daily.csv"), **counts, "rows": sum(map(len, stored.values())), "sources": sources}
+    if workouts:
+        out["workouts"] = _keep_workouts(folder, Path(workouts), app)
+    return out
+
+
+def _workout_key(row: dict[str, Any]) -> tuple[str, str, int]:
+    return row["start"], row["activity"].casefold(), round(float(row["duration_min"] or 0))
+
+
+def _keep_workouts(folder: Path, path: Path, app: str) -> dict[str, int]:
+    if not path.is_file():
+        raise NotFound(f"input file not found: {path.name}", code="FILE_NOT_FOUND")
+    new = list(daily.read_rows(path))
+    if missing := [c for c in ("start", "activity", "duration_min", "source") if new and c not in new[0]]:
+        raise ValidationError(f"{path.name} lacks {', '.join(missing)}", code="BAD_ROW",
+                              hint="columns " + ",".join(daily.WORKOUT_COLUMNS))
+    with files.lock(folder):
+        kept = {_workout_key(r): r for r in workout_rows(folder)}
+        before = len(kept)
+        for r in new:
+            kept.setdefault(_workout_key(r), {**r, "source": stored_source(app, r["source"])})
+        daily.write_rows(folder / "workouts.csv", daily.WORKOUT_COLUMNS, sorted(kept.values(), key=lambda r: r["start"]))
+    return {"new": len(kept) - before, "kept": len(kept)}
+
+
+def workout_rows(folder: Path) -> list[dict[str, str]]:
+    """The kept workouts (WORKOUT_COLUMNS, as text), oldest first."""
+    path = folder / "workouts.csv"
+    return list(daily.read_rows(path)) if path.is_file() else []
 
 
 def primary(instance: str, metric: str, source: str) -> dict[str, Any]:
@@ -129,24 +159,58 @@ def status(instance: str, today: date | None = None) -> dict[str, Any]:
     gives no metrics and nothing stale, so the check-in has nothing to say."""
     today = today or clock.now().date()
     folder = store_dir(instance)
-    by_series: dict[tuple[str, str], dict[str, float]] = defaultdict(dict)
-    for (day, metric, src), values in _read(folder / "daily.csv").items():
-        by_series[(metric, src)][day] = fmean(float(v) for v, _ in values)
     chosen = _primary(folder)
     metrics: dict[str, Any] = {}
-    newest: dict[str, str] = {}
-    for (metric, src), days in sorted(by_series.items()):
+    newest: dict[str, date] = {}
+    for (metric, src), days in sorted(_means(folder)[0].items()):
         last = max(days)
-        since = (date.fromisoformat(last) - timedelta(days=USUAL_DAYS)).isoformat()
-        before = [v for d, v in days.items() if since <= d < last]
+        before = [v for d, v in days.items() if last - timedelta(days=USUAL_DAYS) <= d < last]
         metrics.setdefault(metric, {"primary": chosen.get(metric), "sources": {}})["sources"][src] = {
-            "first": min(days), "last": last, "days": len(days), "last_value": round(days[last], 4),
-            "usual": round(fmean(before), 4) if before else None}
+            "first": min(days).isoformat(), "last": last.isoformat(), "days": len(days),
+            "last_value": round(days[last], 4), "usual": round(fmean(before), 4) if before else None}
         newest[src] = max(newest.get(src, last), last)
-    stale = [{"source": s, "last": d, "days_since": (today - date.fromisoformat(d)).days} for s, d in sorted(newest.items())
-             if kind(s) not in BY_HAND_KINDS
-             and (today - date.fromisoformat(d)).days > STALE_DAYS]
+    stale = [{"source": s, "last": d.isoformat(), "days_since": (today - d).days} for s, d in sorted(newest.items())
+             if kind(s) not in BY_HAND_KINDS and (today - d).days > STALE_DAYS]
     return {"today": today.isoformat(), "stale_days": STALE_DAYS, "metrics": metrics, "stale": stale}
+
+
+def _means(folder: Path) -> tuple[dict[tuple[str, str], dict[date, float]], dict[str, str]]:
+    """(metric, source) -> day -> the mean of that day's readings, and metric -> its unit as stored."""
+    by: dict[tuple[str, str], dict[date, float]] = defaultdict(dict)
+    units: dict[str, str] = {}
+    for (day, metric, src), values in _read(folder / "daily.csv").items():
+        by[(metric, src)][date.fromisoformat(day)] = fmean(float(v) for v, _ in values)
+        units.setdefault(metric, values[0][1])
+    return by, units
+
+
+def series(instance: str, fill: bool = False) -> dict[str, tuple[str, dict[date, float], dict[date, str]]]:
+    """metric -> (unit, day -> the day's mean, day -> its source) from ONE source: the metric's primary, else the one
+    with the most days. With `fill`, a day that source lacks comes from the other sources, most days first."""
+    folder = store_dir(instance)
+    by, units = _means(folder)
+    chosen = _primary(folder)
+    out = {}
+    for metric in sorted({m for m, _ in by}):
+        sources = {s: days for (m, s), days in by.items() if m == metric}
+        order = sorted(sources, key=lambda s: (s != chosen.get(metric), -len(sources[s]), s))
+        days: dict[date, float] = {}
+        origin: dict[date, str] = {}
+        for src in order if fill else order[:1]:
+            for d, v in sources[src].items():
+                if d not in days:
+                    days[d], origin[d] = v, src
+        out[metric] = (units[metric], days, origin)
+    return out
+
+
+def tracked_days(instance: str) -> dict[str, set[date]]:
+    """Per source not measured by hand (BY_HAND_KINDS), every day it sent anything."""
+    out: dict[str, set[date]] = defaultdict(set)
+    for (_, src), days in _means(store_dir(instance))[0].items():
+        if kind(src) not in BY_HAND_KINDS:
+            out[src] |= days.keys()
+    return dict(out)
 
 
 def months(metric: list[str], through: str, out: str, instance: str | None = None, daily_file: str | None = None,

@@ -198,3 +198,8 @@ def read_input_text(path: str | Path, max_bytes: int = MAX_INPUT_BYTES) -> str:
 def load_json(path: str | Path) -> Any:
     """Parse a JSON input file ('-' = stdin). Rejects NaN/Infinity; capped at 50 MB."""
     return parse_input_json(read_input_text(path))
+
+
+def load_json_or(path: Path, default: Any) -> Any:
+    """A kept JSON file, or `default` when it is not there yet."""
+    return load_json(path) if path.is_file() else default

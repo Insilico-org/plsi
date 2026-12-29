@@ -116,7 +116,9 @@ An update of a published drug is a `rework`: its open issue is the update reques
      issues and the papers support.
    - `suggest`: `{"action": "suggest", "name", "rationale": "<one sentence>", "sources": ["PMID <id>", ...]}`,
      with one to three papers showing a lifespan effect, `name` as the papers write it. A name with no such paper:
-     no payload; say so. The server looks the name up in PubChem and sets the drug's ID.
+     no payload; say so. The server looks the name up in PubChem and sets the drug's ID. With no name in the brief,
+     pick the drug yourself: a compound with a lifespan effect in a recent paper (`plsi evidence search --source
+     pubmed`) that HLT doesn't hold yet (checked by the server: an `HLT_ALREADY_KNOWN` reply sends you back for another).
      - Sent back with `candidates` (the name matches several PubChem compounds): read the methods of your source
        paper (the exact name, salt, stereo form, supplier) and add `"compound": "<that candidate's compound>"` to the
        same payload. The paper doesn't settle it: no payload; `result` is `unsure` with one plain line per candidate

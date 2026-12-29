@@ -43,9 +43,9 @@ UNPRODUCTIVE_STOP = 3  # moves in a row on one direction that changed nothing be
 CONTINUATIONS_MAX = 8  # continuations offered once the frontier empties
 
 # the research chain: one run at a time, each on one project, the next asked for at the end of the last
+HLT_IDLE_TASKS = 5  # HLT tasks idle research hands over a day; the user hears of them once per this many
 RUN_MINUTES = 10  # a run's time box: `next` says `time_box` after it; it ends sooner when code says stop
 OPEN_RUN_STALE_MIN = 30  # a run with no start, `next` or save for this long counts as dead (one move takes minutes)
-RUN_CAP_MULTIPLE, RUN_CAP_MIN = 3, 6  # runs a day may take: this many times the runs the day's target expects
 KICK_STALE_MIN = 5  # a kicked run that has not started after this long is asked for again (runs start 5-9 s later)
 KICK_TIMEOUT_S = 15.0  # the webhook POST that asks for the next run
 START_HOUR = 6  # UTC hour a new research day may start, unless the user set another (`budget --start-hour`)

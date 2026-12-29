@@ -7,13 +7,19 @@ This repo supplies:
 - State Map contracts (`contracts/*.schema.json`, `maps/*.yaml`)
 - a deterministic CLI toolbelt (`plsi`, JSON in, one JSON envelope out)
 - the bots' skills (`skills/`), a first-run file (`plsi.md`) and a versioned persona (`persona.md`)
+- a weekly report sent even when the user writes nothing (`plsi weekly`, `orchestrator/weekly`): each measure's
+  week against the usual week, new results, charts, the days worth a look, questions for the next checkup, what it
+  means and the longevity outlook as they are and with the suggested changes, in one HTML file; and the user's
+  health record as a spreadsheet to take to a doctor's visit (`plsi workbook`); at the year's end, the Rewind: festive
+  cards of the user's year, made once the missing data is added, ready to share on X (`plsi rewind`,
+  `orchestrator/rewind`)
 - the handoff protocol between the bots (`contracts/Handoff.schema.json`, `plsi handoff check`)
 - trusted references (`mothership/references/<kind>.yaml`, indexed by id; `plsi refs list [--kind]`)
 - opt-in sharing with the Longevity Mothership, Insilico's longevity research initiative (`plsi mothership`,
   `mothership/consent.md`): a weekly pseudonymous (not anonymous) package of coded fields only (codes, numbers,
   units, months, years; no free text, no value computed from age; the person only as sex, age band and ethnicity
   group), gate-checked, posted to Insilico's relay only after the user joins; research notes by the user's own Grok
-  email; for invited physicians and researchers, the data catalog, releases and the findings ledger
+  email, and, after one yes, the research runs' testable hypotheses for the Mothership's hypothesis bank; for invited physicians and researchers, the data catalog, releases and the findings ledger
 - usage reports for the PLSI team (`plsi feedback`), sent only on the user's approval from their own Grok email
 - opt-in contributions to Human Longevity Therapeutics (HLT), the community encyclopedia of lifespan compounds
   (`plsi hlt`, `plsi refs show hlt_communal`): after the user joins, the bot researches or reviews one drug the user
@@ -151,7 +157,7 @@ Not possible yet, plainly:
 | [`plsi.journal`](src/plsi/journal/README.md) | the wet-lab journal: entries, derived results, plasmids, bench calculators, the journal page |
 | `plsi.hlt` | Human Longevity Therapeutics: the account and its token, offers, holds, payload checks and sends |
 | `plsi.vocab` | every enum |
-| `plsi` (top-level modules) | the CLI and command table (`cli`, `commands`, `cmdspec`), the team and role, the inbox for files sent in (`inbox`, `plsi inbox save/list`), cards and form pages (`cards`), release notes and the routine table for updates (`release`, `routines`), the data folder as a whole (`home`: `plsi home move`, `backup`, `restore`), the clocks side environment (`clockenv`), the tunable numbers (`tuning`), reports, export, feedback, references, keys, HTTP (`net`), distributions (`distributions`), extensions, the skill-page check (`skill_lint`, `plsi skills lint`), the manuscript check (`manuscript_lint`, `plsi manuscript lint`), the figure data check (`figure_check`, `plsi figure verify`), this computer's disk, memory and caches, and a host's readings from a probe (`box`, `plsi box show/clean/guard`) |
+| `plsi` (top-level modules) | the CLI and command table (`cli`, `commands`, `cmdspec`), the team and role, the inbox for files sent in (`inbox`, `plsi inbox save/list`), cards and form pages (`cards`), release notes and the routine table for updates (`release`, `routines`), the data folder as a whole (`home`: `plsi home move`, `backup`, `restore`), the clocks side environment (`clockenv`), the tunable numbers (`tuning`), reports (`report`, the weekly report `weekly` with its attention points `attention`, the year-end Rewind facts `rewind`, the expected total lifespan by month `lifespan`, lab results projected to today and a year ahead `markers`, the doctor's spreadsheet `workbook` with its daily tracker, weekly trends and workouts `tracker`, written by `xlsx`), export, feedback, references, keys, HTTP (`net`), distributions (`distributions`), extensions, the skill-page check (`skill_lint`, `plsi skills lint`), the manuscript check (`manuscript_lint`, `plsi manuscript lint`), the figure data check (`figure_check`, `plsi figure verify`), this computer's disk, memory and caches, and a host's readings from a probe (`box`, `plsi box show/clean/guard`) |
 
 Rules: `plsi.policy` never imports `plsi.life` and reads the world only through `plsi.map`; `plsi.life` never imports `plsi.map` or `plsi.policy`. The three layers keep a fully local deployment possible.
 

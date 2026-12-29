@@ -42,7 +42,7 @@ def _path() -> Path:
 
 def load_object(path: Path, hint: str) -> dict[str, Any]:
     """A ledger file's JSON object, {} while it does not exist; anything else is refused."""
-    saved = files.load_json(path) if path.is_file() else {}
+    saved = files.load_json_or(path, {})
     if not isinstance(saved, dict):
         raise ValidationError(f"{path} is not a JSON object", code="BAD_LEDGER", hint=hint)
     return saved

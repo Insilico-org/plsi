@@ -1,8 +1,8 @@
 # Longevity Grok Terms of Service
 
-<!-- plsi-legal: 2026-11-25 -->
+<!-- plsi-legal: 2026-12-28 -->
 
-Effective November 25, 2026
+Effective December 28, 2026
 
 ## 1. Who We Are and What These Terms Cover
 
@@ -66,7 +66,13 @@ You retain your rights in the information you provide and in the outputs generat
 
 ### 6.2 Research Participation and Email
 
-Participation in the MotherShip research program is voluntary, is off until you opt in, and requires a separate consent notice identifying the information, uses and recipients involved. You may use the personal features without joining. If you send research notes or other messages to us by email, including from an email address provided by xAI, we receive your email address and the contents of the message, and that submission is not anonymous. If a research note names a project and its contributor says yes, the project may be listed in the public Longevity Grok Gazette with the materials the team chose and the name the contributor chose; by asking for the listing, the team confirms it has the right to share those materials and lets us display them there until the listing is withdrawn, as the Privacy Policy describes. Research participation and any clinical trial enrollment are separate matters governed by their own documents.
+Participation in the MotherShip research program is voluntary, is off until you opt in, and requires a separate consent notice identifying the information, uses and recipients involved. You may use the personal features without joining. If you send research notes or other messages to us by email, including from an email address provided by xAI, we receive your email address and the contents of the message, and that submission is not anonymous. If a research note names a project and its contributor says yes, the project may be listed in the public Longevity Grok Gazette with the materials the team chose and the name the contributor chose; by asking for the listing, the team confirms it has the right to share those materials and lets us display them there until the listing is withdrawn, as the Privacy Policy describes. If you turn on daily research, you may choose to have research notes sent to us without being asked each time; they still go from your email address and are not anonymous, and you can switch back to being asked at any time.
+
+### 6.3 Hypothesis Bank and Communal Projects
+
+If you say yes to sharing hypotheses, the testable ideas about aging that your research runs produce are sent to us by research note for the MotherShip hypothesis bank. Before you say yes, a separate notice tells you what is sent, why and who reads it. A steward reviews each hypothesis, and only Insilico's scientists read the bank, to choose ideas to test, including in Insilico's commercial drug discovery. You grant us a non-exclusive, worldwide, royalty-free license to use, test and build on the hypotheses you send for those purposes, and we keep the contributor name you chose, if any, with them. Hypotheses about you or your own records are not sent.
+
+When daily research is on and you have not chosen a topic, its time goes to communal projects, today the Human Longevity Therapeutics encyclopedia ("HLT"), which collects drug evidence from public papers only. Your Longevity Grok environment joins HLT under a random account code, or under the public name you choose, and what it contributes is published openly under that name or code. You can stop HLT work at any time; what was already published stays public. Research participation and any clinical trial enrollment are separate matters governed by their own documents.
 
 ## 7. Acceptable Use and Intellectual Property
 

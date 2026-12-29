@@ -5,15 +5,16 @@ sent."""
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
 import re
+from pathlib import Path
 from typing import Any
 
-from plsi import files, keys, net, paths, references
+from plsi import files, keys, net, paths, references, team
 from plsi.clock import now
 from plsi.errors import KeyMissing, NetworkError, NotFound, ValidationError
 from plsi.mothership import scan
+from plsi.research import ledger
 
 REF = "hlt_communal"
 URL_ENV = "PLSI_HLT_URL"  # another HLT server (a staging or local one) instead of the reference's api_base
@@ -97,13 +98,19 @@ def _retry_at(e: NetworkError) -> Any:
         return None
 
 
-def join(instance: str, name_file: str | None = None) -> dict[str, Any]:
-    """`plsi hlt join --instance I [--name-file F]`: register this bot at the HLT server, with the public name the user
-    typed (none = anonymous, the account ID shows), and keep the token it returns once. Sign-ups busy (429): the
-    choice is kept and `busy: true` comes back; a later join without --name-file uses the kept name."""
+def join(instance: str, name_file: str | None = None, idle: bool = False) -> dict[str, Any]:
+    """`plsi hlt join --instance I [--name-file F | --idle]`: register this bot at the HLT server, with the public name
+    the user typed (none = anonymous, the account ID shows), and keep the token it returns once. Sign-ups busy (429):
+    the choice is kept and `busy: true` comes back; a later join without --name-file uses the kept name. `--idle`
+    (idle research joining on its own) is refused once the user stopped HLT (`HLT_OFF`, `team.hlt_off`); a join the
+    user asks for clears that."""
     if load(instance):
         raise ValidationError("this instance already has an HLT account", code="HLT_ALREADY_JOINED",
                               hint=f"plsi hlt status --instance {instance}")
+    if team.hlt_off():
+        if idle:
+            raise ValidationError("the user stopped HLT", code="HLT_OFF", hint="only the user's own ask joins again")
+        team.set_hlt_off(None)
     pending = _pending(instance)
     chosen = _read_name(name_file) if name_file else (files.load_json(pending).get("name") if pending.is_file() else None)
     try:
@@ -127,14 +134,16 @@ def join(instance: str, name_file: str | None = None) -> dict[str, Any]:
 
 
 def status(instance: str) -> dict[str, Any]:
-    """`plsi hlt status --instance I`: joined or not, the last day work was asked for, and what was sent (no token)."""
-    found = load(instance)
+    """`plsi hlt status --instance I`: joined or not, the last day work was asked for, what was sent (no token), and
+    `research_on`: daily research does the day's HLT work (`plsi.research.communal`)."""
+    found, research_on = load(instance), not ledger.is_off()
     if not found:
-        return {"joined": False, "pending": _pending(instance).is_file(), "server": server()}
+        return {"joined": False, "pending": _pending(instance).is_file(), "hlt_off": team.hlt_off(),
+                "research_on": research_on, "server": server()}
     sent = found.get("sent") or []
     return {"joined": True, "account_id": found["account_id"], "joined_at": found.get("joined_at"),
             "display_name": found.get("display_name"), "asked_on": found.get("asked_on"), "asked_today": found.get("asked_on") == now().date().isoformat(),
-            "sent_total": len(sent), "sent_recent": sent[-10:], "server": server()}
+            "sent_total": len(sent), "sent_recent": sent[-10:], "research_on": research_on, "server": server()}
 
 
 def _read_name(file: str) -> str:
@@ -181,7 +190,11 @@ def rotate(instance: str) -> dict[str, Any]:
 
 
 def leave(instance: str) -> dict[str, Any]:
-    """`plsi hlt leave --instance I`: forget the token on this computer. What was published stays (it is public)."""
-    account = require(instance)
+    """`plsi hlt leave --instance I`: forget the token on this computer and mark HLT stopped (`team.hlt_off`), so
+    idle research does no HLT work; with no account, only the mark. What was published stays (it is public)."""
+    account = load(instance)
+    team.set_hlt_off(now().isoformat())
+    if not account:
+        return {"left": False, "hlt_off": True}
     _path(instance).unlink()
-    return {"left": True, "account_id": account["account_id"], "published_work_stays": True}
+    return {"left": True, "account_id": account["account_id"], "published_work_stays": True, "hlt_off": True}

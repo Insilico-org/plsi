@@ -73,6 +73,7 @@ nav.tabs button:focus-visible, .chart:focus-visible { outline: 2px solid var(--b
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .ref { fill: var(--brand); opacity: .08; }
 .chart .obs { stroke: var(--s-obs); fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .obs2 { stroke: var(--s-pred); fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .chart .dot { fill: var(--s-obs); stroke: var(--surface); stroke-width: 2; }
 .chart .dot.out { fill: var(--st-high); }
 .chart .band { fill: var(--s-pred); opacity: .1; } .chart .band.cur { fill: var(--s-cur); }
@@ -131,6 +132,7 @@ h2 { display: flex; align-items: center; gap: 12px; }
 .bars .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--line-strong); }
 .bars .bar { position: absolute; top: 3px; height: 16px; }
 .bars .bar.pos { background: var(--s-cur); border-radius: 0 4px 4px 0; } .bars .bar.neg { background: var(--s-obs); border-radius: 4px 0 0 4px; }
+.bars .bar.good { background: var(--s-obs); } .bars .bar.bad { background: var(--s-cur); } .bars .bar.neu { background: var(--s-pred); }
 .bars .val { position: absolute; top: 2px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; }
 .bars .axisnote { grid-column: 2; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 @media (max-width: 860px) { section.compact { grid-column: 1 / -1; } .kv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -373,11 +375,16 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 28px 40px; color: var(--m
         root.appendChild(svg("circle", { cx: x(p.t), cy: y(p.e), r: 4, class: "exp" + alt }));
       }
       if (!i) for (const g of segs) if (g.length > 1) root.appendChild(svg("polyline", { points: pts(g), class: "obs" }));
+      if (i && rec.length > 1) {  // a later series' readings (a weekly average beside daily values): one line
+        root.appendChild(svg("polyline", { points: pts(rec), class: "obs2" }));
+        legend.appendChild(legendItem("pred", fmt(name).replace(/^.*:\s*/, "")));
+      }
+      const dotR = rec.length > 40 ? 2.5 : 4.5;
       if (!i) for (const p of rec) {
         const cx = x(p.t), cy = y(p.v);
         root.appendChild(outside(p)
           ? svg("path", { d: `M${cx} ${cy - 6}L${cx + 6} ${cy}L${cx} ${cy + 6}L${cx - 6} ${cy}Z`, class: "dot out" })
-          : svg("circle", { cx, cy, r: 4.5, class: "dot" }));
+          : svg("circle", { cx, cy, r: dotR, class: "dot" }));
       }
       if (multi && pr.length) legend.appendChild(legendItem(i ? "dash" : "cur", fmt(name).replace(/^.*:\s*/, "")));
     });
@@ -638,7 +645,9 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 28px 40px; color: var(--m
       const track = grid.appendChild(el("div", "track"));
       track.appendChild(el("div", "zero")).style.left = "50%";
       const w = Math.abs(b.v) / span * 50;
-      const bar = track.appendChild(el("div", "bar " + (b.v >= 0 ? "pos" : "neg")));
+      const tone = d.good === "neutral" ? " neu" : d.good === "higher" ? (b.v >= 0 ? " good" : " bad")
+        : d.good === "lower" ? (b.v >= 0 ? " bad" : " good") : "";
+      const bar = track.appendChild(el("div", "bar " + (b.v >= 0 ? "pos" : "neg") + tone));
       bar.style.width = w + "%"; bar.style.left = (b.v >= 0 ? 50 : 50 - w) + "%";
       const text = (b.v > 0 ? "+" : "") + fmt(+b.v.toFixed(1)) + (d.unit ? " " + fmt(d.unit) : "");
       bar.title = b.label + ": " + text + (b.note ? " · " + fmt(b.note) : "");

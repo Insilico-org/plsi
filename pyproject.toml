@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plsi"
-version = "0.7.0"
+version = "0.8.0"
 description = "Personal Longevity State Interface: State Map contracts and a JSON CLI toolbelt for Grok Bot"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
@@ -25,6 +25,9 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 plsi = ["report.html", "logo.png", "journal/journal.html", "journal/page/*", "journal/enzymes.csv", "journal/ladders.csv", "map/data/*.csv", "map/data/*.json"]
+
+[tool.ruff]
+line-length = 120
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

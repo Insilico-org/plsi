@@ -70,8 +70,9 @@ def _meter_stop(graph: store.Graph) -> dict[str, Any] | None:
 
 
 def _no_topic(meta: dict[str, Any]) -> dict[str, Any]:
-    """The stop when the project has no active topic: the first run asks the user, a later one takes the top
-    candidate. The day it first asked is the project's, so one project's open card never moves another."""
+    """The stop when the project has no active topic: the user is asked once (the day it first asked is the
+    project's, so one project's open card never moves another); nothing is chosen for them, and until they pick,
+    the research share goes to the communal projects."""
     if ledger.is_off():
         return {"stop": str(ResearchStop.OFF), "why": "research has no share of the meter"}
     directory = projects.folder(meta["id"])
@@ -81,8 +82,8 @@ def _no_topic(meta: dict[str, Any]) -> dict[str, Any]:
             "project": projects.card(meta), "asked_on": asked, "propose": "plsi research propose --instance <name>",
             "topics": [{"topic": n, "status": m.get("status"), "why": m.get("ended_reason")} for n, m in metas.items()],
             "then": "post the card for the user to pick a topic" if asked == today() else
-                    f"the card of {asked} went unanswered: take the top candidate (plsi research topic --new "
-                    f"--project {meta['id']}) and say so in one line"}
+                    f"the card of {asked} went unanswered: pick nothing; end this run, and the share goes to HLT "
+                    f"until the user chooses"}
 
 
 def next_move(topic: str | None = None, usage: float | None = None, project: str | None = None) -> dict[str, Any]:

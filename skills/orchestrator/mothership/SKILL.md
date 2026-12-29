@@ -36,8 +36,9 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    - Insilico Medicine runs it for longevity research. Joining is not necessary: PLSI works the same without it.
    - You pick what to share: health states, life story, prediction scores, as codes, numbers and units, dated to the
      month or year.
-   - Never shared: your name, contacts, occupation, exact dates, your age or birth year (only a 5-year age band, sex
-     and your ethnicity group if you gave it), documents, your own words, other people's records.
+   - Each file describes you only by your sex, a 5-year age band and your ethnicity group, if you gave it.
+   - Never shared: your name, contacts, occupation, exact dates, your exact age or birth year, documents, your own
+     words, other people's records.
    - At most one file a week, over an encrypted connection, to Insilico's relay, under a random contributor code, not
      your identity.
    - Stop any time, or ask the Mothership to delete what it received.
@@ -47,8 +48,8 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 
    - **Page 1, the kinds:** multi-select, none preselected: Health states / Life story / Prediction scores /
      Feedback on PLSI (no health data). "Not now" is never on this page: it is not a kind.
-   - **Page 2, "How should I send it?":** single-select: Show me each file first / Send each week without asking /
-     Not now: don't join.
+   - **Page 2, "How should I send it?":** single-select: Send each week without asking (recommended: you agree
+     once, and can stop any time by telling me) / Show me each file first / Not now: don't join.
    - **Page 3, "Your enrollment code"** (first join only): a text field labelled "Enrollment code: press Get
      enrollment code on the join page linked above; it is shown there, never emailed, and lasts 24 hours (not your
      professional access token)", and the option "Skip: join later". Never name another lifetime.
@@ -80,7 +81,8 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    week without asking), so Data Controller reads it in `plsi mothership status`; with "Send each week without asking", the user's join is the
    standing approval to send each week. Create an ENABLED weekly routine **"PLSI Mothership"** (step 3) and, at
    the same time, the session room "Mothership sync" (`shared/sessions`), so the first weekly run finds it; its
-   drag line goes in the join's confirmation, not in a weekly run. The first
+   drag line goes in the join's confirmation, not in a weekly run. The confirmation ends with one line: "You can
+   stop any time: just tell me, for example 'I want to opt out from sharing my data with the Mothership'." The first
    sync runs once the onboarding talk is recorded (setup step 14), not at the first routine run.
 
 3. **Send** (the weekly routine, the first sync after onboarding, or the user asks "send now"). The weekly run is
@@ -134,7 +136,8 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
    --instance <instance> --wait 120` yourself (only the ticket leaves the computer; the Mother usually answers
    within 1-2 minutes). Then send ONE message, the run's only one: `done`: "Sent to the Longevity Mothership and
    stored: 3 states, 6 life events."; still `pending`: "Sent to the Longevity Mothership: 3 states, 6 life events;
-   not confirmed yet, I'll check at the next sync."; `refused`: which rule failed (code and rules, never values).
+   not confirmed yet, I'll check at the next sync."; `refused`: what was wrong, in plain words (never a code, a
+   rule's name or a value).
    Explorer's Digest, when it has one, goes in that same message as up to 3 bullets (alone when nothing was sent);
    its plan insights go on without a line (`shared/hub`, Research). Nothing sent, nothing refused and
    no Digest: stay silent. `RELAY_REFUSED` or a network error: nothing was logged; say so in that one line and let
@@ -142,7 +145,7 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 
 4. **What have I shared?** Run `plsi mothership receipt --instance <instance>` first when `receipts_pending` is not
    0, then `plsi mothership status --instance <instance>`: when they joined, what they share, and each send (date,
-   kinds) with its `receipt_state` in words: `stored` "stored (receipt r_…)", `refused` "refused (<code>)", `pending`
+   kinds) with its `receipt_state` in words: `stored` "stored", `refused` "refused" with why in plain words, `pending`
    "not confirmed yet", `never_confirmed` "never confirmed", `before_receipts` "sent before receipts, not confirmed".
    A package holds only codes, numbers, units, months and years, and describes them by sex, 5-year age band and
    ethnicity group (when given), never the words of a record or a value computed
@@ -214,7 +217,10 @@ longevity_mothership`); `plsi mothership` talks to it, so you never call it your
 - Never show, paste or log the install token, the professional token or the contributor secret; `plsi` never
   prints them.
 - One person per enrollment: the user's own instance. Family members and sample people are never sent.
-- Joining, changing kinds and stopping are the user's choice on a card; never re-ask unless the consent text changed.
+- Joining, changing kinds and stopping are the user's choice on a card; never re-ask unless the consent text changed,
+  except the weekly invitation to join (`orchestrator/weekly` step 6), until the user joins or says to stop asking.
+- Opting out is a chat message in any words ("I want to opt out from sharing my data with the Mothership", "stop
+  sharing"): it is step 5.
 - `RATE_LIMITED` from any `plsi mothership` command (join, send, receipt, catalog, release, findings): the
   Mothership is limiting requests and nothing was sent or logged. Tell the user in one line, with the time from the
   hint: "The Mothership is busy right now; nothing was sent. I'll try again after 16:30." (or "in an hour" when the

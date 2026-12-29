@@ -54,6 +54,20 @@ run skips it silently).
   insights** above).
   **What to research and how much it may spend are the user's**, agreed in conversation, because a routine cannot
   ask; later questions come as the inbox form. Everything that must outlive a run (cursor, graph, ledger) stays on the computer, never in platform run history.
+- **Hypothesis bank** (the Mothership's bank of testable aging hypotheses, read by the Insilico team for target
+  discovery). After a run ends (`lab/run` step 6), at most once a week per project: the project's hypotheses
+  that are `open`, mechanistic (not chance, confounding or artifact), about aging biology or a longevity
+  intervention in general (none resting on a `personal-record` finding), with an `if_false` and a test
+  (`tested_by` or the test it names). None: nothing. Explorer writes the note. The first time any qualify, ONE card
+  in your chat: "Your research runs come up with testable ideas about aging. Share them with the Longevity Mothership's hypothesis
+  bank, for Insilico's scientists to test, drug discovery included? A steward reviews each one; they go from your
+  Grok email, with your name if you want, and no health data." Yes, under my name / Yes, without a name / Not now. Under my name: ask the name in one chat line.
+  `plsi team set --hypotheses share --hypotheses-credit <name or none>`, or `--hypotheses off`; Not now asks
+  again only when the user brings it up (`hypotheses` in `plsi team show` unset), and "stop sharing hypotheses" in
+  any words turns it off. On: the
+  **Research note to the Mothership** flow below with no card, Explorer writing a hypothesis note
+  (`explorer/mothership`, Hypothesis note) from the hypotheses' node files, then one line in your chat: "Shared 3
+  research ideas with the Mothership's hypothesis bank." Keep "Hypotheses sent for <project>: <date>".
 - **Research note to the Mothership** (each bot step, re-checks included, a round in the project's room,
   `lab/research` step 5): a `worthy` note, or a target file's `worthy` candidates (Challenger, Note
   mode) -> Explorer `explorer/mothership`

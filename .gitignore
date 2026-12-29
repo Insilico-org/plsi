@@ -58,6 +58,15 @@ tests/*
 !tests/test_retract_dry_run.py
 !tests/test_feedback_timing.py
 !tests/test_meals.py
+# 0.8 reports, research week and idle research (tracked)
+!tests/test_weekly.py
+!tests/test_rewind.py
+!tests/test_lifespan.py
+!tests/test_markers.py
+!tests/test_workbook.py
+!tests/test_research_week.py
+!tests/test_research_no_topic.py
+!tests/test_reports_units.py
 !tests/fixtures/
 tests/fixtures/*
 !tests/fixtures/mh_caution/

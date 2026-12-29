@@ -31,7 +31,7 @@ def notice(form: bool = False) -> dict[str, Any] | None:
     """The notice due, marked as told: what was not told yet, once a day; None when nothing is."""
     path, today = store.root() / INBOX_FILE, store.today()
     with store.locked(store.root()):
-        state = files.load_json(path) if path.is_file() else {}
+        state = files.load_json_or(path, {})
         told = dict(state.get("told") or {})
         if state.get("last_notice") == today:
             return None

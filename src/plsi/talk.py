@@ -21,7 +21,7 @@ def interview_path() -> Path:
 
 def _answered() -> dict[str, Any]:
     path = interview_path()
-    return files.load_json(path) if path.is_file() else {}
+    return files.load_json_or(path, {})
 
 
 def _needed() -> list[InterviewTopic]:

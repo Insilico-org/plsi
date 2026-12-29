@@ -16,6 +16,7 @@ from plsi.hlt import account
 from plsi.models import SourceRef, external_str
 from plsi.mothership import gate, scan
 from plsi.policy.ledger import is_verified
+from plsi.research import ledger
 from plsi.vocab import HltAction, SourceKind
 
 MAX_PAYLOAD = 1_000_000  # bytes; the server's own cap on a version
@@ -64,9 +65,10 @@ def _offer(o: dict[str, Any] | None) -> dict[str, Any] | None:
             "open_issues": o.get("open_issues"), "update": o.get("update") is True, "check": o.get("check") is True}
 
 
-def offers(instance: str, user_asked: bool = False, drug: str | None = None) -> dict[str, Any]:
-    """`plsi hlt offers --instance I [--user-asked] [--drug NAME]`: one item to research and one to review, at most
-    once a day unless the user asks. With --drug (a drug the user named): that drug's open item if this account may
+def offers(instance: str, user_asked: bool = False, drug: str | None = None, idle: bool = False) -> dict[str, Any]:
+    """`plsi hlt offers --instance I [--user-asked | --idle] [--drug NAME]`: one item to research and one to review,
+    at most once a day unless the user asks or a research run asks (`--idle`, once a run). While daily research is on, the day's work is the research run's
+    (`--idle`, `plsi.research.communal`) and the routine's card is refused (`HLT_IN_RESEARCH`). With --drug (a drug the user named): that drug's open item if this account may
     work on it now, else `why` not. Each offered item gets a point on the server, so asking is never free."""
     found = account.require(instance)
     if drug:
@@ -74,11 +76,18 @@ def offers(instance: str, user_asked: bool = False, drug: str | None = None) -> 
         return {"research": _offer(reply.get("research")), "review": _offer(reply.get("review")),
                 "why": _opt(reply.get("why")), "published": (reply.get("drug") or {}).get("published") is True, "external_text": True}
     today = now().date().isoformat()
-    if found.get("asked_on") == today and not user_asked:
+    if idle and ledger.is_off():
+        raise ValidationError("--idle is for a research run, and research is off", code="HLT_RESEARCH_OFF",
+                              hint="plsi hlt offers --instance <self> for the daily card")
+    if not (user_asked or idle) and not ledger.is_off():
+        raise ValidationError("daily research does the day's HLT work", code="HLT_IN_RESEARCH",
+                              hint="the routine's card waits until research is off; the user can still ask")
+    if found.get("asked_on") == today and not (user_asked or idle):
         raise ValidationError("HLT work was already asked for today", code="HLT_ASKED_TODAY",
                               hint="ask again tomorrow, or with --user-asked when the user asks for work")
     reply = _call(instance, "POST", "/offers", {}) or {}
-    account.update(instance, asked_on=today)
+    if not idle:  # idle research asks once a run (plsi.research.communal); the routine's day stays its own
+        account.update(instance, asked_on=today)
     return {"research": _offer(reply.get("research")), "review": _offer(reply.get("review")), "external_text": True}
 
 

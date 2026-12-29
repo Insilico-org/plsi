@@ -15,9 +15,10 @@ instance. Commands are listed in `src/plsi/life/commands.py` (`plsi init`, `inge
 | `ingest` | `plsi ingest` and `plsi retract`: the source readers, dedupe keys, the reconcile step (`--replace`), appends |
 | `revise` | `plsi revise`: a new version of one source document against what it said before |
 | `normalize` | unit spellings to UCUM, LOINC candidates (NLM Clinical Tables), RxNorm ingredients (`plsi.rxnav`) |
-| `apple` | an Apple Health export ZIP -> daily CSV rows; the Grok iPhone app's medications read -> medications with their schedule and logged adherence |
+| `apple` | an Apple Health export ZIP -> daily CSV rows (sleep per night, naps apart) and a workouts CSV; the Grok iPhone app's medications read -> medications with their schedule and logged adherence |
 | `daily` | `plsi wearables daily`: CSV exports of one app -> daily rows (repeats across exports once), read line by line; closed calendar months with their days |
-| `wearables` | the instance's lasting wearable store (`<instance>/wearables/`, private, never in a Mothership package): `keep`, the primary source per metric, `status` (last day per source, stopped syncs), `months` from the primary sources |
+| `wearables` | the instance's lasting wearable store (`<instance>/wearables/`, private, never in a Mothership package): `keep` (daily rows and workouts, each kept once), `workout_rows`, the primary source per metric, `status` (last day per source, stopped syncs), `series` (each metric's days from one source) and `tracked_days` for the reports, `months` from the primary sources |
+| `results` | how a recorded result reads wherever it is shown: its day, value, printed range, whether it is outside it, its group (lab, body, device) and name |
 | `meals` | `plsi meals`: the meal log (add, list, edit, delete) and a closed month's reported or computed intake as a `diet` CSV |
 | `foods` | `plsi meals food` and `compute`: a meal's nutrients for the user's portions from USDA FoodData Central (basis `computed`) |
 

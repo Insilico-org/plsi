@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from plsi.clinic import roster
-from plsi.clinic.patient import Patient, day, gather, med_status, name, outside, ref_range, series, value
+from plsi.clinic.patient import Patient, gather, med_status, name, series
+from plsi.life.results import day, outside, ref_range, value
 from plsi.clock import now
 from plsi.errors import warn
 from plsi.files import atomic_write_text

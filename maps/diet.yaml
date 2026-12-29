@@ -3,9 +3,9 @@ kind: plsi_map
 schema_version: 1
 id: diet
 title: Dietary intake
-map_version: 0.1.0
+map_version: 0.2.0
 claim_level: designed
-summary: Calendar-month means of daily energy, protein, fibre, sodium and total sugars intake, from a food diary, a nutrition app or the user's report.
+summary: Calendar-month means of daily energy, protein, carbohydrate, fat, fibre, sodium and total sugars intake, from a food diary, a nutrition app or the user's report.
 tags: [diet, nutrition, intake, food_log]
 coordinates:
 - id: energy_intake
@@ -51,6 +51,34 @@ coordinates:
     - {system: loinc, code: 81911-0, display: 'Protein intake/Body weight 24 hour Measured'}
     - {system: loinc, code: 80481-5, display: 'Soy protein intake 24 hour Measured'}
     - {system: loinc, code: 81906-0, display: 'High biological value protein intake 24 hour Measured'}
+  conversions:
+  - {from_unit: g, factor: 1, source: *day}
+  recency_days: 45
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: carbohydrate_intake
+  label: Carbohydrate intake (calendar-month mean of daily totals)
+  kind: measured
+  unit: g/d
+  accepts:
+    codes:
+    - {system: loinc, code: 9065-4, display: 'Carbohydrate intake 24 hour'}
+    - {system: loinc, code: 75296-4, display: 'Carbohydrate intake 24 hour Estimated'}
+    - {system: loinc, code: 81953-2, display: 'Carbohydrate intake 24 hour Measured'}
+  conversions:
+  - {from_unit: g, factor: 1, source: *day}
+  recency_days: 45
+  score_window_days: {before: 14, after: 45}
+  correspondence_type: terminology
+- id: fat_intake
+  label: Fat intake (calendar-month mean of daily totals)
+  kind: measured
+  unit: g/d
+  accepts:
+    codes:
+    - {system: loinc, code: 9072-0, display: 'Fat intake 24 hour'}
+    - {system: loinc, code: 75297-2, display: 'Fat intake 24 hour Estimated'}
+    - {system: loinc, code: 81952-4, display: 'Fat intake 24 hour Measured'}
   conversions:
   - {from_unit: g, factor: 1, source: *day}
   recency_days: 45

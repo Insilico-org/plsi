@@ -71,7 +71,7 @@ def _path(instance: str) -> Path:
 
 def _read(instance: str) -> list[dict[str, Any]]:
     path = _path(instance)
-    return files.load_json(path) if path.is_file() else []
+    return files.load_json_or(path, [])
 
 
 def _find(meals: list[dict[str, Any]], meal_id: str) -> int:

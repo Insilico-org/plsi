@@ -49,7 +49,8 @@ COMMANDS: dict[str, Cmd] = {
                    A("--dry-run", action="store_true")),
                   "ingest observations", ("plsi maps select --instance {instance}",), refresh=LivePage.CLINIC),
     "apple export": Cmd("plsi.life.apple:export",
-                        (A("--file", required=True, help="Apple Health export.zip (any size; streamed)"), A("--out", required=True, help="daily.csv path")),
+                        (A("--file", required=True, help="Apple Health export.zip (any size; streamed)"), A("--out", required=True, help="daily.csv path"),
+                         A("--workouts", help="also write the workouts to this CSV")),
                         "daily rows (date,metric,value,unit,source) from an Apple Health export, for wearables/import step 3"),
     "wearables daily": Cmd("plsi.life.daily:daily",
                            (A("--file", action="append", required=True, help="a CSV export of one app (repeat for more)"),
@@ -74,7 +75,9 @@ COMMANDS: dict[str, Cmd] = {
     "wearables keep": Cmd("plsi.life.wearables:keep",
                           (INSTANCE, A("--daily", dest="daily_file", required=True, help="a pull's daily.csv"),
                            A("--app", required=True, help="where it was pulled from, e.g. apple-health, google-health, "
-                                                          "open-wearables, or the exporting app")),
+                                                          "open-wearables, or the exporting app"),
+                           A("--workouts", help="a pull's workouts.csv (start,end,activity,duration_min,energy_kcal,"
+                                                "distance_km,avg_hr,source)")),
                           "add a pull's daily rows to the instance's lasting wearable store (a day pulled again replaces "
                           "the older one)", ("plsi wearables status --instance {instance}",)),
     "wearables primary": Cmd("plsi.life.wearables:primary",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-__all__ = ["BotRole", "HUBS", "PRIMARY_HUBS", "UserRole", "HandoffKind"]
+__all__ = ["HUBS", "PRIMARY_HUBS", "BotRole", "HandoffKind", "HypothesisSharing", "Invitation", "NoteSending", "UserRole"]
 
 
 class BotRole(StrEnum):
@@ -62,3 +62,26 @@ class HandoffKind(StrEnum):
     RESULT = "result"  # worker or hub -> the hub that sent the request
     QUESTION = "question"  # worker -> hub: for the user (only a hub asks the user)
     ANSWER = "answer"  # hub -> the asking worker: the user's answers
+
+
+class Invitation(StrEnum):
+    """An invitation the weekly report repeats until the user accepts or turns it off (`plsi team set
+    --invitation-off`), kept in team.json so it survives a bot's lost memory."""
+
+    MOTHERSHIP = "mothership"  # share health data with the Longevity Mothership
+    RESEARCH = "research"  # daily research at 5%
+
+
+class NoteSending(StrEnum):
+    """How research notes go to the Mothership (`plsi team set --research-notes`), kept in team.json."""
+
+    ASK = "ask"  # a card before each note
+    AUTO = "auto"  # a note Data Controller cleared goes without a card
+
+
+class HypothesisSharing(StrEnum):
+    """Whether hypotheses go to the Mothership's hypothesis bank (`plsi team set --hypotheses`), kept in team.json;
+    the name to credit is `hypotheses_credit` (none: no name)."""
+
+    SHARE = "share"
+    OFF = "off"

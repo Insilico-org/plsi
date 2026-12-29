@@ -173,3 +173,15 @@ def check(items: list[dict[str, Any]], report: Any = None) -> list[dict[str, str
         lists = {**dict.fromkeys(FINDINGS, partial(_finding, cited)), "limits": _text, "model_output": _model_output}
         out += [v for key, ok in lists.items() if key in item for v in _entries(item, key, n, ok)]
     return out
+
+
+def is_hypotheses(doc: dict[str, Any]) -> bool:
+    """A hypothesis note: every item `hypothesis_only`. The Mother files its accepted ones in the hypothesis bank."""
+    items = doc.get("items")
+    return isinstance(items, list) and bool(items) and all(
+        isinstance(i, dict) and i.get("evidence_class") == EvidenceClass.HYPOTHESIS_ONLY for i in items)
+
+
+def claim_key(claim: Any) -> str:
+    """A claim as compared for repeats: lower case, letters and digits only."""
+    return re.sub(r"[^0-9a-z]+", " ", str(claim).lower()).strip()

@@ -1,8 +1,11 @@
-"""Apple Health: `plsi apple export`, an export ZIP -> daily rows (date, metric, value, unit, source); and the Grok
+"""Apple Health: `plsi apple export`, an export ZIP -> daily rows (date, metric, value, unit, source) and workouts;
+and the Grok
 iPhone app's medications read -> observations (`plsi ingest --apple-medications`).
 
 export.xml is streamed straight out of the ZIP (nothing is extracted, so no member path is ever written) and only
-the record types a map uses are kept. One row per date, metric and source kind (watch, phone, cuff, scale or
+the record types a map uses are kept. Sleep is read as sessions (segments less than SLEEP_GAP_MIN apart), each
+dated by its wake-up day: sessions of SLEEP_MAIN_MIN or more are the night (`sleep_duration`), shorter ones naps
+(`nap_duration`); a day with only short sessions takes the longest as its night. One row per date, metric and source kind (watch, phone, cuff, scale or
 other); device and account names never leave this module. Months are `plsi wearables months`, the primary source
 per metric is the instance store's (`plsi.life.wearables`). No network calls.
 """
@@ -20,9 +23,9 @@ from typing import Any
 
 from plsi.errors import NotFound, ValidationError
 from plsi.files import sha256_file
-from plsi.life.daily import COLUMNS, write_rows
+from plsi.life.daily import COLUMNS, WORKOUT_COLUMNS, write_rows
 from plsi.life.importers import Imported
-from plsi.tuning import APPLE_WEEKDAYS_FROM
+from plsi.tuning import APPLE_WEEKDAYS_FROM, SLEEP_GAP_MIN, SLEEP_MAIN_MIN
 from plsi.vocab import (
     AppleDoseStatus,
     ClinicalStatus,
@@ -48,6 +51,9 @@ READINGS = {  # one row per reading, unit as recorded
 }
 SLEEP = "HKCategoryTypeIdentifierSleepAnalysis"
 ASLEEP = {f"HKCategoryValueSleepAnalysis{v}" for v in ("Asleep", "AsleepCore", "AsleepDeep", "AsleepREM", "AsleepUnspecified")}
+WORKOUT = "Workout"
+_TO_KM = {"km": 1.0, "m": 0.001, "mi": 1.609344, "yd": 0.0009144}
+_TO_KCAL = {"kcal": 1.0, "Cal": 1.0, "kJ": 1 / 4.184}
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}$")
 KIND_BY_TYPE = {  # an app that is neither the watch nor the phone, by what it records
     "HKQuantityTypeIdentifierBloodPressureSystolic": DeviceKind.CUFF,
@@ -92,12 +98,57 @@ def _merged_minutes(spans: list[tuple[datetime, datetime]]) -> float:
     return total / 60
 
 
-def daily_rows(zip_path: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """(rows, counts of skipped record types). Every app is its own source, so two apps of one kind are never added
-    together; sleep segments are merged per app and dated by wake-up day."""
+def _sleep_rows(spans: list[tuple[datetime, datetime]], source: str) -> list[dict[str, Any]]:
+    """One app's asleep segments -> per wake-up day its night (`sleep_duration`) and its naps (`nap_duration`)."""
+    sessions: list[list[tuple[datetime, datetime]]] = []
+    for span in sorted(spans):
+        if sessions and (span[0] - max(b for _, b in sessions[-1])).total_seconds() <= SLEEP_GAP_MIN * 60:
+            sessions[-1].append(span)
+        else:
+            sessions.append([span])
+    by_day: dict[str, list[float]] = defaultdict(list)
+    for session in sessions:
+        by_day[max(b for _, b in session).date().isoformat()].append(_merged_minutes(session))
+    rows = []
+    for day, minutes in by_day.items():
+        night = sum(m for m in minutes if m >= SLEEP_MAIN_MIN) or max(minutes)
+        rows += [{"date": day, "metric": metric, "value": v, "unit": "min", "source": source}
+                 for metric, v in (("sleep_duration", night), ("nap_duration", sum(minutes) - night)) if v > 0]
+    return rows
+
+
+def _amount(value: str | None, unit: str | None, table: dict[str, float]) -> float | None:
+    return round(float(value) * table[unit], 3) if value and unit in table else None
+
+
+def _workout(el: ET.Element, source: str) -> dict[str, Any] | None:
+    """A Workout element -> one row of WORKOUT_COLUMNS; distance in km, energy in kcal, local times as written."""
+    start, end = _time(el.get("startDate")), _time(el.get("endDate"))
+    if not start or not end:
+        return None
+    stats = {s.get("type", "").removeprefix("HKQuantityTypeIdentifier"): s.attrib for s in el.iter("WorkoutStatistics")}
+    distance = next((s for k, s in stats.items() if k.startswith("Distance")), {})
+    energy = stats.get("ActiveEnergyBurned", {})
+
+    return {"start": start.isoformat(), "end": end.isoformat(),
+            "activity": re.sub(r"(?<!^)(?=[A-Z])", " ", el.get("workoutActivityType", "").removeprefix(
+                "HKWorkoutActivityType")).capitalize() or "Workout",
+            "duration_min": round((end - start).total_seconds() / 60, 1),
+            "energy_kcal": _amount(energy.get("sum") or el.get("totalEnergyBurned"),
+                                  energy.get("unit") or el.get("totalEnergyBurnedUnit"), _TO_KCAL),
+            "distance_km": _amount(distance.get("sum") or el.get("totalDistance"),
+                                  distance.get("unit") or el.get("totalDistanceUnit"), _TO_KM),
+            "avg_hr": round(float(stats["HeartRate"]["average"])) if stats.get("HeartRate", {}).get("average") else None,
+            "source": source}
+
+
+def daily_rows(zip_path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
+    """(daily rows, workouts, counts of skipped record types). Every app is its own source, so two apps of one kind
+    are never added together."""
     sums: dict[tuple[str, str, str, str], float] = defaultdict(float)
     means: dict[tuple[str, str, str, str], list[float]] = defaultdict(list)
-    sleep: dict[tuple[str, tuple[str, str]], list[tuple[datetime, datetime]]] = defaultdict(list)
+    sleep: dict[tuple[str, str], list[tuple[datetime, datetime]]] = defaultdict(list)
+    workouts: list[tuple[tuple[str, str], dict[str, Any]]] = []
     readings: dict[tuple[str, str, str, str, tuple[str, str]], None] = {}  # blood pressure is listed twice (in its Correlation too)
     skipped: dict[str, int] = defaultdict(int)
     sources: set[tuple[str, str]] = set()  # (app name, kind); names never leave this function
@@ -109,6 +160,12 @@ def daily_rows(zip_path: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
                     root = el
                     if el.tag != "HealthData":
                         raise ValidationError("export.xml is not an Apple Health export", code="APPLE_EXPORT_FORMAT")
+                if event == "end" and el.tag == WORKOUT:
+                    if (row := _workout(el, "")) is not None:
+                        sources.add(src := _source(dict(el.attrib)))
+                        workouts.append((src, row))
+                    root.clear()
+                    continue
                 if event == "start" or el.tag != "Record":
                     continue
                 rec = dict(el.attrib)
@@ -120,7 +177,7 @@ def daily_rows(zip_path: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
                         skipped["sleep:" + rec.get("value", "").removeprefix("HKCategoryValueSleepAnalysis")] += 1
                     elif start and end and end > start:
                         sources.add(src)
-                        sleep[(end.date().isoformat(), src)].append((start, end))
+                        sleep[src].append((start, end))
                     continue
                 try:
                     value = float(rec.get("value", ""))
@@ -146,10 +203,10 @@ def daily_rows(zip_path: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
     rows = [{"date": t[:10], "metric": m, "value": float(v), "unit": u, "source": label[s]} for t, m, v, u, s in readings]
     rows += [{"date": d, "metric": m, "value": v, "unit": u, "source": label[s]} for (d, m, u, s), v in sums.items()]
     rows += [{"date": d, "metric": m, "value": sum(v) / len(v), "unit": u, "source": label[s]} for (d, m, u, s), v in means.items()]
-    rows += [{"date": d, "metric": "sleep_duration", "value": _merged_minutes(sp), "unit": "min", "source": label[s]}
-             for (d, s), sp in sleep.items()]
+    rows += [r for s, spans in sleep.items() for r in _sleep_rows(spans, label[s])]
     rows.sort(key=lambda r: (r["date"], r["metric"], r["source"]))
-    return rows, dict(skipped)
+    done = sorted(({**w, "source": label[s]} for s, w in workouts), key=lambda w: w["start"])
+    return rows, done, dict(skipped)
 
 
 def _labels(sources: set[tuple[str, str]]) -> dict[tuple[str, str], str]:
@@ -162,21 +219,24 @@ def _labels(sources: set[tuple[str, str]]) -> dict[tuple[str, str], str]:
     return out
 
 
-def export(file: str, out: str) -> dict[str, Any]:
-    """Write the daily rows to `out` (CSV: date,metric,value,unit,source). Returns {out, sha256 (of the ZIP, for
-    origin.file_sha256), rows, metrics (per metric the row count by source kind), first, last, skipped_types (the
-    record types not read, names and counts only)}."""
+def export(file: str, out: str, workouts: str | None = None) -> dict[str, Any]:
+    """Write the daily rows to `out` (date,metric,value,unit,source), with `workouts` the workouts there. Returns {out,
+    sha256 (of the ZIP, for origin.file_sha256), rows, metrics (per metric the row count by source kind), first, last,
+    workouts (count), skipped_types (the record types not read, names and counts only)}."""
     path = Path(file)
     if not path.is_file():
         raise NotFound(f"input file not found: {path.name}", code="FILE_NOT_FOUND")
-    rows, skipped = daily_rows(path)
+    rows, done, skipped = daily_rows(path)
     sha = sha256_file(path)
     write_rows(Path(out), COLUMNS, ({**r, "value": f"{r['value']:.6g}"} for r in rows))
+    if workouts:
+        write_rows(Path(workouts), WORKOUT_COLUMNS, done)
     metrics: dict[str, Counter[str]] = defaultdict(Counter)
     for r in rows:
         metrics[r["metric"]][r["source"]] += 1
     return {"out": out, "sha256": sha, "rows": len(rows), "metrics": {m: dict(k) for m, k in metrics.items()},
-            "first": rows[0]["date"] if rows else None, "last": rows[-1]["date"] if rows else None, "skipped_types": skipped}
+            "first": rows[0]["date"] if rows else None, "last": rows[-1]["date"] if rows else None, "workouts": len(done),
+            "skipped_types": skipped}
 
 
 def _schedule(doses: list[dict[str, Any]], days: int) -> dict[str, Any] | None:

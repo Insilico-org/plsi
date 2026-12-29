@@ -13,6 +13,7 @@ a maintainer adds it to the file for its kind.
 
 ## When to use
 
+- **Hypothesis note:** PLSI forwards a project's hypotheses for the Mothership's hypothesis bank (below).
 - **Contribute:** PLSI forwards a research note (`research-note_*.md`, `lab/session`), a target file (`targets_*.md`, its top candidates Challenger found `worthy`, one item each) or a
   physician registry update from PLSI Navigator (`navigator/physicians`). A research note goes by the user's Grok
   email, signed by their address, and needs no join. A registry update goes under the user's install token, which
@@ -144,6 +145,19 @@ own chat, so name it in your post and never ask it in the room.
    note is sent by PLSI from the user's Grok email (PLSI drafts the email); Data Controller sends an approved
    registry update and PLSI tells the user the receipt. A rejection comes back through PLSI:
    rewrite the file as it says and return it again.
+
+## Hypothesis note
+
+PLSI asks for one from a project's hypothesis node files (`lab/flows`, Hypothesis bank). A `plsi_research_note`
+whose every item is a hypothesis: `question` its question, `claim` the hypothesis as one general, testable
+sentence (about people or a model organism, never about the user or their record), `grade` "Speculative",
+`evidence_class` `hypothesis_only`, `falsified_by` its `if_false`, `next_step` the test that would settle it, the
+findings that led to it as `support` with their verified ids in `sources` (none: no sources), `tags` and
+`hallmarks`; `method` "Hypotheses from a PLSI research run"; `credit` `{"publish": false}`, with `contributor` the
+name PLSI gives (none: no `contributor`), `project` the project's card, and `hypotheses` the node name behind each
+item, in order (kept here, never sent). At most 5 items. Then steps 4-6. `HYPOTHESIS_REPEATED` or
+`HYPOTHESIS_PERSONAL` from `plsi mothership note`: drop the items it names and run it again; none left: return
+"Nothing new" and no file.
 
 ## A published project: track it and grow its team
 

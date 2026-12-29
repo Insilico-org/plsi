@@ -143,7 +143,7 @@ PandaOmics key — say in one line that it will use the free sources and skip st
    - what would prove it wrong, in one line;
    - "PandaOmics Agent runs used: <m> of <n>", with each timed-out run's link (budget 0: no line);
    - with Share not on the card, why, in one line: Challenger's main objection in plain words (`not yet`), what
-     the note repeats (`not worth`), or "PLSI Explorer is not on the team"; never only "nothing was submitted".
+     the note repeats (`not worth`); never only "nothing was submitted".
    Then ONE card "What next?": Dig deeper (up to <n> more runs; budget 0: "Dig deeper") / Share it with the
    Longevity Mothership (only when Challenger's Note mode said `worthy` and Explorer is on the team) / Fix it and
    check again (on `not yet`: revise against the objections and back to Challenger; `worthy` brings Share) / "Add
@@ -205,9 +205,9 @@ PandaOmics key — say in one line that it will use the free sources and skip st
      Explorer's result says hidden pictures were removed, add one line: "I removed <n> picture(s) hidden in the
      text; the Mothership takes no pictures. The text is unchanged." Then ONE
      card "Send this note to the Longevity Mothership?": Send / Send, and don't ask for later notes / Edit / Don't
-     send. "Send, and don't ask for later notes": keep "Research notes: send without asking" in your permanent memory
-     and go on as Send. With it kept, a note Data Controller cleared goes without this card: the same lines, then
-     "Sending it now (you chose not to be asked; say 'ask me before sending notes' to change that)", and on as Send;
+     send. "Send, and don't ask for later notes": `plsi team set --research-notes auto` and go on as Send. With
+     `research_notes: auto` in `plsi team show`, a note Data Controller cleared goes without this card: the same lines, then
+     "Sending it now (you chose not to be asked; say 'ask me before sending notes' to change that: `--research-notes ask`)", and on as Send;
      a note it did not clear still comes back to the user as before. Send: copy each file it gives
      unchanged into your `attachments/` folder (outgoing mail only; files sent in go to `<PLSI_HOME>/inbox/`):
      `attachment` as `research-note_<topic>_<YYYYMMDD>.json`, `report` as `report_<topic>_<YYYYMMDD>.md`, `bundle`

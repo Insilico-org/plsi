@@ -99,7 +99,7 @@ get scored; a regimen the user wants to try then goes through the Plan flow.
    effect: the item stays flat for that regimen and says "no sourced effect".
 3. **Compute, never by hand:** a measurement (weight, a marker) with `plsi calc course` (start = the latest
    recorded value from `state show`; one scenario per regimen); lifespan with `plsi calc survival` (age, sex and country from the
-   instance's subject, `plsi status`; no country recorded: ask PLSI in a `question`; the bundled UN WPP 2024 snapshot covers USA, China and Costa Rica; for any other country
+   instance's subject, `plsi status`; no country recorded: the World's table, `"country": "WLD"`; the bundled UN WPP 2024 snapshot covers USA, China and Costa Rica; for the World or any other country
    download the latest WPP single-age life table CSV for the person's sex once (`plsi refs show un_wpp`, download
    centre, "Life_Table_Complete", estimates) into `<PLSI_HOME>/data/` and give it as `un_wpp.file`; other tables as
    `q` rows from a `base_rate` reference, with that id as `source`). Several effects on

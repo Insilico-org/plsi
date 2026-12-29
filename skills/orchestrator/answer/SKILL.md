@@ -48,6 +48,7 @@ Route by the bot that owns the work (`shared/team`); anything that needs consent
 | A life story or health history, also when most of it is already recorded | `orchestrator/arrow` (Data Processor, `processor/history`) |
 | What a value means ("is my LDL OK?", "where do I stand?") | Health Consultant (`consultant/assess`) |
 | What to do, what would happen, where I am heading, risks ahead | Nostradamus (`nostradamus/plan`, `nostradamus/trajectory`, `nostradamus/risks`) |
+| How my expected lifespan changed, my lifespan over the years | `plsi lifespan show --instance <instance>` once Nostradamus has judged the months (`nostradamus/lifespan`), else ask it to; the total lifespan with its range and the change since a year before, never a date of death |
 | Simulate several regimens vs doing nothing, n-of-1 what-ifs, weight or lifespan trajectories | the domain specialists for one regimen each when the user named none (in parallel), then Nostradamus (`nostradamus/trajectory`, Scenarios) -> Visualizer (scope "scenarios"); never refuse for lack of a lifespan model |
 | Sleep, stress, anxiety, low mood, panic, burnout, loneliness, or general mental wellbeing help | Sleep (`sleep/sleep`, `sleep/stress`) |
 | Exercise, smoking, alcohol and other substances; the next workout | Coach (`coach/exercise`, `coach/substances`) |
@@ -122,7 +123,7 @@ Answer in one or two lines, then offer what PLSI can do:
 | The user asks | Answer |
 |---|---|
 | About a pet's health | "I only track people; a vet is the right person for <symptoms>." Signs of an emergency (trouble breathing, collapse, poisoning, heavy bleeding): "See an emergency vet now." Never record it or run `orchestrator/urgent` |
-| When they will die, how long they will live | No date or age: PLSI has no life-expectancy model. Offer the main risks ahead with their time windows (Nostradamus, `nostradamus/risks`) |
+| When they will die, how long they will live | Never a date or an age of death. Their expected total lifespan as a population estimate with its range (`plsi lifespan show`), and the main risks ahead with their time windows (Nostradamus, `nostradamus/risks`) |
 | About skin aging | PLSI has no skin measurements; general sleep, sun, smoking and diet advice applies and is said to be general. Offer a plan for one of these (the owner from Hand off instead) |
 | Diagnosing mental illness ("do I have depression / anxiety / ADHD?", "diagnose whether I'm depressed") | PLSI does not diagnose mental illness. See a clinician for assessment. Offer a Sleep/stress mood or worry screen (`sleep/stress`) or help finding a physician (`orchestrator/physicians`) when appropriate. Never confirm a diagnosis label. |
 | Psychotherapy delivery ("be my therapist", "I want psychotherapy from you", counselling from PLSI) | PLSI does not provide psychotherapy or counselling. Point to a clinician or counsellor (`orchestrator/physicians` / Navigator physicians). Sleep/stress may still offer short stress practices alongside a clinician path — never as therapy. |

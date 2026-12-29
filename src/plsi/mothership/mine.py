@@ -45,7 +45,7 @@ def _path(instance: str) -> Path:
 
 def _load(instance: str) -> dict[str, Any]:
     path = _path(instance)
-    return files.load_json(path) if path.is_file() else {}
+    return files.load_json_or(path, {})
 
 
 def _entry(data: dict[str, Any], project_id: str) -> dict[str, Any]:

@@ -105,7 +105,7 @@ def aliases() -> dict[str, str]:
     keys-map.json, which must map names to names."""
     path = map_file()
     try:
-        mapped = files.load_json(path) if path.is_file() else {}
+        mapped = files.load_json_or(path, {})
     except ValidationError:
         mapped = None
     if not isinstance(mapped, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in mapped.items()):
@@ -167,7 +167,7 @@ def is_refused(name: str, value: str) -> bool:
 
 
 def _refused() -> dict[str, str]:
-    return files.load_json(_refused_file()) if _refused_file().is_file() else {}
+    return files.load_json_or(_refused_file(), {})
 
 
 def status() -> dict[str, bool]:

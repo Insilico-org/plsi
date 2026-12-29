@@ -17,6 +17,7 @@ documents, the clocks and the calculators. Commands are listed in `src/plsi/comm
 | `bioage` | blood PhenoAge for a dashboard: the age, each marker's share, a what-if |
 | `calc` | `calc convert`, `calc place`, `calc derive` |
 | `ranges`, `course`, `survival` | `calc range`, `calc course`, `calc survival` (with the bundled UN WPP 2024 snapshot in `data/`) |
+| `cohort` | how many people born worldwide in the user's birth year they have outlived (from the UN WPP World tables the agent downloads into `<PLSI_HOME>/data/`) |
 | `protocol` | the handoff messages between bots (`state show`, `handoff check`) |
 
 Rules:

@@ -23,8 +23,16 @@ direction worth writing up, that is the user's decision (step 3).
 1. **Turn it on.** **What to research** and **how much it may spend** are the user's, and an unattended run cannot
    ask (its later questions reach the user through the inbox, step 8), so both are agreed here.
 
+   **From the weekly invitation** (a `request` "Daily research on at 5%, from the weekly invitation": the user's
+   Yes is both decisions): no cards. `plsi research budget --share 5` and no topic: until the user names one, each
+   day's share goes to HLT (`orchestrator/hlt` step 7). Tell the user in one line: "Research is on. Until you give
+   me a question of your own, I'll spend it helping build HLT, the community encyclopedia of lifespan compounds." `plsi team set --research-notes auto --hypotheses share
+   --hypotheses-credit none` (`lab/research` step 5, `lab/flows` Hypothesis bank): what research finds goes to the
+   Mothership from the user's Grok email without a card. "Stop spending compute on research" in any words is Off
+   (below, `--share 0`); "stop sharing" turns only the sharing off (`--research-notes ask --hypotheses off`).
+
    - **The share** comes from the user's words ("5% a day") or ONE card "How much may research use each day?",
-     which states what that comes to over a week:
+     which states what that comes to over a week (5% recommended):
 
      | | |
      |---|---|
@@ -75,9 +83,9 @@ direction worth writing up, that is the user's decision (step 3).
      Show ONE card "What should your daily research work on?" with three, **at least one personal and one from the
      field**, each as a curious non-scientist would ask it ("Could <the drug you started> be what is breaking your
      sleep?", not "adverse effects of <compound class> on sleep continuity"). A typed answer is allowed.
-     Dismissed, or left to you ("you decide"): take the top candidate, prefer a personal one when the record has
-     anything to offer, and say in one line which you took and that it can be changed at any time. Never leave
-     a project with no topic.
+     Left to you ("you decide"): take the top candidate, prefer a personal one when the record has anything to
+     offer, and say in one line which you took and that it can be changed at any time. Dismissed or unanswered:
+     pick nothing; the day's share goes to HLT until the user chooses (`orchestrator/hlt` step 7).
 
      The same card ends any discovery the user asks for ("plsi research discover", "find questions about
      <subject>"): run `propose` too, so one option is personal, and never answer with a list. With a topic active
@@ -160,7 +168,7 @@ direction worth writing up, that is the user's decision (step 3).
    first move. Read where that project stands (`plsi research project --show <id>`), nothing from another
    project's chat. A stop instead (`busy`: another run is open; `stray`: a duplicate start; `rest`: the day's
    target is spent, research is Off, the meter needs the user, or the day has not started; `idle`: nothing to work
-   on) ends the run with nothing posted. Otherwise run `lab/run` with `--project <id>` on thread
+   on) ends the run with nothing posted; `communal: "hlt"` is `orchestrator/hlt` step 7. Otherwise run `lab/run` with `--project <id>` on thread
    `research-<project>-<date>`: it works move by move for about the run's time box and **never stops before code
    says stop**. A `headroom` stop means the week, not the day, is nearly gone (research always leaves the user a
    tenth of it); tell it in those words when the user asks, with `lab/run`'s line that research uses only the
@@ -251,8 +259,7 @@ direction worth writing up, that is the user's decision (step 3).
 
    **Never pick the continuation yourself** while the user can answer. While the cards are unanswered the project
    stops for the day, its part goes to the other projects, and the inbox says it needs the user. Still unanswered
-   on a later day: that project's run gets `no_topic` and takes the top candidate (`lab/run`); the Mothership card
-   stays open.
+   on a later day: the project still waits and its share goes to HLT; the Mothership card stays open.
 
 6. **Reframing, before switching.** When the research has learned that the question itself was wrong (a move
    says so in `open`, or the user does):

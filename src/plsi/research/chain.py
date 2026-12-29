@@ -7,16 +7,14 @@ runs.jsonl (runs.py); the scheduled check is watchdog.py."""
 
 from __future__ import annotations
 
-import math
 from collections import Counter
 from datetime import date, timedelta
 from typing import Any
 
 from plsi import files, keys, net
 from plsi.errors import NetworkError, UsageError, ValidationError
-from plsi.research import findings, inbox, ledger, loop, projects, runs, store
-from plsi.research.tuning import (KICK_TIMEOUT_S, OPEN_RUN_STALE_MIN, RUN_CAP_MIN, QUOTA_CAP, RUN_CAP_MULTIPLE,
-                                 RUN_MINUTES)
+from plsi.research import communal, findings, inbox, ledger, loop, projects, runs, store
+from plsi.research.tuning import KICK_TIMEOUT_S, OPEN_RUN_STALE_MIN, QUOTA_CAP, RUN_MINUTES
 from plsi.vocab.research import KickSource, ProjectStatus, ResearchLogEvent, RunEvent, RunRest
 
 NOTHING = "end this run here and post nothing"
@@ -25,15 +23,18 @@ HOOK_URL, HOOK_KEY = "PLSI_RESEARCH_HOOK_URL", "PLSI_RESEARCH_HOOK_KEY"
 
 
 def run(start: bool = False, end: bool = False, usage: float | None = None, kick: str | None = None,
-        rid: str | None = None) -> dict[str, Any]:
-    """`research run --start [--kick <body>]` or `--end --run <id>`, each at a meter reading."""
+        rid: str | None = None, contributed: int | None = None) -> dict[str, Any]:
+    """`research run --start [--kick <body>]` or `--end --run <id> [--contributed N]`, each at a meter reading."""
     if kick is not None and not start:
         raise UsageError("--kick goes with --start", hint="plsi research run --start --usage <U> --kick '<body>'")
     if start == bool(rid):
         raise UsageError("--run goes with --end, and only there: the id --start gave this run",
                          hint="plsi research run --end --run <id> --usage <U>")
+    if contributed is not None and (start or contributed < 0):
+        raise UsageError("--contributed goes with --end of a communal run: the tasks handed over, 0 or more",
+                         code="BAD_CONTRIBUTED", hint=communal.END_WITH.format(run="<id>"))
     usage = ledger.reading(usage)
-    return renewal(start_run(usage, *_source(kick)) if start else _end(str(rid), usage), usage)
+    return renewal(start_run(usage, *_source(kick)) if start else _end(str(rid), usage, contributed or 0), usage)
 
 
 def renewal(out: dict[str, Any], usage: float) -> dict[str, Any]:
@@ -152,24 +153,26 @@ def hard_stop(usage: float) -> tuple[RunRest, str] | None:
     return None
 
 
-def work(lines: list[dict[str, Any]]) -> dict[str, Any] | tuple[RunEvent, RunRest | None, str]:
-    """The pick (`ledger.pick_next`) for the next run, else the stop that ends the day: `idle` when nothing is
-    left to work on, a `rest` when today's target is spent (a day not opened yet still has all of it)."""
+def work(lines: list[dict[str, Any]]) -> dict[str, Any] | tuple[RunEvent, RunRest | None, str] | None:
+    """The pick (`ledger.pick_next`) for the next run, None for a communal run (no project has an active topic),
+    else the stop that ends the day: `idle` when research is off, a `rest` when today's target is spent (a day
+    not opened yet still has all of it)."""
     pick = ledger.pick_next(runs.last_runs(lines))
-    if pick is None:
+    if pick is None and not communal.available(lines):
         return RunEvent.IDLE, None, "nothing is left to work on today"
     budget = ledger.state()
-    if budget.get("day") == store.today() and (
-            pick["part"]["project_remaining"] <= 0 or float(budget["allocated"]) - float(budget["spent"]) <= 0):
+    # a communal run has no project part of the day's target: only the day's total can be spent
+    mine = pick["part"]["project_remaining"] if pick else 1
+    if budget.get("day") == store.today() and (mine <= 0 or float(budget["allocated"]) - float(budget["spent"]) <= 0):
         return RunEvent.REST, RunRest.TARGET, "the day's target is spent"
     return pick
 
 
 def _ended_today(lines: list[dict[str, Any]]) -> tuple[RunRest, str] | None:
-    """Today's run cap or two empty runs ended the day: only a user's new work starts another run."""
+    """Two empty runs ended the day: only a user's new work starts another run."""
     for line in reversed(runs.of_day(lines, RunEvent.REST, store.today())):
-        if line.get("why") in (RunRest.CAP, RunRest.NOTHING_SAVED):
-            return RunRest(line["why"]), "the chain already ended today: " + str(line["why"]).replace("_", " ")
+        if line.get("why") == RunRest.NOTHING_SAVED:
+            return RunRest.NOTHING_SAVED, "the chain already ended today: nothing saved"
     return None
 
 
@@ -200,6 +203,8 @@ def start_run(usage: float, source: KickSource, asked: str | None = None) -> dic
         pick = work(lines)
         if isinstance(pick, tuple):
             return {**_stop(pick[0], rid, source, pick[2], pick[1], usage=usage), "then": NOTHING}
+        if pick is None:
+            return communal.start(rid, source, usage)
         pid = pick["project"]["id"]
         runs.log(RunEvent.START, rid, source, project=pid, usage=usage, day=store.today())
     return {"run": rid, "source": str(source), "project": pick["project"],
@@ -210,7 +215,7 @@ def start_run(usage: float, source: KickSource, asked: str | None = None) -> dic
                     f"{END_WITH.format(run=rid)}"}
 
 
-def _settle(started: dict[str, Any], usage: float, most: float | None = None) -> dict[str, Any]:
+def _settle(started: dict[str, Any], usage: float, most: float | None = None, contributed: int = 0) -> dict[str, Any]:
     """Charge the rise since the last reading (at `most` this much: the rest is rebased as not research) and spread
     it over the moves this run saved without a reading of their own: one `run` line in each topic it touched. A run
     that saved none puts the whole rise on one topic of its project, like an unsaved reading. A fallen reading
@@ -222,6 +227,8 @@ def _settle(started: dict[str, Any], usage: float, most: float | None = None) ->
         ledger.rebase(usage)
     else:
         rise = ledger.charge(usage)["delta"]
+    if started.get("communal"):
+        return communal.settle(rise, contributed, day)
     directory = projects.folder(started["project"])
     saved = {d.name: [line for line in files.read_jsonl(d / store.LOG_FILE) if line.get("move") and
                       line.get("run") == rid] for d in store.topic_dirs(directory)}
@@ -249,7 +256,8 @@ def _settle(started: dict[str, Any], usage: float, most: float | None = None) ->
 
 
 def _ended(started: dict[str, Any], usage: float, settled: dict[str, Any], **fields: Any) -> None:
-    runs.log(RunEvent.END, started["run"], started.get("source"), project=started.get("project"), usage=usage,
+    runs.log(RunEvent.END, started["run"], started.get("source"), project=started.get("project"),
+             communal=started.get("communal"), usage=usage,
              day=settled["day"], rise=settled["rise"], moves=settled["moves"], **fields)
 
 
@@ -264,7 +272,7 @@ def _room_line(title: str, settled: dict[str, Any]) -> str:
             f"{settled['rise'] or 0}% of the week. The findings doc is updated.")
 
 
-def _end(rid: str, usage: float) -> dict[str, Any]:
+def _end(rid: str, usage: float, contributed: int = 0) -> dict[str, Any]:
     """End the run named: one already ended (a later start counted it as dead) is a `stray` and settles nothing.
     The next run is asked for before the doc is rebuilt, so nothing after the end can leave the chain stopped."""
     with store.locked(store.root()):
@@ -277,9 +285,18 @@ def _end(rid: str, usage: float) -> dict[str, Any]:
         if any(line.get("event") == RunEvent.END and line.get("run") == rid for line in lines):
             return {**_stop(RunEvent.STRAY, rid, started.get("source"),
                             "this run was already ended: a later run counted it as dead"), "then": NOTHING}
-        settled = _settle(started, usage)
+        if contributed and not started.get("communal"):
+            raise UsageError("--contributed counts a communal run's tasks; this run worked a project",
+                             code="NOT_COMMUNAL", hint=END_WITH.format(run=rid))
+        settled = _settle(started, usage, contributed=contributed)
         _ended(started, usage, settled)
     after = _after(rid, usage)
+    if started.get("communal"):
+        done = communal.batch(runs.read(), contributed)
+        return {"run": rid, "communal": started["communal"], "charged": settled, "hlt": done, "next": after,
+                "then": ("post nothing now; when this task's outcome comes, the HLT summary and card "
+                         "(orchestrator/hlt step 7)" if done["summary_due"] else "post nothing") +
+                        (f"; then {after['then']}" if after.get("then") else "; then stop")}
     meta = projects.resolve(started["project"])
     doc = findings.rebuild(projects.folder(meta["id"]))
     notice = inbox.notice(form=True)
@@ -292,25 +309,20 @@ def _end(rid: str, usage: float) -> dict[str, Any]:
 
 
 def _after(ended: str, usage: float) -> dict[str, Any]:
-    """Ask for the next run while the day's target is not spent, work remains, the day's run cap is not reached
-    and the last two runs were not both empty; else the chain rests until the next day."""
+    """Ask for the next run while the day's target is not spent, work remains and the last two runs were not both
+    empty; else the chain rests until the next day."""
     today, lines = store.today(), runs.read()
     halt = hard_stop(usage)
     ends = runs.of_day(lines, RunEvent.END, today)[-2:]
-    # moves only: a meter read in whole percents shows no rise for most good runs; the run cap bounds the rest
+    # moves only: a meter read in whole percents shows no rise for most good runs
     if not halt and len(ends) == 2 and all(not e.get("moves") for e in ends):
         halt = RunRest.NOTHING_SAVED, "two runs in a row saved nothing"
-    expected = float(ledger.state()["allocated"]) / runs.run_cost(lines)  # runs the day's target pays for
-    cap = max(RUN_CAP_MIN, math.ceil(round(RUN_CAP_MULTIPLE * expected, 6)))
-    if not halt and len(runs.of_day(lines, RunEvent.START, today)) >= cap:
-        halt = RunRest.CAP, f"today took {cap} runs, the most its target allows"
     if not halt and _early():  # the run crossed into a new day before its start hour
         halt = RunRest.EARLY, "the next day starts at the user's start hour"
     if halt:
         out = _stop(RunEvent.REST, ended, KickSource.CHAIN, halt[1], halt[0], usage=usage)
         return {**out, "then": QUOTA_THEN} if halt[0] == RunRest.QUOTA else out
-    pick = work(lines)
-    if isinstance(pick, tuple):
+    if isinstance(pick := work(lines), tuple):
         return _stop(pick[0], ended, KickSource.CHAIN, pick[2], pick[1], usage=usage)
     asked = ask(KickSource.CHAIN)
     if asked and asked["kicked"]:

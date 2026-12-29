@@ -39,9 +39,10 @@ the user for an export file while one is connected. A pull refused for an expire
    - **Google Health** (no Open Wearables): pull with `wearables/google-health`, then continue here with its daily
      rows. **Apple Health** (Grok Bot's iPhone connection, or P.R.O.): pull with `wearables/apple-health`, the same way. A source already linked to Open Wearables is read there only, never pulled twice.
    - **Apple Health export** (`export.zip`, any size): never open it yourself; `plsi apple export --file <zip>
-     --out <PLSI_HOME>/work/<thread>/daily.csv` streams it into daily rows (`date,metric,value,unit,source`, the
+     --out <PLSI_HOME>/work/<thread>/daily.csv --workouts <PLSI_HOME>/work/<thread>/workouts.csv` streams it into daily rows (`date,metric,value,unit,source`, the
      source a kind: watch, phone, cuff, scale or other, numbered when one kind has several apps) and lists the record
-     types it did not read. An export too big to attach in chat comes through the user's Drive, the route
+     types it did not read. Sleep comes as sessions dated by the wake-up day: the night (`sleep_duration`) and naps
+     (`nap_duration`) apart; the workouts go to their own file. An export too big to attach in chat comes through the user's Drive, the route
      `orchestrator/conduct` (Files back to the user) uses for large files.
    - **Export file:** open only the inbox path; list metrics, units, time zone, date range and sampling. A CSV
      export (any size, and every file of one app at once: never ask the user to split or batch it) becomes daily rows
@@ -65,8 +66,13 @@ the user for an export file while one is connected. A pull refused for an expire
    daily` returned.
 
    ```bash
-   plsi wearables keep --instance <instance> --daily <PLSI_HOME>/work/<thread>/daily.csv --app <app>
+   plsi wearables keep --instance <instance> --daily <PLSI_HOME>/work/<thread>/daily.csv --app <app> \
+     [--workouts <PLSI_HOME>/work/<thread>/workouts.csv]
    ```
+
+   Workouts from another source: write them as `start,end,activity,duration_min,energy_kcal,distance_km,avg_hr,
+   source` (local times with their offset, the source a kind); a workout with the same start, activity and duration
+   is kept once.
 
 3. **Only what a map uses.** Record only the metrics an installed map has a coordinate for (`plsi maps show
    sleep_activity`, `cardiometabolic`, any user map); everything else (active energy, stand,
@@ -98,7 +104,8 @@ the user for an export file while one is connected. A pull refused for an expire
    **One source per metric** (the rule every wearables skill follows). A watch, a phone and the apps (Google Health,
    Apple Health, Open Wearables, export files) often carry the same device's data, and their months differ a
    little, so `plsi ingest` does not see them as duplicates; never add or average them. Each metric has ONE primary
-   source, stored with the instance: the device worn at night for sleep, resting heart rate and HRV, the watch for
+   source, stored with the instance: a sleep app (kind `other`) over the watch for sleep, else the device worn at
+   night for sleep, resting heart rate and HRV, the watch for
    steps and exercise minutes, else the phone. `plsi wearables months` refuses a metric with two sources and no
    primary (`PRIMARY_REQUIRED`, its sources in `violations`): one clear choice by that rule is set at once, an
    unclear one goes in the step's `question` (per metric, its sources). Months come from the primary only; the

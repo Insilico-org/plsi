@@ -149,7 +149,7 @@ def _secret(instance: str, found: dict[str, str]) -> str:
 
 def enrollment(instance: str) -> dict[str, Any] | None:
     path = _enrollment_path(instance)
-    return files.load_json(path) if path.is_file() else None
+    return files.load_json_or(path, None)
 
 
 def active(instance: str) -> dict[str, Any]:

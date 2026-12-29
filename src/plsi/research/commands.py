@@ -3,7 +3,7 @@ notes."""
 
 from __future__ import annotations
 
-from plsi.cmdspec import A, MX, V, Cmd
+from plsi.cmdspec import MX, A, Cmd, V
 from plsi.research.tuning import DEFAULT_CANDIDATES, MAX_CANDIDATES
 from plsi.vocab.research import ResearchDepth, ResearchNoteStatus, TopicSource
 
@@ -70,8 +70,8 @@ COMMANDS: dict[str, Cmd] = {
                               A("--trials", action="store_true",
                                 help="also what ClinicalTrials.gov says is being asked right now")),
                              "what is asserted about a subject and where it thins out; chooses nothing",
-                             ("plsi research topic --new '<title>' --question '<q>' --kind open_question "
-                              "--because '<why now>' --rests-on PMID:<id> --depth <how thorough>",)),
+                             (("plsi research topic --new '<title>' --question '<q>' --kind open_question "
+                               "--because '<why now>' --rests-on PMID:<id> --depth <how thorough>"),)),
     "research budget": Cmd("plsi.research.topics:set_budget",
                            (A("--share", type=float,
                               help="percent of the weekly meter research spends per day: a target the working "
@@ -103,7 +103,9 @@ COMMANDS: dict[str, Cmd] = {
                          A("--usage", type=float, required=True, help="percent of this week's limit used, read now"),
                          A("--kick", help="the run's JSON body as it came (with --start); "
                                           "nothing for a scheduled run"),
-                         A("--run", dest="rid", help="the id --start gave this run (with --end)")),
+                         A("--run", dest="rid", help="the id --start gave this run (with --end)"),
+                         A("--contributed", type=int,
+                           help="with --end of a communal run: the tasks handed over, 0 when none was waiting")),
                         "one run of the research chain, metered at its start and its end",
                         ("plsi research run --end --run <id> --usage <percent used this week>",)),
     "research watchdog": Cmd("plsi.research.watchdog:watchdog",

@@ -28,7 +28,7 @@ def _path(instance: str) -> Path:
 
 def remembered(instance: str) -> list[Key]:
     path = _path(instance)
-    return files.load_json(path) if path.is_file() else []
+    return files.load_json_or(path, [])
 
 
 def remember(instance: str, keys: list[Key]) -> None:

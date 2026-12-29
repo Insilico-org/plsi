@@ -1,6 +1,7 @@
 """The team every hub shares, kept in <PLSI_HOME>/team.json (`plsi team`): the bots set up (role, display name, the hub
 that set it up, a ward bot's pinned instance), the primary hub, own health on or off, the Terms accepted, the PLSI
-version installed and the user's answer on the section PLSI Sessions (ready or skipped). Hubs read it instead of
+version installed, the user's answer on the section PLSI Sessions (ready or skipped), the weekly invitations turned
+off and when the user stopped HLT. Hubs read it instead of
 remembering, so the team list is the same in every hub."""
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from typing import Any
 from plsi import files, paths
 from plsi.clock import now
 from plsi.errors import NotFound, ValidationError
-from plsi.vocab import HUBS, BotRole
+from plsi.vocab import HUBS, BotRole, HypothesisSharing, Invitation, NoteSending
 
 EMPTY: dict[str, Any] = {"bots": [], "primary": None, "own_health": None, "terms_accepted": None, "version": None,
                          "sessions_section": None}
@@ -49,19 +50,43 @@ def show() -> dict[str, Any]:
 
 def set_fields(primary: str | None = None, own_health: str | None = None, terms: str | None = None,
                version: str | None = None, sessions_section: str | None = None,
-               contact: str | None = None) -> dict[str, Any]:
+               contact: str | None = None, invitation_off: str | None = None,
+               invitation_on: str | None = None, research_notes: str | None = None,
+               hypotheses: str | None = None, hypotheses_credit: str | None = None) -> dict[str, Any]:
     """`team set`: change the shared settings given; the rest stay. `contact` is the user's single point of contact
-    (a Chief of Staff bot outside PLSI, by its name), or "none" once the user declined routing through one."""
+    (a Chief of Staff bot outside PLSI, by its name), or "none" once the user declined routing through one.
+    `invitation_off` / `invitation_on`: a weekly invitation the user said to stop asking (or asked for again), kept
+    in `invitations_off`. `research_notes` (ask|auto), `hypotheses` (share|off) and `hypotheses_credit` (a name, or
+    "none") are the user's sharing choices for research, kept here so they survive a bot's lost memory."""
     given = {"primary": None if primary is None else BotRole(primary).value,
              "own_health": None if own_health is None else own_health == "on",
              "terms_accepted": terms, "version": version, "sessions_section": sessions_section,
-             "contact": None if contact is None else contact.strip() or None}
-    if all(v is None for v in given.values()):
-        raise ValidationError("nothing to set",
-                              hint="plsi team set --primary|--own-health|--terms|--version|--sessions-section|--contact")
+             "contact": None if contact is None else contact.strip() or None,
+             "research_notes": None if research_notes is None else NoteSending(research_notes).value,
+             "hypotheses": None if hypotheses is None else HypothesisSharing(hypotheses).value}
+    if all(v is None for v in given.values()) and invitation_off is None and invitation_on is None \
+            and hypotheses_credit is None:
+        raise ValidationError("nothing to set", hint="plsi team set --primary|--own-health|--terms|--version|"
+                                                     "--sessions-section|--contact|--invitation-off|--invitation-on|"
+                                                     "--research-notes|--hypotheses|--hypotheses-credit")
     with _editing() as team:
         team.update({k: v for k, v in given.items() if v is not None})
+        if hypotheses_credit is not None:
+            team["hypotheses_credit"] = None if hypotheses_credit.strip().lower() in ("", "none") else hypotheses_credit.strip()
+        off = set(team.get("invitations_off") or []) | ({Invitation(invitation_off).value} if invitation_off else set())
+        team["invitations_off"] = sorted(off - ({Invitation(invitation_on).value} if invitation_on else set()))
     return show()
+
+
+def hlt_off() -> str | None:
+    """When the user stopped HLT (`plsi hlt leave`), or None: idle research never joins or works for HLT again until
+    the user joins on their own ask. Kept here, not with the account, so it holds after the token is gone."""
+    return _read().get("hlt_off")
+
+
+def set_hlt_off(when: str | None) -> None:
+    with _editing() as team:
+        team["hlt_off"] = when
 
 
 def add(role: str, display_name: str, hub: str | None = None, instance: str | None = None) -> dict[str, Any]:

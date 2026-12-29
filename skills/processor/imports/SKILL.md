@@ -37,7 +37,9 @@ plsi ingest --instance <instance> --csv results.csv
 
 ### Clinic tables
 
-A CSV or spreadsheet from a doctor, clinic or lab, in its own layout (one row per test, or one column per test and
+A CSV or spreadsheet from a doctor, clinic or lab, or the user's own health workbook (one sheet per kind: lab
+results, visits, medications, body composition, a daily tracker: read each sheet as below, the daily tracker's
+measures as a wearables export for PLSI Wearables), in its own layout (one row per test, or one column per test and
 one row per visit; labels in its own words, abbreviations or another language). Rewrite it as the canonical CSV
 above, or as `obs.json` when it has doses, statuses or reference ranges:
 - one row per result: date, the label as printed, the value and unit as printed (never convert; the map converts);

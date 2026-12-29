@@ -27,6 +27,7 @@ from plsi.files import atomic_write_text, sha256_file
 from plsi.tuning import MONTH_MIN_DAYS
 
 COLUMNS = ["date", "metric", "value", "unit", "source"]
+WORKOUT_COLUMNS = ["start", "end", "activity", "duration_min", "energy_kcal", "distance_km", "avg_hr", "source"]
 PER_DAY = {"sum": sum, "mean": fmean, "max": max, "min": min, "last": lambda v: v[-1]}
 MONTH_HOW = ("mean", "weekly", "weekly-days-at-least")
 
